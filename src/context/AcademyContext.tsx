@@ -94,7 +94,7 @@ interface AcademyContextValue {
   spotlightOverride: SpotlightOverride;
   wpmConfig: MinimumWpmConfig;
   // Actions
-  submitAdmissionInquiry: (payload: Omit<AdmissionInquiry, 'id' | 'referenceCode' | 'createdAt' | 'status'>) => AdmissionInquiry;
+  submitAdmissionInquiry: (payload: Omit<AdmissionInquiry, 'id' | 'referenceCode' | 'createdAt' | 'status'>, website?: string) => Promise<AdmissionInquiry>;
   updateInquiryStatus: (inquiryId: string, status: NonNullable<AdmissionInquiry['status']>) => void;
   recordTypingSession: (session: Omit<TypingSessionRecord, 'id'>) => TypingSessionRecord;
   submitDailyTestAttempt: (
@@ -507,6 +507,44 @@ export const AcademyProvider: React.FC<{ children: React.ReactNode }> = ({ child
   }, [session?.userId, session?.role, session?.assignedBatchId]);
 
   useEffect(() => {
+    const client = supabase;
+    if (!client || session?.role !== 'super_admin') {
+      setInquiries([]);
+      return;
+    }
+    let active = true;
+    const loadInquiries = async () => {
+      const { data, error } = await client
+        .from('admissions_inquiries')
+        .select('id,reference_code,full_name,father_name,phone,father_phone,email,gender,preferred_batch_number,course_track,qualification,message,created_at,status')
+        .order('created_at', { ascending: false });
+      if (!active) return;
+      if (error) {
+        setInquiries([]);
+        return;
+      }
+      setInquiries((data ?? []).map((row) => ({
+        id: row.id,
+        referenceCode: row.reference_code,
+        fullName: row.full_name,
+        fatherName: row.father_name ?? '',
+        phone: row.phone,
+        fatherPhone: row.father_phone ?? '',
+        email: row.email ?? undefined,
+        gender: row.gender === 'male' ? 'male' : 'female',
+        preferredBatch: Number(row.preferred_batch_number ?? 1) as BatchNumber,
+        courseTrack: row.course_track ?? 'Not specified',
+        qualification: row.qualification ?? 'Not specified',
+        message: row.message ?? '',
+        createdAt: row.created_at,
+        status: row.status,
+      })));
+    };
+    void loadInquiries();
+    return () => { active = false; };
+  }, [session?.userId, session?.role]);
+
+  useEffect(() => {
     document.documentElement.lang = language;
     document.documentElement.dir = language === 'ur' ? 'rtl' : 'ltr';
     localStorage.setItem('iba_lang', language);
@@ -580,23 +618,40 @@ const setLanguage = (lang: LanguageCode) => setLanguageState(lang);
     if (supabase) void supabase.auth.signOut();
   };
 
-  const submitAdmissionInquiry = (
-    payload: Omit<AdmissionInquiry, 'id' | 'referenceCode' | 'createdAt' | 'status'>
-  ): AdmissionInquiry => {
-    const created: AdmissionInquiry = {
+  const submitAdmissionInquiry = async (
+    payload: Omit<AdmissionInquiry, 'id' | 'referenceCode' | 'createdAt' | 'status'>,
+    website = '',
+  ): Promise<AdmissionInquiry> => {
+    const response = await fetch('/api/v1/admissions', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ...payload, website }),
+    });
+    const result = await response.json().catch(() => null) as {
+      ok?: boolean;
+      error?: { message?: string };
+      inquiry?: { id?: string; reference_code?: string; created_at?: string };
+    } | null;
+    if (!response.ok || !result?.ok || !result.inquiry?.reference_code) {
+      throw new Error(result?.error?.message || 'Admission inquiry could not be submitted. Please try again.');
+    }
+    return {
       ...payload,
-      id: `inq-${Date.now()}`,
-      referenceCode: `IBA-INQ-${Math.floor(100000 + Math.random() * 900000)}`,
-      createdAt: new Date().toISOString(),
+      id: result.inquiry.id || `inq-${result.inquiry.reference_code}`,
+      referenceCode: result.inquiry.reference_code,
+      createdAt: result.inquiry.created_at || new Date().toISOString(),
       status: 'new',
     };
-    setInquiries((prev) => [created, ...prev]);
-    return created;
   };
 
   const updateInquiryStatus = (inquiryId: string, status: NonNullable<AdmissionInquiry['status']>) => {
-    setInquiries((prev) => prev.map((i) => (i.id === inquiryId ? { ...i, status } : i)));
-    appendAudit('UPDATED_INQUIRY_STATUS', 'admission_inquiry', inquiryId, status);
+    const client = supabase;
+    if (!client || session?.role !== 'super_admin') return;
+    void client.from('admissions_inquiries').update({ status }).eq('id', inquiryId).then(({ error }) => {
+      if (error) return;
+      setInquiries((prev) => prev.map((inquiry) => inquiry.id === inquiryId ? { ...inquiry, status } : inquiry));
+      appendAudit('UPDATED_INQUIRY_STATUS', 'admission_inquiry', inquiryId, status);
+    });
   };
 
   const recordTypingSession = (payload: Omit<TypingSessionRecord, 'id'>): TypingSessionRecord => {
