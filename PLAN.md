@@ -32,7 +32,7 @@
 - [x] Create `PROJECT_ROADMAP.md`.
 - [x] Move all 59 AI Studio/Stitch reference files out of `public/assets/aistudio` into `design-reference/aistudio`; preserve the originals in GitHub without shipping them to the public site.
 - [x] Generate and commit `package-lock.json` with GitHub Actions, remove `bun.lock`/`bun.lockb`, preserve root `.npmrc`, and verify a successful npm-based Cloudflare build.
-- [~] Add npm overrides for vulnerable transitive `glob`/`minimatch` packages; regenerated lockfile now resolves patched versions (`glob 14.0.9`, `minimatch 11.0.18`); re-run audit/CI to confirm zero findings.
+- [x] Add npm overrides for vulnerable transitive `glob`/`minimatch` packages; regenerated lockfile resolves patched versions (`glob 14.0.9`, `minimatch 11.0.18`); CI dependency audit reports zero vulnerabilities.
 - [x] Rename package metadata and lockfile root package name to `the-inspire-business-academy-app`.
 - [ ] Add CI checks for typecheck, tests, production build, dependency and secret scanning.
 
@@ -72,7 +72,7 @@
 - [x] Seed four batches, the All-in-One program with 12 modules, five weekday activity blocks per batch, Asia/Karachi timezone and PKR currency; no fake students, payments, attendance or inquiries were seeded.
 - [x] Create the owner profile and assign `super_admin` in protected `user_roles` for the verified existing Auth account.
 - [x] Authorization uses the protected `user_roles` table and private-schema helper functions; user-editable metadata is not trusted.
-- [x] Verify RLS enabled on all 41 public tables; 79 policies are present. Basic Super Admin and unassigned-identity access checks passed.
+- [x] Verify RLS enabled on all 41 public tables; 80 policies are present. Basic Super Admin and unassigned-identity access checks passed.
 - [ ] Ensure Batch Admin is isolated to exactly one assigned batch and students can only access their own records.
 - [ ] Keep answer keys, financial mutations, authoritative typing/test scoring, and privileged operations server-side.
 - [x] Frontend and Pages use only the public Supabase anon key; no service-role key was added to source or frontend.
@@ -140,7 +140,7 @@
 
 ## Current next actions
 
-1. Trigger and verify a new Pages production deployment after the npm lockfile/security override update; confirm all Supabase env vars and EU R2 bindings.
+1. Verify the latest Pages deployment after the npm lockfile/security override and Edge Function changes; confirm all Supabase env vars, EU R2 bindings and `uses_functions: true`.
 2. Verify `/api/v1/health`, then test authenticated R2 upload/read/delete and student provisioning with an authorized account (do not create fake production student data).
 3. Wire client-side image optimization and R2 media IDs into diary, portfolio and receipt records.
 4. Replace remaining demo/in-memory data and CRUD with Supabase-backed services; student provisioning code is now implemented but not yet live-tested. Next prioritize admissions, fees, attendance and diary.
