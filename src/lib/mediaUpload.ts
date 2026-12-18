@@ -2,6 +2,13 @@ import { API_BASE_URL, supabase } from './supabase';
 
 export type AcademyMediaPurpose = 'diary' | 'portfolio' | 'receipt' | 'public_asset';
 
+export interface UploadedAcademyFile {
+  mediaId: string;
+  fileName: string;
+  byteSize: number;
+  uploadedAt: string;
+}
+
 export interface UploadedAcademyImage {
   mediaId: string;
   fileName: string;
@@ -172,13 +179,63 @@ export async function uploadAcademyImage(
   };
 }
 
+const ALLOWED_ACADEMY_FILE_TYPES = new Set([
+  'application/pdf',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+  'video/mp4',
+  'video/webm',
+]);
+
+export async function uploadAcademyFile(
+  file: File,
+  batchNumber?: number,
+): Promise<UploadedAcademyFile> {
+  if (!ALLOWED_ACADEMY_FILE_TYPES.has(file.type)) {
+    throw new Error('Resource file PDF, DOCX, XLSX, PPTX, MP4 ya WebM hona chahiye.');
+  }
+  if (file.size <= 0 || file.size > 25 * 1024 * 1024) {
+    throw new Error('Resource file 25 MB se chhoti honi chahiye.');
+  }
+  const token = await getAccessToken();
+  const form = new FormData();
+  form.append('file', file, file.name);
+  form.append('purpose', 'resource');
+  form.append('originalFilename', file.name);
+  if (batchNumber) form.append('batchNumber', String(batchNumber));
+
+  const response = await fetch(`${API_BASE_URL}/media`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${token}`,
+      'X-Original-Size': String(file.size),
+    },
+    body: form,
+  });
+  const result = await response.json().catch(() => null) as {
+    ok?: boolean;
+    mediaId?: string;
+    error?: { message?: string };
+  } | null;
+  if (!response.ok || !result?.ok || !result.mediaId) {
+    throw new Error(result?.error?.message || 'Resource file R2 mein upload nahi ho saki.');
+  }
+  return {
+    mediaId: result.mediaId,
+    fileName: file.name,
+    byteSize: file.size,
+    uploadedAt: new Date().toISOString(),
+  };
+}
+
 export async function fetchPrivateMediaObjectUrl(mediaId: string): Promise<string> {
   const token = await getAccessToken();
   const response = await fetch(`${API_BASE_URL}/media/${encodeURIComponent(mediaId)}`, {
     headers: { Authorization: `Bearer ${token}` },
     cache: 'no-store',
   });
-  if (!response.ok) throw new Error('Private image load nahi ho saki.');
+  if (!response.ok) throw new Error('Private media file load nahi ho saki.');
   const blob = await response.blob();
   return URL.createObjectURL(blob);
 }
@@ -189,5 +246,5 @@ export async function deleteAcademyMedia(mediaId: string): Promise<void> {
     method: 'DELETE',
     headers: { Authorization: `Bearer ${token}` },
   });
-  if (!response.ok) throw new Error('Image delete nahi ho saki.');
+  if (!response.ok) throw new Error('Media file delete nahi ho saki.');
 }
