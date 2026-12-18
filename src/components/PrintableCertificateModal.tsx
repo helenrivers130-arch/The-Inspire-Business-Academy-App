@@ -29,6 +29,7 @@ export const PrintableCertificateModal: React.FC<PrintableCertificateModalProps>
   const certId = certificateNumber || 'Certificate ID unavailable';
   const nonce = verificationNonce || 'Verification code unavailable';
   const canPrintVerifiedCertificate = Boolean(certificateNumber && verificationNonce);
+  const verificationPageUrl = typeof window !== 'undefined' ? `${window.location.origin}/programs/all-in-one#verify-certificate` : '/programs/all-in-one#verify-certificate';
 
   useEffect(() => {
     document.body.classList.add('modal-print-active');
@@ -176,6 +177,9 @@ export const PrintableCertificateModal: React.FC<PrintableCertificateModalProps>
 
             <div className="px-2.5 py-1.5 sm:px-4 sm:py-2 rounded-lg bg-soft-cream/80 border border-warm-amber/40 w-full text-center text-[8.5px] sm:text-[11px] text-midnight-navy leading-tight">
               Mubarak ho! Yeh verified digital certificate hai jo aap ki mehnat aur salahiyat ka aitraaf karta hai.
+            </div>
+            <div className="text-[7px] sm:text-[9px] text-light-on-surface-variant break-all">
+              Online verification: {verificationPageUrl}
             </div>
           </div>
         </div>
