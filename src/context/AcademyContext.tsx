@@ -277,77 +277,31 @@ export const AcademyProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const [session, setSession] = useState<AuthUserSession | null>(null);
   const [authLoading, setAuthLoading] = useState(true);
 
-  const [students, setStudents] = useState<StudentRecord[]>(
-    DEMO_STUDENTS.map((s) => ({ ...s, origin: 'admin_manual' }))
-  );
-  const [attendance, setAttendance] = useState<AttendanceRecord[]>(
-    INITIAL_ATTENDANCE.map((a) => ({ ...a, origin: 'admin_manual' }))
-  );
+  const [students, setStudents] = useState<StudentRecord[]>([]);
+  const [attendance, setAttendance] = useState<AttendanceRecord[]>([]);
   const [typingLessons, setTypingLessons] = useState<TypingLesson[]>(INITIAL_TYPING_LESSONS);
-  const [typingSessions, setTypingSessions] = useState<TypingSessionRecord[]>(
-    INITIAL_TYPING_SESSIONS.map((t) => ({ ...t, origin: 'system_generated' }))
-  );
-  const [dailyTests, setDailyTests] = useState<DailyTest[]>(() => {
-    try {
-      const saved = typeof window !== 'undefined' ? localStorage.getItem('iba_daily_tests_v1') : null;
-      if (saved) {
-        const parsed = JSON.parse(saved) as DailyTest[];
-        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
-      }
-    } catch {
-      // fallback to initial seed tests
-    }
-    return INITIAL_DAILY_TESTS;
-  });
-  const [testAttempts, setTestAttempts] = useState<DailyTestAttempt[]>(
-    INITIAL_TEST_ATTEMPTS.map((a) => ({ ...a, origin: 'system_generated' }))
-  );
-  const [diaryEntries, setDiaryEntries] = useState<DiaryEntry[]>(() => {
-    try {
-      const saved =
-        typeof window !== 'undefined' ? localStorage.getItem('iba_diary_entries_v1') : null;
-      if (saved) {
-        const parsed = JSON.parse(saved) as DiaryEntry[];
-        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
-      }
-    } catch {
-      // fallback to seeded entries
-    }
-    return INITIAL_DIARY_ENTRIES.map((d) => ({ ...d, origin: 'student_authored' }));
-  });
-  const [payments, setPayments] = useState<FeePayment[]>(
-    INITIAL_PAYMENTS.map((p) => ({ ...p, origin: 'admin_manual' }))
-  );
-  const [expenses, setExpenses] = useState<ExpenseRecord[]>(INITIAL_EXPENSES);
-  const [resources, setResources] = useState<LearningResource[]>(INITIAL_RESOURCES);
-  const [announcements, setAnnouncements] = useState<AnnouncementItem[]>(INITIAL_ANNOUNCEMENTS);
-  const [portfolioProjects, setPortfolioProjects] = useState<PortfolioProject[]>(
-    INITIAL_PORTFOLIO_PROJECTS.map((p) => ({ ...p, origin: 'student_authored' }))
-  );
-  const [inquiries, setInquiries] = useState<AdmissionInquiry[]>(INITIAL_INQUIRIES);
-  const [batchAdmins, setBatchAdmins] = useState<BatchAdminAssignment[]>(INITIAL_BATCH_ADMINS);
-  const [holidays, setHolidays] = useState<HolidayRecord[]>(INITIAL_HOLIDAYS);
-  const [auditLogs, setAuditLogs] = useState<AuditLogEvent[]>(INITIAL_AUDIT_LOGS);
-  const [studentNotes, setStudentNotes] = useState<StudentAdminNote[]>(INITIAL_STUDENT_NOTES);
-  const [studentBadges, setStudentBadges] = useState<StudentAwardBadge[]>(INITIAL_STUDENT_BADGES);
-  const [certificates, setCertificates] = useState<CertificateRecord[]>(INITIAL_CERTIFICATES);
-  const [installmentPlans, setInstallmentPlans] = useState<InstallmentPlan[]>(INITIAL_INSTALLMENT_PLANS);
-  const [lectureArchive, setLectureArchive] = useState<LectureArchiveEntry[]>(INITIAL_LECTURE_ARCHIVE);
-  const [syllabusNodes, setSyllabusNodes] = useState<SyllabusNode[]>(INITIAL_SYLLABUS_NODES);
-  const [parentMagicTokens, setParentMagicTokens] = useState<ParentMagicToken[]>(INITIAL_PARENT_TOKENS);
-  const [hallOfFame, setHallOfFame] = useState<HallOfFameEntry[]>(INITIAL_HALL_OF_FAME);
-  const [spotlightOverride, setSpotlightOverrideState] = useState<SpotlightOverride>(() => {
-    try {
-      const saved =
-        typeof window !== 'undefined' ? localStorage.getItem('iba_spotlight_override_v1') : null;
-      if (saved) {
-        return JSON.parse(saved) as SpotlightOverride;
-      }
-    } catch {
-      // ignore storage parse failure
-    }
-    return INITIAL_SPOTLIGHT_OVERRIDE;
-  });
+  const [typingSessions, setTypingSessions] = useState<TypingSessionRecord[]>([]);
+  const [dailyTests, setDailyTests] = useState<DailyTest[]>([]);
+  const [testAttempts, setTestAttempts] = useState<DailyTestAttempt[]>([]);
+  const [diaryEntries, setDiaryEntries] = useState<DiaryEntry[]>([]);
+  const [payments, setPayments] = useState<FeePayment[]>([]);
+  const [expenses, setExpenses] = useState<ExpenseRecord[]>([]);
+  const [resources, setResources] = useState<LearningResource[]>([]);
+  const [announcements, setAnnouncements] = useState<AnnouncementItem[]>([]);
+  const [portfolioProjects, setPortfolioProjects] = useState<PortfolioProject[]>([]);
+  const [inquiries, setInquiries] = useState<AdmissionInquiry[]>([]);
+  const [batchAdmins, setBatchAdmins] = useState<BatchAdminAssignment[]>([]);
+  const [holidays, setHolidays] = useState<HolidayRecord[]>([]);
+  const [auditLogs, setAuditLogs] = useState<AuditLogEvent[]>([]);
+  const [studentNotes, setStudentNotes] = useState<StudentAdminNote[]>([]);
+  const [studentBadges, setStudentBadges] = useState<StudentAwardBadge[]>([]);
+  const [certificates, setCertificates] = useState<CertificateRecord[]>([]);
+  const [installmentPlans, setInstallmentPlans] = useState<InstallmentPlan[]>([]);
+  const [lectureArchive, setLectureArchive] = useState<LectureArchiveEntry[]>([]);
+  const [syllabusNodes, setSyllabusNodes] = useState<SyllabusNode[]>(INITIAL_SYLLABUS_NODES.map((node) => ({ ...node, completedBatchIds: [], signedOffStudentIds: [] })));
+  const [parentMagicTokens, setParentMagicTokens] = useState<ParentMagicToken[]>([]);
+  const [hallOfFame, setHallOfFame] = useState<HallOfFameEntry[]>([]);
+  const [spotlightOverride, setSpotlightOverrideState] = useState<SpotlightOverride>({ weekStudentIds: [], weekNote: '', monthStudentIds: [], monthNote: '' });
   const [wpmConfig, setWpmConfig] = useState<MinimumWpmConfig>(INITIAL_WPM_CONFIG);
 
   const loadAuthSession = async (authSession: Session | null): Promise<AuthUserSession | null> => {
@@ -475,31 +429,7 @@ export const AcademyProvider: React.FC<{ children: React.ReactNode }> = ({ child
     localStorage.setItem('iba_lang', language);
   }, [language]);
 
-useEffect(() => {
-    try {
-      localStorage.setItem('iba_daily_tests_v1', JSON.stringify(dailyTests));
-    } catch {
-      // ignore storage quota errors
-    }
-  }, [dailyTests]);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem('iba_spotlight_override_v1', JSON.stringify(spotlightOverride));
-    } catch {
-      // ignore storage quota errors
-    }
-  }, [spotlightOverride]);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem('iba_diary_entries_v1', JSON.stringify(diaryEntries));
-    } catch {
-      // ignore storage quota errors
-    }
-  }, [diaryEntries]);
-
-  const setLanguage = (lang: LanguageCode) => setLanguageState(lang);
+const setLanguage = (lang: LanguageCode) => setLanguageState(lang);
   const toggleLanguage = () => setLanguageState((prev) => (prev === 'en' ? 'ur' : 'en'));
   const t = (key: string) => TRANSLATIONS[language][key] ?? TRANSLATIONS.en[key] ?? key;
 
