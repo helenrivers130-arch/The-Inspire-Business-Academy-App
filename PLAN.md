@@ -34,7 +34,7 @@
 - [x] Generate and commit `package-lock.json` with GitHub Actions, remove `bun.lock`/`bun.lockb`, preserve root `.npmrc`, and verify a successful npm-based Cloudflare build.
 - [x] Add npm overrides for vulnerable transitive `glob`/`minimatch` packages; regenerated lockfile resolves patched versions (`glob 14.0.9`, `minimatch 11.0.18`); CI dependency audit reports zero vulnerabilities.
 - [x] Rename package metadata and lockfile root package name to `the-inspire-business-academy-app`.
-- [ ] Add CI checks for typecheck, tests, production build, dependency and secret scanning.
+- [x] Add GitHub CI checks for TypeScript, unit tests, dependency audit and production build; latest verified run `50392587824` passed on commit `207576f5b07d524f33947efc67a491b1086ee9cc` (0 npm vulnerabilities).
 
 ## 2. Frontend / application functionality
 
@@ -101,9 +101,9 @@
 ## 5. Authentication and Super Admin bootstrap
 
 - [x] Confirm `theinspirebusinessacademy@gmail.com` exists in Supabase Auth and is email-verified.
-- [ ] Create corresponding protected `profiles` row after schema migration.
-- [ ] Assign `super_admin` role using trusted server/database operation.
-- [ ] Verify role is not derived from a user-editable field or frontend-selected role.
+- [x] Create corresponding protected `profiles` row after schema migration; verified for owner.
+- [x] Assign `super_admin` role using trusted database operation; verified in `public.user_roles`.
+- [x] Verify role is loaded from protected `user_roles`, not user-editable metadata.
 - [ ] Verify Admin login accepts only real Supabase Auth credentials and actual server-side role.
 - [ ] Verify owner can access all four batches and unauthorized users cannot access admin routes/APIs.
 
@@ -114,7 +114,7 @@
 - [x] Verify npm lockfile generation, Bun lock removal, `.npmrc`, and successful npm Cloudflare build.
 - [ ] Confirm SPA deep-link refresh works.
 - [ ] Confirm environment variable names and placement for Pages vs Worker.
-- [ ] Run TypeScript, unit tests, production build, dependency audit, secret scan, and security checks.
+- [~] TypeScript, unit tests, dependency audit and production build passed in CI run `50392587824`; secret scan and full production security/E2E checks remain pending.
 - [ ] Test public admission, student login/activation, admin login, batch isolation, fees, attendance, tests, typing, diary, learning resources, and R2 upload/download.
 - [ ] Test desktop/mobile, Urdu RTL, PWA install/update, offline restrictions, and accessibility.
 - [ ] Verify deployment corresponds to exact `main` commit and production behavior.
@@ -146,3 +146,17 @@
 4. Replace remaining demo/in-memory data and CRUD with Supabase-backed services; student provisioning and public admissions code are implemented but not live-tested. Next prioritize fees, attendance, tests, typing and diary.
 5. Configure Supabase Auth Site URL/allowed redirect `https://the-inspire-business-academy-app.pages.dev/student/login?type=invite` and enable leaked-password protection (requires Dashboard access not available through connected tools).
 6. Complete PWA, mobile, security, performance and owner manual acceptance checks.
+
+
+## Verified updates — 2026-12-19
+
+- [x] Removed unused production demo/sample record exports from `src/data/seedData.ts`; curriculum and typing defaults remain. Domain test fixtures now live in `src/test/fixtures.ts` only.
+- [x] Public admissions database migration is applied and filename matches remote migration version `20261218212522`; anonymous direct execution is revoked and only `service_role` can execute the submission RPC.
+- [x] Applied admission rate-limit migrations `20261219000800` and `20261219000900`; global and per-contact limits are enforced inside PostgreSQL.
+- [x] `submit-admission` Supabase Edge Function is ACTIVE (version 2, public endpoint); Pages Worker proxies to it. Production form submission remains unverified.
+- [x] Verified owner profile: `theinspirebusinessacademy@gmail.com`, display name `Super Admin`, role `super_admin`, active.
+- [~] `create-student` source now calculates installment amounts server-side and adjusts the final installment for rounding; deployed Edge Function remains version 4, so this source correction is not yet live.
+- [~] Cloudflare production deployment for exact commit `207576f5b07d524f33947efc67a491b1086ee9cc` was still in clone/build at last check; do not mark deployed until its final stage succeeds.
+- [!] The attached `Website Building Plans Files.zip` contains the six Markdown planning documents, not the separate Stitch UI ZIP (50 desktop/mobile HTML screen variants). Pixel-level Stitch comparison cannot be completed until that UI ZIP is available.
+- [!] PRD says “No parent accounts”; the existing code includes a parent magic-link portal. Keep it unchanged until owner confirms whether that read-only portal is intended.
+- [!] Supabase leaked-password protection remains disabled; Auth security setting and invite redirect allow-list require Dashboard verification.
