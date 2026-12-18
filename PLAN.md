@@ -28,8 +28,8 @@
 - [x] Confirm repository is public, default branch is `main`, and connected GitHub identity has push permission.
 - [x] Inspect root structure, frontend, Supabase migration, Worker, PWA setup, and six project documents.
 - [x] Add this root `PLAN.md` as the execution checklist.
-- [ ] Create/verify `docs/PROJECT_WORKING_RULES.md` and `docs/NEW_CHAT_HANDOFF.md`.
-- [ ] Create/maintain `PROJECT_ROADMAP.md`.
+- [x] Create `docs/PROJECT_WORKING_RULES.md` and `docs/NEW_CHAT_HANDOFF.md`.
+- [x] Create `PROJECT_ROADMAP.md`.
 - [ ] Review and remove or relocate accidentally committed generated build artifacts and AI Studio reference artifacts only after confirming they are not runtime dependencies.
 - [ ] Resolve npm deployment hygiene: generate and commit `package-lock.json`, remove `bun.lock` after npm lockfile/build verification, preserve root `.npmrc`.
 - [ ] Rename package metadata from generic `react-example` to the actual product name where safe.
@@ -88,7 +88,7 @@
 - [x] Confirm no standalone Worker scripts currently appear in the account; Pages deployment currently reports `uses_functions: false`.
 - [x] Create `inspire-academy-private` R2 bucket in EU jurisdiction.
 - [x] Create `inspire-academy-public` R2 bucket in EU jurisdiction.
-- [ ] Verify both R2 buckets by listing them after creation.
+- [x] Verify both R2 buckets by listing them in the EU jurisdiction.
 - [ ] Configure appropriate R2 CORS policy for the actual upload/download flow; do not enable unrestricted public writes.
 - [ ] Configure a verified custom domain for public media (owner/domain approval required); keep private bucket inaccessible publicly.
 - [ ] Implement Worker upload/download/delete routes with Supabase JWT verification, server-side role/scope checks, MIME/signature/size validation, image recompression, random object keys, and audit metadata.
@@ -129,6 +129,13 @@
 - Do not use real customer/student records for testing.
 - Do not mark a task complete based only on code written or a successful build.
 - Keep implementation, automated checks, CI, deployment, production verification, and owner manual acceptance as separate statuses.
+
+## Verified updates after initial audit
+
+- GitHub documentation commits created: `PLAN.md`, `PROJECT_ROADMAP.md`, `docs/PROJECT_WORKING_RULES.md`, and `docs/NEW_CHAT_HANDOFF.md`.
+- Both R2 buckets are confirmed present when listing the `eu` jurisdiction; a default-jurisdiction listing correctly returned none because these buckets are EU-jurisdiction buckets.
+- Supabase security advisor was rerun after the function privilege revocation: the prior public `rls_auto_enable()` EXECUTE findings are cleared. Leaked-password protection remains the outstanding Auth warning.
+- Cloudflare Pages automatically deployed commit `17bf74f71a9904ee7d45a2d5726d291c5499a612` successfully. A newer deployment for `ac0e2e6cbdc944c8a3736c98fa4b00e4272fba82` was still queued at the last check.
 
 ## Current next actions
 
