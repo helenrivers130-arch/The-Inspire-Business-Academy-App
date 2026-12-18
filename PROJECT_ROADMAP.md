@@ -1,46 +1,54 @@
 # Project Roadmap — The Inspire Business Academy App
 
-**Current phase:** Production foundation and backend integration  
-**Overall status:** In progress — current deployed build is not production-ready for real student/admin data.
+**Current phase:** Real application data integration and end-to-end production verification  
+**Overall status:** Secure database foundation and Cloudflare Pages/R2 runtime are deployed. The application is not yet production-ready for real student operations.
 
 ## Milestone 1 — Baseline audit and governance
 - [x] Inspect GitHub main, project docs, frontend, migration, Worker and Cloudflare Pages.
 - [x] Confirm existing Supabase project and owner Auth identity.
-- [x] Confirm initial Pages deployment.
-- [x] Create `PLAN.md` and canonical working rules.
-- [ ] Complete handoff and roadmap synchronization.
+- [x] Confirm Cloudflare Pages deployment and connect R2.
+- [x] Create `PLAN.md`, `PROJECT_ROADMAP.md`, canonical working rules and handoff.
+- [x] Generate npm lockfile, remove Bun locks, preserve `.npmrc`.
+- [x] Move 59 AI Studio/Stitch references out of public assets.
 
 ## Milestone 2 — Secure Supabase foundation
-- [x] Confirm live project has no application tables and no applied migration records.
+- [x] Confirm live project had no application tables or applied migration records before setup.
 - [x] Revoke public/anon/authenticated EXECUTE on the pre-existing RLS auto-enable SECURITY DEFINER function.
-- [ ] Review and repair initial schema migration, RLS policies, function grants and search paths.
-- [ ] Apply schema additively and verify every exposed table has RLS.
-- [ ] Seed academy configuration only (four batches, All-in-One program, schedule).
-- [ ] Create owner profile and assign Super Admin role.
-- [ ] Test student, Batch Admin and Super Admin isolation.
+- [x] Apply schema, harden authorization helpers, move helpers to private schema, and add scoped RLS policies.
+- [x] Verify RLS enabled on all 41 public tables; 79 policies exist.
+- [x] Seed four batches, All-in-One program/12 modules, weekday schedule, timezone and currency.
+- [x] Create owner profile and assign Super Admin role.
+- [x] Verify Super Admin role and basic unassigned-identity access.
+- [!] Enable leaked-password protection in Supabase Auth settings (owner Dashboard action still required).
+- [ ] Consolidate multiple permissive policies after core feature integration to clear 32 performance warnings.
 
-## Milestone 3 — R2 and trusted API
-- [x] Create private and public R2 buckets in EU jurisdiction.
-- [ ] Verify bucket configuration and configure secure CORS/domain behavior.
-- [ ] Bind buckets to deployed Worker/Pages Functions.
-- [ ] Implement Supabase token verification and role-aware API authorization.
-- [ ] Implement image processing/compression and secure upload/download/delete.
-- [ ] Implement admission inquiry persistence and rate limiting.
+## Milestone 3 — Cloudflare Pages Functions and R2
+- [x] Create and verify private and public EU R2 buckets.
+- [x] Configure Pages Functions and EU R2 bindings in `wrangler.jsonc` and Pages project settings.
+- [x] Deploy authenticated R2 media API with JWT/role/scope checks and metadata persistence.
+- [x] Configure public Supabase URL/anon-key variables in Pages production and preview settings.
+- [ ] Trigger and verify a fresh production deployment with all environment variables present.
+- [ ] Verify health route and authenticated R2 upload/read/delete end to end.
+- [ ] Add client-side image optimization and connect upload results to diary/portfolio/receipt database records.
+- [ ] Configure custom public-media domain if the owner supplies/approves one.
 
-## Milestone 4 — Real application integration
-- [ ] Replace demo-only login with Supabase Auth.
-- [ ] Replace in-memory demo data with real typed backend services.
-- [ ] Implement student activation, password reset, and admin role loading.
-- [ ] Implement public, student, and admin data journeys.
-- [ ] Remove demo fixtures, sample identities, fake payment/test data, and preview shortcuts from production behavior.
-- [ ] Preserve current approved visual design.
+## Milestone 4 — Real application data and workflows
+- [~] Replace fake admin/student login with Supabase Auth and trusted role loading.
+- [ ] Replace demo fixtures and client-side in-memory CRUD with typed Supabase-backed data services.
+- [ ] Implement student provisioning/invitation and secure one-time activation.
+- [ ] Implement public admissions persistence, validation, rate limiting and bot protection.
+- [ ] Implement fees, installments, receipts, attendance, diary, tests, typing, resources, announcements, portfolio and certificates.
+- [ ] Ensure Batch Admin is restricted to exactly one assigned batch and students only access their own records.
+- [ ] Resolve Parent Portal scope mismatch with the owner before removing or retaining that functionality.
+- [ ] Preserve current approved visual design while wiring real data and empty/loading/error states.
 
 ## Milestone 5 — Release readiness
-- [ ] Resolve npm lockfile and generated artifact hygiene.
-- [ ] Configure correct Pages/Worker runtime and environment variables.
-- [ ] Run typecheck, tests, production build, security scan and CI.
-- [ ] Verify PWA, mobile, Urdu RTL, R2 and protected user journeys.
-- [ ] Verify exact Cloudflare production deployment.
+- [x] npm lockfile and Cloudflare production build verified.
+- [ ] Typecheck, tests, dependency audit, secret scan and security checks.
+- [ ] Verify PWA install/update/offline behavior and no private-data caching.
+- [ ] Verify all public, student and admin workflows, R2 permissions and role isolation.
+- [ ] Verify Urdu RTL, mobile/tablet/desktop responsiveness and accessibility.
+- [ ] Verify exact production deployment and runtime environment.
 - [ ] Obtain owner manual acceptance.
 
 See `PLAN.md` for the detailed task-by-task checklist and evidence.
