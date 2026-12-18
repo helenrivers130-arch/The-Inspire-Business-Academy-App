@@ -18,6 +18,8 @@ export const AdmissionsPage: React.FC = () => {
   const [qualification, setQualification] = useState('');
   const [message, setMessage] = useState('');
   const [humanConfirmed, setHumanConfirmed] = useState(false);
+  const [website, setWebsite] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [submitted, setSubmitted] = useState<AdmissionInquiry | null>(null);
 
@@ -25,7 +27,7 @@ export const AdmissionsPage: React.FC = () => {
   const expectedGroup = gender === 'female' ? 'girls' : 'boys';
   const genderMismatch = Boolean(selectedBatchDef && selectedBatchDef.groupType !== expectedGroup);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
 
@@ -45,23 +47,35 @@ export const AdmissionsPage: React.FC = () => {
       setError('Meharbani farma kar walid ka durust phone / WhatsApp number likhein.');
       return;
     }
+    if (genderMismatch) {
+      setError('Meharbani farma kar apni gender ke mutabiq batch select karein.');
+      return;
+    }
     if (!humanConfirmed) {
       setError('Form jama karwanay se pehle tasdeeq walay checkbox par tick karein.');
       return;
     }
 
-    const res = submitAdmissionInquiry({
-      fullName: fullName.trim(),
-      fatherName: fatherName.trim(),
-      phone: phone.trim(),
-      fatherPhone: fatherPhone.trim(),
-      email: email.trim() || undefined,
-      preferredBatch,
-      courseTrack,
-      qualification: qualification.trim() || 'Not specified',
-      message: message.trim(),
-    });
-    setSubmitted(res);
+    setIsSubmitting(true);
+    try {
+      const res = await submitAdmissionInquiry({
+        fullName: fullName.trim(),
+        fatherName: fatherName.trim(),
+        phone: phone.trim(),
+        fatherPhone: fatherPhone.trim(),
+        email: email.trim() || undefined,
+        gender,
+        preferredBatch,
+        courseTrack,
+        qualification: qualification.trim() || 'Not specified',
+        message: message.trim(),
+      }, website);
+      setSubmitted(res);
+    } catch (submitError) {
+      setError(submitError instanceof Error ? submitError.message : 'Inquiry submit nahi ho saki. Dobara koshish karein.');
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -113,6 +127,10 @@ export const AdmissionsPage: React.FC = () => {
             </div>
           ) : (
             <form onSubmit={handleSubmit} className="mt-6 flex flex-col gap-4" noValidate>
+              <div className="hidden" aria-hidden="true">
+                <label htmlFor="inq-website">Website</label>
+                <input id="inq-website" name="website" type="text" tabIndex={-1} autoComplete="off" value={website} onChange={(e) => setWebsite(e.target.value)} />
+              </div>
               {error && (
                 <div role="alert" className="p-3.5 rounded-lg bg-danger-soft text-danger font-label text-label-md">
                   {error}
@@ -299,9 +317,11 @@ export const AdmissionsPage: React.FC = () => {
 
               <button
                 type="submit"
-                className="min-h-[48px] px-6 rounded bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-midnight-navy transition-colors self-start"
+                disabled={isSubmitting}
+                aria-busy={isSubmitting}
+                className="min-h-[48px] px-6 rounded bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-midnight-navy transition-colors self-start disabled:opacity-60 disabled:cursor-not-allowed"
               >
-                Submit Admission Inquiry
+                {isSubmitting ? 'Submitting…' : 'Submit Admission Inquiry'}
               </button>
             </form>
           )}
