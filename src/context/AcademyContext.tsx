@@ -180,7 +180,7 @@ interface AcademyContextValue {
   ) => Promise<boolean>;
   deleteAttendanceRecord: (attendanceId: string) => Promise<boolean>;
   bulkMarkBatchPresent: (batchId: string, date: string) => Promise<void>;
-  addHoliday: (date: string, title: string, description: string) => void;
+  addHoliday: (date: string, title: string, description: string) => Promise<void>;
   recordFeePayment: (payload: {
     studentId: string;
     amount: number;
@@ -689,6 +689,34 @@ export const AcademyProvider: React.FC<{ children: React.ReactNode }> = ({ child
       })));
     };
     void loadAttendance();
+    return () => { active = false; };
+  }, [session?.userId, session?.role]);
+
+  useEffect(() => {
+    const client = supabase;
+    if (!client || !session) {
+      setHolidays([]);
+      return;
+    }
+    let active = true;
+    const loadHolidays = async () => {
+      const { data, error } = await client
+        .from('holidays')
+        .select('id,holiday_date,title,description')
+        .order('holiday_date', { ascending: false });
+      if (!active) return;
+      if (error) {
+        setHolidays([]);
+        return;
+      }
+      setHolidays((data ?? []).map((row) => ({
+        id: row.id,
+        date: row.holiday_date,
+        title: row.title,
+        description: row.description ?? '',
+      })));
+    };
+    void loadHolidays();
     return () => { active = false; };
   }, [session?.userId, session?.role]);
 
@@ -1355,8 +1383,23 @@ const setLanguage = (lang: LanguageCode) => setLanguageState(lang);
     appendAudit('BULK_MARKED_PRESENT', 'batch', batchId, date);
   };
 
-  const addHoliday = (date: string, title: string, description: string) => {
-    setHolidays((prev) => [{ id: `hol-${Date.now()}`, date, title, description }, ...prev]);
+  const addHoliday = async (date: string, title: string, description: string): Promise<void> => {
+    const client = supabase;
+    if (!client || session?.role !== 'super_admin') throw new Error('Only the Super Admin can add academy holidays.');
+    const { data, error } = await client.from('holidays').insert({
+      holiday_date: date,
+      title: title.trim(),
+      description: description.trim() || null,
+      created_by: session.userId,
+    }).select('id,holiday_date,title,description').single();
+    if (error || !data) throw new Error('Holiday could not be saved. Please try again.');
+    const holiday: Holiday = {
+      id: data.id,
+      date: data.holiday_date,
+      title: data.title,
+      description: data.description ?? '',
+    };
+    setHolidays((prev) => [holiday, ...prev.filter((item) => item.date !== holiday.date)]);
     appendAudit('ADDED_HOLIDAY', 'holiday', date, title);
   };
 
