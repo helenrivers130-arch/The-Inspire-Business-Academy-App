@@ -43,7 +43,7 @@
 - [!] `AcademyContext` still imports extensive demo fixtures and keeps most application data in client-side React state; this remains the largest frontend/backend gap.
 - [~] Student/admin login code now uses Supabase Auth and trusted `user_roles`; end-to-end production sign-in still needs verification after the latest Pages env update.
 - [x] Removed the fake activation success state; secure invite/activation flow remains pending implementation.
-- [~] Public admissions persistence is implemented through a Pages API proxy and `submit-admission` Edge Function; the database RPC is service-role-only with 3-per-contact/hour and 50-global/hour limits plus a honeypot. Turnstile and live form verification remain.
+- [~] Public admissions persistence is implemented through a Pages API proxy and `submit-admission` Edge Function; the database RPC is service-role-only with 3-per-contact/hour and 50-global/hour limits plus a honeypot. SQL function was tested inside a rollback transaction and anon/authenticated EXECUTE is false; live HTTP form verification and Turnstile remain.
 - [~] Deployed Pages Function now performs Supabase JWT/role checks and actual R2 upload/read/delete with database metadata; client-side image compression and end-to-end upload testing remain pending.
 - [~] Replace demo authentication with Supabase Auth while preserving the approved UI; code updated, production sign-in not yet manually tested.
 - [ ] Replace demo CRUD/state with typed Supabase/Worker services using the canonical schema.
@@ -73,6 +73,7 @@
 - [x] Create the owner profile and assign `super_admin` in protected `user_roles` for the verified existing Auth account.
 - [x] Authorization uses the protected `user_roles` table and private-schema helper functions; user-editable metadata is not trusted.
 - [x] Verify RLS enabled on all 42 public tables; 86 policies are present. Basic Super Admin and unassigned-identity access checks passed.
+- [x] Add diary composer fields, private R2 attachment join table and student-own-draft RLS policies.
 - [ ] Ensure Batch Admin is isolated to exactly one assigned batch and students can only access their own records.
 - [ ] Keep answer keys, financial mutations, authoritative typing/test scoring, and privileged operations server-side.
 - [x] Frontend and Pages use only the public Supabase anon key; no service-role key was added to source or frontend.
