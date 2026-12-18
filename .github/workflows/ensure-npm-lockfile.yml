@@ -31,9 +31,7 @@ jobs:
         id: lock
         shell: bash
         run: |
-          if [ ! -f package-lock.json ]; then
-            npm install --package-lock-only --ignore-scripts --legacy-peer-deps --no-audit --no-fund
-          fi
+          npm install --package-lock-only --ignore-scripts --legacy-peer-deps --no-audit --no-fund
           rm -f bun.lock bun.lockb
           if [ -d public/assets/aistudio ]; then
             mkdir -p design-reference
