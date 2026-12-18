@@ -212,6 +212,10 @@ async function handleUpload(request: Request, env: Env, auth: AuthContext): Prom
     return fail('INVALID_PURPOSE', 'Unsupported media purpose.', 422);
   }
 
+  if (purpose === 'resource') {
+    return fail('RESOURCE_UPLOAD_DISABLED', 'Use a hosted HTTPS link for resources until private R2 resource metadata is enabled.', 409);
+  }
+
   const isResource = purpose === 'resource';
   const isImagePurpose = !isResource;
   const isPublic = purpose === 'public_asset';
