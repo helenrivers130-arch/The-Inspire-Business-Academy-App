@@ -26,12 +26,12 @@
 - Existing `ensure_rls` event trigger is present.
 - Existing `public.rls_auto_enable()` is SECURITY DEFINER. Direct EXECUTE privileges were revoked from `PUBLIC`, `anon`, and `authenticated`; verification returned false for both client roles while the event trigger remained present.
 - Supabase security checks reported a leaked-password-protection warning; this remains to configure.
-- Initial Supabase checks reported the prior `rls_auto_enable()` warning; rerun checks after the privilege revocation.
+- Supabase security checks were rerun after the privilege revocation; the prior `rls_auto_enable()` findings are cleared. Leaked-password protection remains the outstanding Auth warning.
 - Owner email exists and is verified, but there is no application profile/role table yet, so Super Admin assignment is pending.
-- Cloudflare Pages latest observed deployment succeeded for initial commit `ff24f4ef28cfef31f7ce0453745d7ea5b2475872`.
+- Cloudflare Pages latest observed deployment succeeded for initial commit `17bf74f71a9904ee7d45a2d5726d291c5499a612`; a later deployment for the handoff commit was queued at last inspection.
 - At the time checked, Pages production environment variables were empty.
 - Pages reported `uses_functions: false`; no standalone Worker scripts were listed. The Worker source/config in GitHub is not evidence that the API Worker is deployed.
-- R2 buckets were created successfully; verify list/configuration before using them.
+- Both R2 buckets were created successfully and verified by listing the EU jurisdiction. A default-jurisdiction list returns none because these buckets are in the EU jurisdiction.
 
 ## Important code findings
 - `src/context/AcademyContext.tsx` uses client-side React state and imports demo fixtures from `src/data/seedData.ts`.
@@ -54,9 +54,15 @@
 - `docs/NEW_CHAT_HANDOFF.md`: this file.
 - Six approved specifications are in `public/assets/aistudio/` and were also provided in the project files.
 
+## Repository governance now present
+- `PLAN.md` contains the detailed current checklist and verified updates.
+- `PROJECT_ROADMAP.md` contains the milestone roadmap.
+- `docs/PROJECT_WORKING_RULES.md` contains canonical repository rules.
+- This handoff document records verified infrastructure state.
+
 ## Immediate next steps
 1. Re-fetch latest `main` and read all four canonical docs before further edits.
-2. Verify R2 bucket list and inspect bucket settings.
+2. Inspect R2 bucket settings, set restrictive CORS as required by the chosen upload path, and arrange a verified custom domain for public media.
 3. Review the complete SQL migration against `05_Backend_Schema.md`; repair helper function grants/search paths, complete RLS and table grants, and ensure no public answer-key exposure.
 4. Apply a reviewed forward-only migration; do not drop/reset production.
 5. Create profile and Super Admin role for the verified existing owner Auth user.
