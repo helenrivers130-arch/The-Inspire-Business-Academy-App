@@ -593,7 +593,7 @@ export const StudentDailyDiaryPage: React.FC = () => {
                       Upload Diary / Lab Photos ({attachments.length} / {MAX_DIARY_IMAGES})
                     </div>
                     <p className="font-body text-[11.5px] text-light-on-surface-variant">
-                      Apne kaam ka screenshot ya notebook photo lagayein (JPG, PNG, WebP · max 1.5 MB). Admin aur Ustad aap ki sab tasweerein review ke waqt dekh sakte hain.
+                      Apne kaam ka screenshot ya notebook photo lagayein (JPG, PNG, WebP · original max 20 MB; upload 1.5 MB tak compress hota hai). Admin aur Ustad aap ki sab tasweerein review ke waqt dekh sakte hain.
                     </p>
                   </div>
                   <div className="flex items-center gap-2">
@@ -618,7 +618,7 @@ export const StudentDailyDiaryPage: React.FC = () => {
                       <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
                         add_photo_alternate
                       </span>
-                      <span>Add Photo(s)</span>
+                      <span>{isUploading ? 'Compressing & uploading…' : 'Add Photo(s)'}</span>
                     </button>
                   </div>
                 </div>
@@ -908,7 +908,7 @@ export const StudentDailyDiaryPage: React.FC = () => {
                           {entry.status === 'draft' && (
                             <button
                               type="button"
-                              onClick={() => deleteDraftDiaryEntry(entry.id)}
+                              onClick={() => void deleteDraftDiaryEntry(entry.id).catch((error) => setUploadError(error instanceof Error ? error.message : 'Draft delete nahi ho saka.'))}
                               className="min-h-[32px] px-3 rounded border border-danger/30 font-label text-[11.5px] font-semibold text-danger hover:bg-danger-soft"
                             >
                               Delete Draft
