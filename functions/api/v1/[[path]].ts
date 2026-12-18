@@ -198,7 +198,7 @@ async function handleUpload(request: Request, env: Env, auth: AuthContext): Prom
   if (file.size <= 0 || file.size > maxBytes) {
     return fail('FILE_TOO_LARGE', `Processed image must be no larger than ${Math.round(maxBytes / 1024)} KB.`, 413);
   }
-  if (!Number.isFinite(originalSize) || originalSize <= file.size || originalSize > 20 * 1024 * 1024) {
+  if (!Number.isFinite(originalSize) || originalSize < file.size || originalSize > 20 * 1024 * 1024) {
     return fail('IMAGE_NOT_OPTIMIZED', 'Image must be resized and compressed before upload (original max 20 MB).', 422);
   }
 
