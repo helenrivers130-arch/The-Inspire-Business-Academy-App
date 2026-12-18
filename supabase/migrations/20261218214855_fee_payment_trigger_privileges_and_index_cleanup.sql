@@ -1,0 +1,12 @@
+DROP INDEX IF EXISTS public.fee_payments_verification_nonce_key;
+REVOKE INSERT, UPDATE, DELETE ON public.fee_payments FROM anon, public;
+REVOKE DELETE ON public.fee_payments FROM authenticated;
+GRANT SELECT, INSERT, UPDATE ON public.fee_payments TO authenticated;
+REVOKE EXECUTE ON FUNCTION private.prepare_fee_payment() FROM PUBLIC, anon;
+REVOKE EXECUTE ON FUNCTION private.sync_fee_installment_on_payment() FROM PUBLIC, anon;
+REVOKE EXECUTE ON FUNCTION private.guard_fee_payment_update() FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION private.prepare_fee_payment() TO authenticated;
+GRANT EXECUTE ON FUNCTION private.sync_fee_installment_on_payment() TO authenticated;
+GRANT EXECUTE ON FUNCTION private.guard_fee_payment_update() TO authenticated;
+REVOKE ALL ON SEQUENCE public.fee_receipt_seq FROM PUBLIC, anon;
+GRANT USAGE, SELECT ON SEQUENCE public.fee_receipt_seq TO authenticated;
