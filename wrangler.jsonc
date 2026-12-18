@@ -1,13 +1,8 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "inspire-business-academy",
-  "main": "worker/index.ts",
-  "compatibility_date": "2026-12-01",
-  "assets": {
-    "directory": "./dist",
-    "binding": "ASSETS",
-    "not_found_handling": "single-page-application"
-  },
+  "name": "the-inspire-business-academy-app",
+  "pages_build_output_dir": "./dist",
+  "compatibility_date": "2026-12-18",
   "r2_buckets": [
     {
       "binding": "PRIVATE_BUCKET",
