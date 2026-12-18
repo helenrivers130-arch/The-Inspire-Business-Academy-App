@@ -166,6 +166,7 @@ export interface FeePayment {
   notes?: string;
   reversedAt?: string;
   reversalReason?: string;
+  reversedBy?: string;
   origin?: RecordOrigin;
 }
 
