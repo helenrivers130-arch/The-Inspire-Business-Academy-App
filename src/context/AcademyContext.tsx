@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import { supabase } from '../lib/supabase';
+import { deleteAcademyMedia, fetchPrivateMediaObjectUrl } from '../lib/mediaUpload';
 import {
   BATCHES,
   calculateLateMinutes,
@@ -102,9 +103,9 @@ interface AcademyContextValue {
     answers: Record<string, 'A' | 'B' | 'C' | 'D'>,
     integrity?: { tabSwitchCount?: number; offlineSeconds?: number; offlineDropCount?: number }
   ) => DailyTestAttempt;
-  saveDiaryEntry: (entry: Omit<DiaryEntry, 'id'>) => DiaryEntry;
-  deleteDraftDiaryEntry: (entryId: string) => void;
-  reviewDiaryEntry: (entryId: string, feedback: string) => void;
+  saveDiaryEntry: (entry: Omit<DiaryEntry, 'id'>) => Promise<DiaryEntry>;
+  deleteDraftDiaryEntry: (entryId: string) => Promise<void>;
+  reviewDiaryEntry: (entryId: string, feedback: string) => Promise<void>;
   moderateDeleteDiaryEntry: (entryId: string, reason: string) => boolean;
   addPortfolioProject: (project: Omit<PortfolioProject, 'id'>) => void;
   updatePortfolioProject: (
@@ -574,6 +575,81 @@ export const AcademyProvider: React.FC<{ children: React.ReactNode }> = ({ child
   }, [session?.userId, session?.role]);
 
   useEffect(() => {
+    const client = supabase;
+    if (!client || !session) {
+      setDiaryEntries([]);
+      return;
+    }
+    let active = true;
+    const objectUrls: string[] = [];
+    const loadDiaryEntries = async () => {
+      const { data, error } = await client
+        .from('diary_entries')
+        .select('id,student_id,batch_id,entry_date,topic,summary,module_name,key_takeaways,practice_minutes,self_rating,question_for_instructor,image_object_id,status,reviewed_by,reviewed_at,feedback,created_at,diary_entry_media(sort_order,media_object_id,media_objects(id,original_filename,byte_size,created_at))')
+        .order('entry_date', { ascending: false });
+      if (!active) return;
+      if (error) {
+        setDiaryEntries([]);
+        return;
+      }
+
+      const mapped = await Promise.all((data ?? []).map(async (row) => {
+        const joins = [...(row.diary_entry_media ?? [])].sort((a, b) => a.sort_order - b.sort_order);
+        const images = await Promise.all(joins.map(async (join) => {
+          const media = Array.isArray(join.media_objects) ? join.media_objects[0] : join.media_objects;
+          if (!media?.id) return null;
+          try {
+            const url = await fetchPrivateMediaObjectUrl(media.id);
+            objectUrls.push(url);
+            return {
+              id: media.id,
+              mediaId: media.id,
+              url,
+              fileName: media.original_filename || 'Diary image',
+              fileSizeBytes: media.byte_size ?? undefined,
+              uploadedAt: media.created_at || row.created_at,
+            };
+          } catch {
+            return null;
+          }
+        }));
+        const attachments = images.filter((item): item is NonNullable<typeof item> => item !== null);
+        return {
+          id: row.id,
+          studentId: row.student_id,
+          batchId: row.batch_id,
+          date: row.entry_date,
+          topic: row.topic,
+          summary: row.summary,
+          moduleName: row.module_name ?? undefined,
+          keyTakeaways: row.key_takeaways ?? [],
+          practiceMinutes: row.practice_minutes ?? 0,
+          selfRating: row.self_rating ?? undefined,
+          questionForInstructor: row.question_for_instructor ?? undefined,
+          imageUrl: attachments[0]?.url ?? undefined,
+          images: attachments.length ? attachments : undefined,
+          submittedAt: row.created_at,
+          status: row.status,
+          feedback: row.feedback ?? undefined,
+          reviewedBy: row.reviewed_by ?? undefined,
+          reviewedAt: row.reviewed_at ?? undefined,
+          origin: 'student_authored' as const,
+        };
+      }));
+      if (!active) {
+        objectUrls.forEach((url) => URL.revokeObjectURL(url));
+        return;
+      }
+      setDiaryEntries(mapped);
+    };
+    void loadDiaryEntries();
+    return () => {
+      active = false;
+      objectUrls.forEach((url) => URL.revokeObjectURL(url));
+    };
+  }, [session?.userId, session?.role]);
+
+  useEffect(() => {
     document.documentElement.lang = language;
     document.documentElement.dir = language === 'ur' ? 'rtl' : 'ltr';
     localStorage.setItem('iba_lang', language);
@@ -787,42 +863,154 @@ const setLanguage = (lang: LanguageCode) => setLanguageState(lang);
     return attempt;
   };
 
-  const saveDiaryEntry = (entry: Omit<DiaryEntry, 'id'>): DiaryEntry => {
-    const pktNow = `${new Date().toLocaleString('en-GB', { timeZone: 'Asia/Karachi', hour12: false })} PKT`;
-    const primaryUrl = entry.images?.[0]?.url || entry.imageUrl || '';
+  const saveDiaryEntry = async (entry: Omit<DiaryEntry, 'id'>): Promise<DiaryEntry> => {
+    const client = supabase;
+    if (!client || session?.role !== 'student') throw new Error('Student sign-in required to save a diary.');
+    if (entry.studentId !== activeStudent?.id && !students.some((student) => student.id === entry.studentId)) {
+      throw new Error('Student record could not be verified.');
+    }
+
+    const { data: existing, error: existingError } = await client
+      .from('diary_entries')
+      .select('id,status,image_object_id,created_at')
+      .eq('student_id', entry.studentId)
+      .eq('entry_date', entry.date)
+      .maybeSingle();
+    if (existingError) throw new Error('Existing diary could not be checked.');
+    if (existing && existing.status !== 'draft') {
+      throw new Error('Is date ki diary pehle hi submit ho chuki hai. Sirf draft diary edit ki ja sakti hai.');
+    }
+
+    const oldLinksResult = existing
+      ? await client.from('diary_entry_media').select('media_object_id,sort_order').eq('diary_entry_id', existing.id)
+      : { data: [], error: null };
+    if (oldLinksResult.error) throw new Error('Existing diary attachments could not be checked.');
+    const oldMediaIds = Array.from(new Set([
+      ...(oldLinksResult.data ?? []).map((row) => row.media_object_id),
+      ...(existing?.image_object_id ? [existing.image_object_id] : []),
+    ]));
+    const newMediaIds = (entry.images ?? []).map((image) => image.mediaId).filter((id): id is string => Boolean(id));
+
+    if (existing) {
+      const { error: removeLinksError } = await client
+        .from('diary_entry_media')
+        .delete()
+        .eq('diary_entry_id', existing.id);
+      if (removeLinksError) throw new Error('Old diary attachments could not be updated.');
+    }
+
+    const diaryPayload = {
+      student_id: entry.studentId,
+      batch_id: entry.batchId,
+      entry_date: entry.date,
+      module_name: entry.moduleName ?? null,
+      topic: entry.topic,
+      summary: entry.summary,
+      key_takeaways: entry.keyTakeaways ?? [],
+      practice_minutes: entry.practiceMinutes ?? 0,
+      self_rating: entry.selfRating ?? null,
+      question_for_instructor: entry.questionForInstructor ?? null,
+      image_object_id: newMediaIds[0] ?? null,
+      status: 'draft',
+    };
+
+    let savedRow: { id: string; created_at: string };
+    if (existing) {
+      const { data, error } = await client
+        .from('diary_entries')
+        .update(diaryPayload)
+        .eq('id', existing.id)
+        .select('id,created_at')
+        .single();
+      if (error || !data) throw new Error('Diary draft could not be updated.');
+      savedRow = data;
+    } else {
+      const { data, error } = await client
+        .from('diary_entries')
+        .insert(diaryPayload)
+        .select('id,created_at')
+        .single();
+      if (error || !data) throw new Error('Diary draft could not be created.');
+      savedRow = data;
+    }
+
+    if (newMediaIds.length > 0) {
+      const { error } = await client.from('diary_entry_media').insert(
+        newMediaIds.map((mediaId, index) => ({
+          diary_entry_id: savedRow.id,
+          media_object_id: mediaId,
+          sort_order: index,
+        })),
+      );
+      if (error) {
+        if (existing && oldLinksResult.data?.length) {
+          await client.from('diary_entry_media').insert(oldLinksResult.data.map((row) => ({
+            diary_entry_id: savedRow.id,
+            media_object_id: row.media_object_id,
+            sort_order: row.sort_order,
+          })));
+        }
+        throw new Error('Diary attachments could not be linked. Draft remains saved; please retry.');
+      }
+    }
+
+    if (entry.status === 'pending') {
+      const { error } = await client
+        .from('diary_entries')
+        .update({ status: 'pending', image_object_id: newMediaIds[0] ?? null })
+        .eq('id', savedRow.id);
+      if (error) throw new Error('Diary was saved as a draft but could not be submitted for review.');
+    }
+
+    await Promise.all(oldMediaIds.filter((id) => !newMediaIds.includes(id)).map((id) => deleteAcademyMedia(id).catch(() => undefined)));
+
     const created: DiaryEntry = {
       ...entry,
-      imageUrl: primaryUrl || undefined,
-      submittedAt: entry.submittedAt || pktNow,
-      id: `diary-${Date.now()}`,
+      id: savedRow.id,
+      imageUrl: entry.images?.[0]?.url || undefined,
+      submittedAt: savedRow.created_at,
+      status: entry.status,
       origin: 'student_authored',
     };
     setDiaryEntries((prev) => [
       created,
-      ...prev.filter((d) => !(d.studentId === entry.studentId && d.date === entry.date)),
+      ...prev.filter((diary) => !(diary.studentId === entry.studentId && diary.date === entry.date)),
     ]);
     return created;
   };
 
-  const deleteDraftDiaryEntry = (entryId: string) => {
-    setDiaryEntries((prev) => prev.filter((d) => !(d.id === entryId && d.status === 'draft')));
+  const deleteDraftDiaryEntry = async (entryId: string): Promise<void> => {
+    const client = supabase;
+    if (!client || session?.role !== 'student') throw new Error('Student sign-in required.');
+    const { data: links, error: linksError } = await client
+      .from('diary_entry_media')
+      .select('media_object_id')
+      .eq('diary_entry_id', entryId);
+    if (linksError) throw new Error('Diary attachments could not be checked.');
+    const { error } = await client
+      .from('diary_entries')
+      .delete()
+      .eq('id', entryId)
+      .eq('status', 'draft');
+    if (error) throw new Error('Only a saved draft can be deleted.');
+    setDiaryEntries((prev) => prev.filter((diary) => diary.id !== entryId));
+    await Promise.all((links ?? []).map((row) => deleteAcademyMedia(row.media_object_id).catch(() => undefined)));
   };
 
-  const reviewDiaryEntry = (entryId: string, feedback: string) => {
-    const pktNow = `${new Date().toLocaleString('en-GB', { timeZone: 'Asia/Karachi', hour12: false })} PKT`;
-    setDiaryEntries((prev) =>
-      prev.map((d) =>
-        d.id === entryId
-          ? {
-              ...d,
-              status: 'reviewed',
-              feedback,
-              reviewedBy: session?.displayName ?? 'Admin',
-              reviewedAt: pktNow,
-            }
-          : d
-      )
-    );
+  const reviewDiaryEntry = async (entryId: string, feedback: string): Promise<void> => {
+    const client = supabase;
+    if (!client || (session?.role !== 'super_admin' && session?.role !== 'batch_admin')) {
+      throw new Error('Admin permission required.');
+    }
+    const reviewedAt = new Date().toISOString();
+    const { error } = await client
+      .from('diary_entries')
+      .update({ status: 'reviewed', feedback, reviewed_by: session.userId, reviewed_at: reviewedAt })
+      .eq('id', entryId);
+    if (error) throw new Error('Diary review could not be saved.');
+    setDiaryEntries((prev) => prev.map((diary) => diary.id === entryId
+      ? { ...diary, status: 'reviewed', feedback, reviewedBy: session.userId, reviewedAt }
+      : diary));
     appendAudit('REVIEWED_DIARY', 'diary_entry', entryId, feedback);
   };
 
