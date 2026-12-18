@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { ColorfulStatCard, TOP_BAR_GRADIENTS } from '../../components/ColorfulStatCard';
 import { StudentShell } from '../../components/StudentShell';
 import { useAcademy } from '../../context/AcademyContext';
-import { BATCHES, formatPKR, getClassTimelineForBatch } from '../../lib/domain';
+import { BATCHES, formatPKR, getAcademyToday, getClassTimelineForBatch } from '../../lib/domain';
 import {
   evaluateMasteryTierAndRoles,
   evaluateStudentCompositeMetrics,
@@ -28,7 +28,7 @@ export const StudentDashboardPage: React.FC = () => {
   const batch = BATCHES.find((b) => b.batchNumber === student.batchNumber) ?? BATCHES[0];
   const timeline = getClassTimelineForBatch(student.batchNumber);
 
-  const todayAtt = attendance.find((a) => a.studentId === student.id && a.date === '2026-12-18');
+  const todayAtt = attendance.find((a) => a.studentId === student.id && a.date === getAcademyToday());
   const isAbsentOrLeaveToday = todayAtt?.status === 'absent' || todayAtt?.status === 'leave';
 
   const evalMetrics = useMemo(
