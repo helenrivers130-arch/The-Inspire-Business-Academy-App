@@ -5,24 +5,44 @@ import { PublicShell } from '../../components/PublicShell';
 import { useAcademy } from '../../context/AcademyContext';
 import { ACADEMY_ASSETS } from '../../lib/assets';
 import { ALL_IN_ONE_MODULES } from '../../lib/domain';
+import { supabase } from '../../lib/supabase';
+
+type PublicCertificateVerification = {
+  found: boolean;
+  valid: boolean;
+  status?: 'valid' | 'revoked';
+  studentName?: string;
+  credentialTitle?: string;
+  issuedAt?: string;
+};
 
 export const ProgramPage: React.FC = () => {
-  const { certificates, language } = useAcademy();
+  const { language } = useAcademy();
   const [certQuery, setCertQuery] = useState('');
-  const [checkedCert, setCheckedCert] = useState<string | null>(null);
+  const [certToken, setCertToken] = useState('');
+  const [verifyResult, setVerifyResult] = useState<PublicCertificateVerification | null>(null);
+  const [verifyError, setVerifyError] = useState('');
+  const [isVerifying, setIsVerifying] = useState(false);
 
-  const handleVerifyCert = (e: React.FormEvent) => {
+  const handleVerifyCert = async (e: React.FormEvent) => {
     e.preventDefault();
-    setCheckedCert(certQuery.trim().toUpperCase());
+    setVerifyResult(null);
+    setVerifyError('');
+    if (!supabase) {
+      setVerifyError('Certificate verification service is unavailable.');
+      return;
+    }
+    setIsVerifying(true);
+    const { data, error } = await supabase.functions.invoke('verify-certificate', {
+      body: { certificateNumber: certQuery.trim(), token: certToken.trim() },
+    });
+    setIsVerifying(false);
+    if (error) {
+      setVerifyError('Certificate verification service is temporarily unavailable. Please try again later.');
+      return;
+    }
+    setVerifyResult(data as PublicCertificateVerification);
   };
-
-  const matchedCert = checkedCert
-    ? certificates.find(
-        (c) =>
-          c.certificateNumber.toUpperCase() === checkedCert ||
-          (c.verificationNonce && c.verificationNonce.toUpperCase() === checkedCert)
-      )
-    : null;
 
   return (
     <PublicShell>
@@ -148,63 +168,66 @@ export const ProgramPage: React.FC = () => {
             </div>
           </div>
 
-          <form onSubmit={handleVerifyCert} className="flex flex-wrap gap-3 max-w-xl">
-            <label htmlFor="cert-verify-input" className="sr-only">
-              Certificate Number
-            </label>
+          <form onSubmit={handleVerifyCert} className="flex flex-col sm:flex-row flex-wrap gap-3 max-w-2xl">
+            <label htmlFor="cert-verify-input" className="sr-only">Certificate Number</label>
             <input
               id="cert-verify-input"
               required
               value={certQuery}
               onChange={(e) => setCertQuery(e.target.value)}
-              placeholder="Enter the certificate ID printed on the document"
+              placeholder="Certificate ID"
+              className="flex-1 min-w-[220px] min-h-[44px] rounded-lg border border-light-outline-variant px-4 text-midnight-navy font-mono text-body-sm"
+            />
+            <label htmlFor="cert-token-input" className="sr-only">Verification Code</label>
+            <input
+              id="cert-token-input"
+              required
+              value={certToken}
+              onChange={(e) => setCertToken(e.target.value)}
+              placeholder="Verification code printed on certificate"
               className="flex-1 min-w-[220px] min-h-[44px] rounded-lg border border-light-outline-variant px-4 text-midnight-navy font-mono text-body-sm"
             />
             <button
               type="submit"
-              className="min-h-[44px] px-5 rounded-lg bg-midnight-navy text-pure-white font-label text-label-md hover:bg-light-primary transition-colors"
+              disabled={isVerifying}
+              className="min-h-[44px] px-5 rounded-lg bg-midnight-navy text-pure-white font-label text-label-md hover:bg-light-primary transition-colors disabled:opacity-50"
             >
-              Verify Certificate
+              {isVerifying ? 'Verifying…' : 'Verify Certificate'}
             </button>
           </form>
 
-          {checkedCert && (
+          {verifyError && (
+            <div role="alert" className="p-4 rounded-xl bg-danger-soft border border-danger/40 font-label text-label-md text-danger">
+              {verifyError}
+            </div>
+          )}
+
+          {verifyResult && (
             <div data-testid="certificate-verify-result">
-              {matchedCert ? (
-                <div
-                  className={`p-5 rounded-xl border flex flex-wrap items-center justify-between gap-4 ${
-                    matchedCert.status === 'valid'
-                      ? 'bg-success-soft/70 border-success/40'
-                      : 'bg-danger-soft border-danger/40'
-                  }`}
-                >
+              {verifyResult.found ? (
+                <div className={`p-5 rounded-xl border flex flex-wrap items-center justify-between gap-4 ${
+                  verifyResult.valid ? 'bg-success-soft/70 border-success/40' : 'bg-danger-soft border-danger/40'
+                }`}>
                   <div>
                     <div className="font-headline text-title-md text-midnight-navy">
-                      {matchedCert.status === 'valid'
-                        ? 'Verified Valid Academy Credential'
-                        : 'Certificate Revoked by Administration'}
+                      {verifyResult.valid ? 'Verified Valid Academy Credential' : 'Certificate Revoked by Administration'}
                     </div>
                     <div className="font-body text-body-sm text-midnight-navy mt-1">
-                      Graduate: <strong>{matchedCert.studentName}</strong> ({matchedCert.batchLabel}) •{' '}
-                      {matchedCert.credentialTitle}
+                      Graduate: <strong>{verifyResult.studentName}</strong> • {verifyResult.credentialTitle}
                     </div>
                     <div className="font-label text-label-sm text-light-on-surface-variant tabular-nums mt-1">
-                      Certificate ID: {matchedCert.certificateNumber} • Issued: {matchedCert.issuedAt}
+                      Issued: {verifyResult.issuedAt ? new Intl.DateTimeFormat('en-PK', { dateStyle: 'medium', timeZone: 'Asia/Karachi' }).format(new Date(verifyResult.issuedAt)) : '—'}
                     </div>
                   </div>
-                  <span
-                    className={`px-3 py-1 rounded font-label text-label-sm ${
-                      matchedCert.status === 'valid'
-                        ? 'bg-success text-pure-white'
-                        : 'bg-danger text-pure-white'
-                    }`}
-                  >
-                    {matchedCert.status.toUpperCase()}
+                  <span className={`px-3 py-1 rounded font-label text-label-sm ${
+                    verifyResult.valid ? 'bg-success text-pure-white' : 'bg-danger text-pure-white'
+                  }`}>
+                    {verifyResult.valid ? 'VALID' : 'REVOKED'}
                   </span>
                 </div>
               ) : (
                 <div className="p-4 rounded-xl bg-danger-soft border border-danger/40 font-label text-label-md text-danger">
-                  No official certificate record found matching “{checkedCert}”.
+                  No matching certificate was found, or the verification code is incorrect.
                 </div>
               )}
             </div>
