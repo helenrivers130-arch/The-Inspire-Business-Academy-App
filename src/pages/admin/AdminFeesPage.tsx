@@ -27,6 +27,8 @@ export const AdminFeesPage: React.FC = () => {
   const [reference, setReference] = useState('');
   const [notes, setNotes] = useState('');
   const [latestReceipt, setLatestReceipt] = useState<FeePayment | null>(null);
+  const [paymentMsg, setPaymentMsg] = useState('');
+  const [paymentBusy, setPaymentBusy] = useState(false);
 
   const [reverseTarget, setReverseTarget] = useState<FeePayment | null>(null);
   const [reverseReason, setReverseReason] = useState('');
@@ -111,29 +113,43 @@ export const AdminFeesPage: React.FC = () => {
     .reduce((sum, p) => sum + p.amount, 0);
   const studentRemaining = selectedStudent ? Math.max(0, selectedStudent.totalFee - studentPaid) : 0;
 
-  const handlePaymentSubmit = (e: React.FormEvent) => {
+  const handlePaymentSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!selectedStudent || amount <= 0) return;
-    const p = recordFeePayment({
-      studentId: selectedStudent.id,
-      amount,
-      paidAt,
-      method,
-      reference: reference.trim() || `IBA-${Date.now().toString().slice(-5)}`,
-      installmentLabel: notes.trim() || 'Installment Payment',
-      notes: notes.trim() || 'Installment payment',
-    });
-    setLatestReceipt(p);
-    setReference('');
-    setNotes('');
+    if (!selectedStudent || amount <= 0 || paymentBusy) return;
+    setPaymentBusy(true);
+    setPaymentMsg('');
+    try {
+      const payment = await recordFeePayment({
+        studentId: selectedStudent.id,
+        amount,
+        paidAt,
+        method,
+        reference: reference.trim() || `IBA-${Date.now().toString().slice(-5)}`,
+        installmentLabel: notes.trim() || 'Installment Payment',
+        notes: notes.trim() || 'Installment payment',
+      });
+      setLatestReceipt(payment);
+      setReference('');
+      setNotes('');
+      setPaymentMsg('Payment Supabase mein save ho gayi aur receipt issue ho gayi.');
+    } catch (error) {
+      setPaymentMsg(error instanceof Error ? error.message : 'Payment save nahi ho saki. Dobara koshish karein.');
+    } finally {
+      setPaymentBusy(false);
+    }
   };
 
-  const handleReverseSubmit = (e: React.FormEvent) => {
+  const handleReverseSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!reverseTarget || !reverseReason.trim()) return;
-    reverseFeePayment(reverseTarget.id, reverseReason.trim());
-    setReverseTarget(null);
-    setReverseReason('');
+    try {
+      await reverseFeePayment(reverseTarget.id, reverseReason.trim());
+      setReverseTarget(null);
+      setReverseReason('');
+      setPaymentMsg('Payment reversal database mein record ho gayi.');
+    } catch (error) {
+      setPaymentMsg(error instanceof Error ? error.message : 'Payment reverse nahi ho saki.');
+    }
   };
 
   const applyPreset = (preset: '6_month_monthly' | '2_part_split' | '3_part_split') => {
@@ -322,11 +338,15 @@ export const AdminFeesPage: React.FC = () => {
                 />
               </div>
 
+              {paymentMsg && (
+                <p role="status" className="text-body-sm text-light-on-surface-variant">{paymentMsg}</p>
+              )}
               <button
                 type="submit"
-                className="min-h-[44px] rounded-lg bg-light-primary text-light-on-primary font-label text-label-md hover:bg-midnight-navy transition-colors"
+                disabled={paymentBusy || !selectedStudent}
+                className="min-h-[44px] rounded-lg bg-light-primary text-light-on-primary font-label text-label-md hover:bg-midnight-navy transition-colors disabled:opacity-60"
               >
-                Record Payment &amp; Issue Receipt
+                {paymentBusy ? 'Saving Payment…' : 'Record Payment &amp; Issue Receipt'}
               </button>
             </form>
           </div>
