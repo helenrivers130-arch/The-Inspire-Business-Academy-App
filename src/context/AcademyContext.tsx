@@ -1,4 +1,6 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
+import type { Session } from '@supabase/supabase-js';
+import { supabase } from '../lib/supabase';
 import {
   BATCHES,
   calculateLateMinutes,
@@ -6,6 +8,7 @@ import {
   canAdminModifyStudentSubrecord,
   type BatchNumber,
   type LanguageCode,
+  type Role,
 } from '../lib/domain';
 import { TRANSLATIONS } from '../lib/i18n';
 import { ACADEMY_ASSETS } from '../lib/assets';
@@ -80,8 +83,9 @@ interface AcademyContextValue {
   toggleLanguage: () => void;
   t: (key: string) => string;
   session: AuthUserSession | null;
-  loginAsStudent: (emailOrCode: string) => { ok: boolean; error?: string };
-  loginAsAdmin: (role: 'super_admin' | 'batch_admin', batchNumber?: BatchNumber) => void;
+  authLoading: boolean;
+  loginAsStudent: (email: string, password: string) => Promise<{ ok: boolean; error?: string }>;
+  loginAsAdmin: (email: string, password: string) => Promise<{ ok: boolean; error?: string }>;
   logout: () => void;
   // Entities
   students: StudentRecord[];
@@ -269,15 +273,8 @@ export const AcademyProvider: React.FC<{ children: React.ReactNode }> = ({ child
     return saved === 'ur' ? 'ur' : 'en';
   });
 
-  const [session, setSession] = useState<AuthUserSession | null>(() => {
-    const saved = typeof window !== 'undefined' ? localStorage.getItem('iba_session') : null;
-    if (!saved) return null;
-    try {
-      return JSON.parse(saved) as AuthUserSession;
-    } catch {
-      return null;
-    }
-  });
+  const [session, setSession] = useState<AuthUserSession | null>(null);
+  const [authLoading, setAuthLoading] = useState(true);
 
   const [students, setStudents] = useState<StudentRecord[]>(
     DEMO_STUDENTS.map((s) => ({ ...s, origin: 'admin_manual' }))
@@ -352,21 +349,132 @@ export const AcademyProvider: React.FC<{ children: React.ReactNode }> = ({ child
   });
   const [wpmConfig, setWpmConfig] = useState<MinimumWpmConfig>(INITIAL_WPM_CONFIG);
 
+  const loadAuthSession = async (authSession: Session | null): Promise<AuthUserSession | null> => {
+    const client = supabase;
+    if (!client || !authSession?.user) {
+      setSession(null);
+      return null;
+    }
+
+    const userId = authSession.user.id;
+    const [{ data: profile, error: profileError }, { data: roles, error: rolesError }] = await Promise.all([
+      client.from('profiles').select('display_name,email,is_active').eq('id', userId).maybeSingle(),
+      client.from('user_roles').select('role').eq('user_id', userId),
+    ]);
+    if (profileError || rolesError || !profile || !profile.is_active) {
+      setSession(null);
+      return null;
+    }
+
+    const availableRoles = (roles ?? []).map((row) => row.role);
+    const role = (['super_admin', 'batch_admin', 'student'] as const).find((candidate) =>
+      availableRoles.includes(candidate)
+    ) as Role | undefined;
+    if (!role) {
+      setSession(null);
+      return null;
+    }
+
+    let nextSession: AuthUserSession;
+    if (role === 'student') {
+      const { data: student, error: studentError } = await client
+        .from('students')
+        .select('id,full_name,batch_id,status')
+        .eq('user_id', userId)
+        .maybeSingle();
+      if (studentError || !student || student.status !== 'active') {
+        setSession(null);
+        return null;
+      }
+      const { data: batch } = await client
+        .from('batches')
+        .select('batch_number')
+        .eq('id', student.batch_id)
+        .maybeSingle();
+      nextSession = {
+        role,
+        userId,
+        displayName: student.full_name || profile.display_name,
+        email: profile.email,
+        studentId: student.id,
+        assignedBatchId: student.batch_id,
+        assignedBatchNumber: batch?.batch_number ? (Number(batch.batch_number) as BatchNumber) : null,
+      };
+    } else if (role === 'batch_admin') {
+      const { data: assignment, error: assignmentError } = await client
+        .from('batch_admin_assignments')
+        .select('batch_id')
+        .eq('admin_user_id', userId)
+        .is('revoked_at', null)
+        .maybeSingle();
+      if (assignmentError || !assignment) {
+        setSession(null);
+        return null;
+      }
+      const { data: batch } = await client
+        .from('batches')
+        .select('batch_number')
+        .eq('id', assignment.batch_id)
+        .maybeSingle();
+      nextSession = {
+        role,
+        userId,
+        displayName: profile.display_name,
+        email: profile.email,
+        assignedBatchId: assignment.batch_id,
+        assignedBatchNumber: batch?.batch_number ? (Number(batch.batch_number) as BatchNumber) : null,
+      };
+    } else {
+      nextSession = {
+        role,
+        userId,
+        displayName: profile.display_name,
+        email: profile.email,
+        assignedBatchId: null,
+        assignedBatchNumber: null,
+      };
+    }
+
+    setSession(nextSession);
+    return nextSession;
+  };
+
+  useEffect(() => {
+    const client = supabase;
+    if (!client) {
+      setAuthLoading(false);
+      return;
+    }
+
+    let active = true;
+    const hydrate = async (authSession: Session | null) => {
+      try {
+        if (active) await loadAuthSession(authSession);
+      } catch {
+        if (active) setSession(null);
+      } finally {
+        if (active) setAuthLoading(false);
+      }
+    };
+
+    const { data: { subscription } } = client.auth.onAuthStateChange((_event, authSession) => {
+      window.setTimeout(() => { void hydrate(authSession); }, 0);
+    });
+    void client.auth.getSession().then(({ data }) => hydrate(data.session));
+
+    return () => {
+      active = false;
+      subscription.unsubscribe();
+    };
+  }, []);
+
   useEffect(() => {
     document.documentElement.lang = language;
     document.documentElement.dir = language === 'ur' ? 'rtl' : 'ltr';
     localStorage.setItem('iba_lang', language);
   }, [language]);
 
-  useEffect(() => {
-    if (session) {
-      localStorage.setItem('iba_session', JSON.stringify(session));
-    } else {
-      localStorage.removeItem('iba_session');
-    }
-  }, [session]);
-
-  useEffect(() => {
+remove unsafe local session persistence  useEffect(() => {
     try {
       localStorage.setItem('iba_daily_tests_v1', JSON.stringify(dailyTests));
     } catch {
@@ -410,55 +518,39 @@ export const AcademyProvider: React.FC<{ children: React.ReactNode }> = ({ child
     ]);
   };
 
-  const loginAsStudent = (emailOrCode: string) => {
-    const query = emailOrCode.trim().toLowerCase();
-    const found =
-      students.find(
-        (s) => s.email.toLowerCase() === query || s.studentCode.toLowerCase() === query
-      ) || students[0];
-
-    if (!found) {
-      return { ok: false, error: 'Student account not found.' };
+  const loginAsStudent = async (email: string, password: string) => {
+    const client = supabase;
+    if (!client) return { ok: false, error: 'Supabase configuration is missing. Please contact the academy administrator.' };
+    if (!email.includes('@')) return { ok: false, error: 'Filhal registered student email se sign in karein. Student-code login secure Worker endpoint ke baad enable hoga.' };
+    const { data, error } = await client.auth.signInWithPassword({ email: email.trim(), password });
+    if (error || !data.session) return { ok: false, error: 'Email ya password durust nahi, ya account abhi activate nahi hua.' };
+    const authenticated = await loadAuthSession(data.session);
+    if (!authenticated || authenticated.role !== 'student') {
+      await client.auth.signOut();
+      setSession(null);
+      return { ok: false, error: 'Yeh active student account nahi hai. Academy administration se rabta karein.' };
     }
-    if (found.status !== 'active') {
-      return { ok: false, error: 'This student account is inactive or left. Contact academy administration.' };
-    }
-    setSession({
-      role: 'student',
-      userId: found.id,
-      displayName: found.fullName,
-      email: found.email,
-      studentId: found.id,
-      assignedBatchId: found.batchId,
-      assignedBatchNumber: found.batchNumber,
-    });
     return { ok: true };
   };
 
-  const loginAsAdmin = (role: 'super_admin' | 'batch_admin', batchNumber: BatchNumber = 1) => {
-    if (role === 'super_admin') {
-      setSession({
-        role: 'super_admin',
-        userId: 'admin-super',
-        displayName: 'Mr Adeel Bhatti',
-        email: 'theinspirebusinessacademy@gmail.com',
-        assignedBatchId: null,
-        assignedBatchNumber: null,
-      });
-    } else {
-      const assigned = batchAdmins.find((ba) => ba.batchNumber === batchNumber) ?? batchAdmins[0];
-      setSession({
-        role: 'batch_admin',
-        userId: assigned.id,
-        displayName: assigned.name,
-        email: assigned.email,
-        assignedBatchId: assigned.batchId,
-        assignedBatchNumber: assigned.batchNumber,
-      });
+  const loginAsAdmin = async (email: string, password: string) => {
+    const client = supabase;
+    if (!client) return { ok: false, error: 'Supabase configuration is missing. Please contact the academy administrator.' };
+    const { data, error } = await client.auth.signInWithPassword({ email: email.trim(), password });
+    if (error || !data.session) return { ok: false, error: 'Email ya password durust nahi.' };
+    const authenticated = await loadAuthSession(data.session);
+    if (!authenticated || (authenticated.role !== 'super_admin' && authenticated.role !== 'batch_admin')) {
+      await client.auth.signOut();
+      setSession(null);
+      return { ok: false, error: 'Is account ko admin console ki permission nahi di gayi.' };
     }
+    return { ok: true };
   };
 
-  const logout = () => setSession(null);
+  const logout = () => {
+    setSession(null);
+    if (supabase) void supabase.auth.signOut();
+  };
 
   const submitAdmissionInquiry = (
     payload: Omit<AdmissionInquiry, 'id' | 'referenceCode' | 'createdAt' | 'status'>
@@ -1381,6 +1473,7 @@ export const AcademyProvider: React.FC<{ children: React.ReactNode }> = ({ child
         toggleLanguage,
         t,
         session,
+        authLoading,
         loginAsStudent,
         loginAsAdmin,
         logout,
