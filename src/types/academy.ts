@@ -120,6 +120,7 @@ export interface DailyTestAttempt {
 
 export interface DiaryAttachment {
   id: string;
+  mediaId?: string;
   url: string;
   fileName: string;
   fileSizeBytes?: number;
