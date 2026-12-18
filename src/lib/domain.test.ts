@@ -117,9 +117,10 @@ test('calculateLateMinutes calculates server-side PKT tardiness correctly', () =
   assert.equal(calculateLateMinutes('10:00', '10:12'), 12);
 });
 
-test('validateDiaryImageFile rejects > 1.5MB and unsupported types', () => {
+test('validateDiaryImageFile allows originals up to 20MB for compression and rejects unsupported types', () => {
   assert.equal(validateDiaryImageFile(1024 * 1024, 'image/jpeg').valid, true);
-  assert.equal(validateDiaryImageFile(2 * 1024 * 1024, 'image/jpeg').valid, false);
+  assert.equal(validateDiaryImageFile(2 * 1024 * 1024, 'image/jpeg').valid, true);
+  assert.equal(validateDiaryImageFile(21 * 1024 * 1024, 'image/jpeg').valid, false);
   assert.equal(validateDiaryImageFile(500 * 1024, 'video/mp4').valid, false);
 });
 
