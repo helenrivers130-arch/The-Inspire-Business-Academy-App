@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { AdminShell } from '../../components/AdminShell';
 import { ColorfulStatCard } from '../../components/ColorfulStatCard';
 import { useAcademy } from '../../context/AcademyContext';
-import { BATCHES, calculateLateMinutes, type AttendanceStatus, type BatchNumber } from '../../lib/domain';
+import { BATCHES, calculateLateMinutes, getAcademyToday, type AttendanceStatus, type BatchNumber } from '../../lib/domain';
 
 export const AdminAttendancePage: React.FC = () => {
   const {
@@ -19,7 +19,7 @@ export const AdminAttendancePage: React.FC = () => {
   const [selectedBatch, setSelectedBatch] = useState<BatchNumber>(
     (session?.assignedBatchNumber ?? 1) as BatchNumber
   );
-  const [selectedDate, setSelectedDate] = useState('2026-12-18');
+  const [selectedDate, setSelectedDate] = useState(getAcademyToday());
   const [holidayTitle, setHolidayTitle] = useState('');
   const [holidayDesc, setHolidayDesc] = useState('');
   const [editReason, setEditReason] = useState('');
