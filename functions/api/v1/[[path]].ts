@@ -296,6 +296,33 @@ export const onRequest = async ({ request, env }: RequestContext): Promise<Respo
     return json({ ok: true, status: 'healthy', timezone: env.ACADEMY_TIMEZONE || 'Asia/Karachi' });
   }
 
+  if (request.method === 'POST' && path === '/api/v1/students') {
+    const auth = await authenticate(request, env);
+    if (!auth) return fail('UNAUTHORIZED', 'Valid Supabase access token required.', 401);
+    if (!auth.roles.includes('super_admin') && !auth.roles.includes('batch_admin')) {
+      return fail('FORBIDDEN', 'Admin permission required.', 403);
+    }
+    const body = await request.text();
+    if (body.length > 32 * 1024) return fail('PAYLOAD_TOO_LARGE', 'Student enrollment payload is too large.', 413);
+    const response = await fetch(`${env.SUPABASE_URL}/functions/v1/create-student`, {
+      method: 'POST',
+      headers: {
+        apikey: env.SUPABASE_ANON_KEY,
+        Authorization: `Bearer ${auth.token}`,
+        'Content-Type': 'application/json',
+      },
+      body,
+    });
+    return new Response(response.body, {
+      status: response.status,
+      headers: {
+        'Content-Type': 'application/json; charset=utf-8',
+        'Cache-Control': 'no-store',
+        'X-Content-Type-Options': 'nosniff',
+      },
+    });
+  }
+
   if (request.method === 'POST' && path === '/api/v1/media') {
     const auth = await authenticate(request, env);
     if (!auth) return fail('UNAUTHORIZED', 'Valid Supabase access token required.', 401);
