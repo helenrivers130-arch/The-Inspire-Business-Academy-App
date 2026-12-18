@@ -45,11 +45,21 @@ interface MediaRow {
   byte_size: number;
   visibility: string;
   deleted_at: string | null;
+  purpose: string;
+  batch_id: string | null;
 }
 
 const PRIVATE_BUCKET_NAME = 'inspire-academy-private';
 const PUBLIC_BUCKET_NAME = 'inspire-academy-public';
 const ALLOWED_IMAGE_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
+const ALLOWED_RESOURCE_TYPES = new Set([
+  'application/pdf',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+  'video/mp4',
+  'video/webm',
+]);
 
 function hasValidImageSignature(buffer: ArrayBuffer, mimeType: string): boolean {
   const bytes = new Uint8Array(buffer);
@@ -64,6 +74,23 @@ function hasValidImageSignature(buffer: ArrayBuffer, mimeType: string): boolean 
     return bytes.length >= 12 &&
       String.fromCharCode(...bytes.slice(0, 4)) === 'RIFF' &&
       String.fromCharCode(...bytes.slice(8, 12)) === 'WEBP';
+  }
+  return false;
+}
+
+function hasValidResourceSignature(buffer: ArrayBuffer, mimeType: string): boolean {
+  const bytes = new Uint8Array(buffer);
+  if (mimeType === 'application/pdf') {
+    return bytes.length >= 5 && String.fromCharCode(...bytes.slice(0, 5)) === '%PDF-';
+  }
+  if (mimeType.startsWith('application/vnd.openxmlformats-officedocument.')) {
+    return bytes.length >= 4 && bytes[0] === 0x50 && bytes[1] === 0x4b && bytes[2] === 0x03 && bytes[3] === 0x04;
+  }
+  if (mimeType === 'video/mp4') {
+    return bytes.length >= 12 && String.fromCharCode(...bytes.slice(4, 8)) === 'ftyp';
+  }
+  if (mimeType === 'video/webm') {
+    return bytes.length >= 4 && bytes[0] === 0x1a && bytes[1] === 0x45 && bytes[2] === 0xdf && bytes[3] === 0xa3;
   }
   return false;
 }
@@ -138,7 +165,7 @@ async function getBatchAdminScope(auth: AuthContext, env: Env): Promise<string |
 
 async function getMediaRow(id: string, env: Env, token?: string): Promise<MediaRow | null> {
   const response = await fetch(
-    `${env.SUPABASE_URL}/rest/v1/media_objects?id=eq.${encodeURIComponent(id)}&deleted_at=is.null&select=id,bucket,object_key,owner_student_id,mime_type,byte_size,visibility,deleted_at&limit=1`,
+    `${env.SUPABASE_URL}/rest/v1/media_objects?id=eq.${encodeURIComponent(id)}&deleted_at=is.null&select=id,bucket,object_key,owner_student_id,mime_type,byte_size,visibility,deleted_at,purpose,batch_id&limit=1`,
     { headers: supabaseHeaders(env, token) },
   );
   if (!response.ok) return null;
@@ -180,26 +207,41 @@ async function handleAdmissionSubmit(request: Request, env: Env): Promise<Respon
 
 async function handleUpload(request: Request, env: Env, auth: AuthContext): Promise<Response> {
   const form = await request.formData().catch(() => null);
-  if (!form) return fail('INVALID_MULTIPART', 'A valid multipart image upload is required.', 400);
+  if (!form) return fail('INVALID_MULTIPART', 'A valid multipart upload is required.', 400);
 
   const file = form.get('file');
   const purpose = String(form.get('purpose') || '');
   const requestedStudentId = String(form.get('studentId') || '');
+  const requestedBatchNumber = Number(form.get('batchNumber') || 0);
   const originalSize = Number(request.headers.get('X-Original-Size') || form.get('originalSize') || 0);
 
-  if (!(file instanceof File)) return fail('FILE_REQUIRED', 'Image file is required.', 422);
-  if (!['diary', 'portfolio', 'receipt', 'public_asset'].includes(purpose)) {
+  if (!(file instanceof File)) return fail('FILE_REQUIRED', 'A file is required.', 422);
+  if (!['diary', 'portfolio', 'receipt', 'public_asset', 'resource'].includes(purpose)) {
     return fail('INVALID_PURPOSE', 'Unsupported media purpose.', 422);
   }
-  if (!ALLOWED_IMAGE_TYPES.has(file.type)) {
-    return fail('UNSUPPORTED_MEDIA_TYPE', 'Only JPEG, PNG and WebP images are accepted.', 415);
+
+  const isResource = purpose === 'resource';
+  const isImagePurpose = !isResource;
+  const isPublic = purpose === 'public_asset';
+  const allowedType = isResource
+    ? ALLOWED_RESOURCE_TYPES.has(file.type)
+    : ALLOWED_IMAGE_TYPES.has(file.type);
+  if (!allowedType) {
+    return fail('UNSUPPORTED_MEDIA_TYPE', isResource
+      ? 'Resource files must be PDF, DOCX, XLSX, PPTX, MP4 or WebM.'
+      : 'Only JPEG, PNG and WebP images are accepted.', 415);
   }
-  const maxBytes = purpose === 'diary' ? 1.5 * 1024 * 1024 : purpose === 'public_asset' ? 10 * 1024 * 1024 : 5 * 1024 * 1024;
-  if (file.size <= 0 || file.size > maxBytes) {
-    return fail('FILE_TOO_LARGE', `Processed image must be no larger than ${Math.round(maxBytes / 1024)} KB.`, 413);
-  }
-  if (!Number.isFinite(originalSize) || originalSize < file.size || originalSize > 20 * 1024 * 1024) {
-    return fail('IMAGE_NOT_OPTIMIZED', 'Image must be resized and compressed before upload (original max 20 MB).', 422);
+
+  if (isImagePurpose) {
+    const maxBytes = purpose === 'diary' ? 1.5 * 1024 * 1024 : purpose === 'public_asset' ? 10 * 1024 * 1024 : 5 * 1024 * 1024;
+    if (file.size <= 0 || file.size > maxBytes) {
+      return fail('FILE_TOO_LARGE', `Processed image must be no larger than ${Math.round(maxBytes / 1024)} KB.`, 413);
+    }
+    if (!Number.isFinite(originalSize) || originalSize < file.size || originalSize > 20 * 1024 * 1024) {
+      return fail('IMAGE_NOT_OPTIMIZED', 'Image must be resized and compressed before upload (original max 20 MB).', 422);
+    }
+  } else if (file.size <= 0 || file.size > 25 * 1024 * 1024 || originalSize !== file.size) {
+    return fail('RESOURCE_FILE_SIZE', 'Resource files must be uploaded unchanged and cannot exceed 25 MB.', 413);
   }
 
   const isSuperAdmin = auth.roles.includes('super_admin');
@@ -208,7 +250,32 @@ async function handleUpload(request: Request, env: Env, auth: AuthContext): Prom
   let ownerStudentId: string | null = null;
   let assignedBatchId: string | null = null;
 
-  if (isStudent && !isSuperAdmin && !isBatchAdmin) {
+  if (isResource) {
+    if (!isSuperAdmin && !isBatchAdmin) {
+      return fail('FORBIDDEN_PURPOSE', 'Only academy admins may upload learning resources.', 403);
+    }
+    if (requestedBatchNumber) {
+      if (!Number.isInteger(requestedBatchNumber) || requestedBatchNumber < 1 || requestedBatchNumber > 4) {
+        return fail('INVALID_BATCH', 'Selected resource batch is invalid.', 422);
+      }
+      const batchResponse = await fetch(
+        `${env.SUPABASE_URL}/rest/v1/batches?batch_number=eq.${encodeURIComponent(String(requestedBatchNumber))}&select=id&limit=1`,
+        { headers: supabaseHeaders(env, auth.token) },
+      );
+      if (!batchResponse.ok) return fail('BATCH_LOOKUP_FAILED', 'Selected batch could not be verified.', 502);
+      const batches = await batchResponse.json() as Array<{ id: string }>;
+      assignedBatchId = batches[0]?.id ?? null;
+      if (!assignedBatchId) return fail('INVALID_BATCH', 'Selected batch was not found.', 422);
+    }
+    if (isBatchAdmin && !isSuperAdmin) {
+      const adminBatchId = await getBatchAdminScope(auth, env);
+      if (!adminBatchId) return fail('BATCH_SCOPE_REQUIRED', 'No active batch assignment was found.', 403);
+      if (assignedBatchId && assignedBatchId !== adminBatchId) {
+        return fail('FORBIDDEN_BATCH', 'Resource is outside your assigned batch.', 403);
+      }
+      assignedBatchId = adminBatchId;
+    }
+  } else if (isStudent && !isSuperAdmin && !isBatchAdmin) {
     if (!['diary', 'portfolio'].includes(purpose)) return fail('FORBIDDEN_PURPOSE', 'Students may upload diary or portfolio images only.', 403);
     const student = await getStudentScope(auth, env);
     if (!student) return fail('STUDENT_SCOPE_REQUIRED', 'An active student record is required.', 403);
@@ -245,15 +312,21 @@ async function handleUpload(request: Request, env: Env, auth: AuthContext): Prom
     return fail('FORBIDDEN', 'Your account is not allowed to upload media.', 403);
   }
 
-  const isPublic = purpose === 'public_asset';
   const bucketName = isPublic ? PUBLIC_BUCKET_NAME : PRIVATE_BUCKET_NAME;
   const bucket = isPublic ? env.PUBLIC_BUCKET : env.PRIVATE_BUCKET;
-  const extension = file.type === 'image/jpeg' ? 'jpg' : file.type === 'image/png' ? 'png' : 'webp';
-  const objectKey = `${purpose}/${auth.id}/${crypto.randomUUID()}.${extension}`;
   const bytes = await file.arrayBuffer();
-  if (!hasValidImageSignature(bytes, file.type)) {
-    return fail('INVALID_IMAGE_CONTENT', 'Image content does not match the declared file type.', 415);
+  const signatureValid = isResource
+    ? hasValidResourceSignature(bytes, file.type)
+    : hasValidImageSignature(bytes, file.type);
+  if (!signatureValid) {
+    return fail(isResource ? 'INVALID_RESOURCE_CONTENT' : 'INVALID_IMAGE_CONTENT',
+      'File content does not match the declared file type.', 415);
   }
+
+  const extension = (file.name.split('.').pop() || (file.type === 'image/jpeg' ? 'jpg' : file.type.split('/').pop() || 'bin'))
+    .toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 8) || 'bin';
+  const scopeFolder = isResource ? (assignedBatchId || 'academy') : auth.id;
+  const objectKey = `${purpose}/${scopeFolder}/${auth.id}/${crypto.randomUUID()}.${extension}`;
 
   try {
     await bucket.put(objectKey, bytes, {
@@ -278,6 +351,7 @@ async function handleUpload(request: Request, env: Env, auth: AuthContext): Prom
         bucket: bucketName,
         object_key: objectKey,
         owner_student_id: ownerStudentId,
+        batch_id: assignedBatchId,
         mime_type: file.type,
         byte_size: file.size,
         visibility: isPublic ? 'public' : 'private',
