@@ -197,12 +197,12 @@ interface AcademyContextValue {
     updates: Partial<Pick<FeePayment, 'paidAt' | 'method' | 'reference' | 'installmentLabel' | 'notes'>>
   ) => Promise<boolean>;
   reverseFeePayment: (paymentId: string, reason: string) => Promise<void>;
-  saveInstallmentPlan: (plan: Omit<InstallmentPlan, 'id' | 'updatedAt' | 'updatedBy'>) => InstallmentPlan;
+  saveInstallmentPlan: (plan: Omit<InstallmentPlan, 'id' | 'updatedAt' | 'updatedBy'>) => Promise<InstallmentPlan>;
   updateInstallmentRowStatus: (
     studentId: string,
     rowId: string,
     status: 'pending' | 'paid' | 'waived'
-  ) => boolean;
+  ) => Promise<boolean>;
   recordExpense: (payload: Omit<ExpenseRecord, 'id' | 'recordedBy'>) => ExpenseRecord;
   addDailyTest: (test: Omit<DailyTest, 'id'>) => DailyTest;
   updateDailyTestStatus: (testId: string, status: DailyTest['status']) => void;
@@ -1610,45 +1610,93 @@ const setLanguage = (lang: LanguageCode) => setLanguageState(lang);
     appendAudit('REVERSED_FEE_PAYMENT', 'fee_payment', paymentId, reason);
   };
 
-  const saveInstallmentPlan: AcademyContextValue['saveInstallmentPlan'] = (plan) => {
+  const saveInstallmentPlan: AcademyContextValue['saveInstallmentPlan'] = async (plan) => {
+    const client = supabase;
+    if (!client || (session?.role !== 'super_admin' && session?.role !== 'batch_admin')) {
+      throw new Error('Admin permission required to save installment plans.');
+    }
+    const { data: accountId, error: saveError } = await client.rpc('save_student_fee_plan', {
+      p_student_id: plan.studentId,
+      p_gross_fee: plan.grossFee,
+      p_discount_amount: plan.discountAmount,
+      p_discount_note: plan.discountNote ?? null,
+      p_net_payable: plan.netPayable,
+      p_plan_type: plan.presetType,
+      p_reminders_active: plan.remindersActive,
+      p_rows: plan.rows.map((row) => ({
+        dueDate: row.dueDate,
+        amount: row.amount,
+        status: row.status,
+      })),
+    });
+    if (saveError || !accountId) throw new Error(saveError?.message ?? 'Installment plan could not be saved.');
+
+    const { data: account, error: reloadError } = await client
+      .from('student_fee_accounts')
+      .select('id,student_id,total_fee,discount_total,discount_note,plan_type,reminders_active,updated_at,fee_installments(id,installment_number,due_date,amount_due,status,paid_amount,paid_at)')
+      .eq('id', accountId)
+      .single();
+    if (reloadError || !account) throw new Error('Installment plan was saved but could not be reloaded.');
+
+    const rows: InstallmentRow[] = [...(account.fee_installments ?? [])]
+      .sort((a, b) => a.installment_number - b.installment_number)
+      .map((row) => ({
+        id: row.id,
+        label: `Installment ${row.installment_number}`,
+        amount: Number(row.amount_due),
+        dueDate: row.due_date,
+        status: row.status === 'paid' ? 'paid' as const : row.status === 'waived' ? 'waived' as const : 'pending' as const,
+        paidAmount: Number(row.paid_amount ?? 0),
+        paidAt: row.paid_at ?? undefined,
+      }));
     const saved: InstallmentPlan = {
-      ...plan,
-      id: `plan-${plan.studentId}`,
-      updatedAt: new Date().toISOString().slice(0, 10),
-      updatedBy: session?.displayName ?? 'Admin',
+      id: account.id,
+      studentId: account.student_id,
+      grossFee: Number(account.total_fee) + Number(account.discount_total ?? 0),
+      discountAmount: Number(account.discount_total ?? 0),
+      discountNote: account.discount_note ?? undefined,
+      netPayable: Number(account.total_fee),
+      presetType: account.plan_type ?? plan.presetType,
+      remindersActive: Boolean(account.reminders_active),
+      rows,
+      updatedAt: account.updated_at,
+      updatedBy: session.displayName,
     };
-    setInstallmentPlans((prev) => [saved, ...prev.filter((p) => p.studentId !== plan.studentId)]);
-    setStudents((prev) =>
-      prev.map((s) =>
-        s.id === plan.studentId
-          ? { ...s, totalFee: plan.netPayable, discountAmount: plan.discountAmount, discountNote: plan.discountNote }
-          : s
-      )
-    );
+    setInstallmentPlans((prev) => [saved, ...prev.filter((item) => item.studentId !== plan.studentId)]);
+    setStudents((prev) => prev.map((student) => student.id === plan.studentId
+      ? { ...student, totalFee: saved.netPayable, discountAmount: saved.discountAmount, discountNote: saved.discountNote }
+      : student));
     appendAudit('SAVED_CUSTOM_INSTALLMENT_PLAN', 'installment_plan', plan.studentId, `Net ${plan.netPayable}`);
     return saved;
   };
 
-  const updateInstallmentRowStatus: AcademyContextValue['updateInstallmentRowStatus'] = (
+  const updateInstallmentRowStatus: AcademyContextValue['updateInstallmentRowStatus'] = async (
     studentId,
     rowId,
-    status
+    status,
   ) => {
-    if (session?.role !== 'super_admin' && session?.role !== 'batch_admin') return false;
-    setInstallmentPlans((prev) =>
-      prev.map((plan) => {
-        if (plan.studentId !== studentId) return plan;
-        return {
-          ...plan,
-          updatedAt: new Date().toISOString().slice(0, 10),
-          updatedBy: session?.displayName ?? 'Admin',
-          rows: plan.rows.map((r) => (r.id === rowId ? { ...r, status } : r)),
-        };
-      })
-    );
+    const client = supabase;
+    if (!client || (session?.role !== 'super_admin' && session?.role !== 'batch_admin') || status === 'paid') return false;
+    const plan = installmentPlans.find((item) => item.studentId === studentId);
+    if (!plan) return false;
+    const dbStatus = status === 'waived' ? 'waived' : 'scheduled';
+    const { error } = await client
+      .from('fee_installments')
+      .update({ status: dbStatus, updated_at: new Date().toISOString() })
+      .eq('id', rowId)
+      .eq('fee_account_id', plan.id)
+      .eq('paid_amount', 0);
+    if (error) return false;
+    setInstallmentPlans((prev) => prev.map((item) => item.studentId !== studentId ? item : {
+      ...item,
+      updatedAt: getAcademyToday(),
+      updatedBy: session.displayName,
+      rows: item.rows.map((row) => row.id === rowId ? { ...row, status } : row),
+    }));
     appendAudit('UPDATED_INSTALLMENT_STATUS', 'installment_plan', studentId, `${rowId} → ${status}`);
     return true;
   };
+
 
   const recordExpense: AcademyContextValue['recordExpense'] = (payload) => {
     const exp: ExpenseRecord = {
