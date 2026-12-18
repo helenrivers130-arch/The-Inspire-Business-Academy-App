@@ -106,7 +106,7 @@ interface AcademyContextValue {
   saveDiaryEntry: (entry: Omit<DiaryEntry, 'id'>) => Promise<DiaryEntry>;
   deleteDraftDiaryEntry: (entryId: string) => Promise<void>;
   reviewDiaryEntry: (entryId: string, feedback: string) => Promise<void>;
-  moderateDeleteDiaryEntry: (entryId: string, reason: string) => boolean;
+  moderateDeleteDiaryEntry: (entryId: string, reason: string) => Promise<boolean>;
   addPortfolioProject: (project: Omit<PortfolioProject, 'id'>) => void;
   updatePortfolioProject: (
     projectId: string,
@@ -1014,11 +1014,23 @@ const setLanguage = (lang: LanguageCode) => setLanguageState(lang);
     appendAudit('REVIEWED_DIARY', 'diary_entry', entryId, feedback);
   };
 
-  const moderateDeleteDiaryEntry = (entryId: string, reason: string): boolean => {
-    if (session?.role !== 'super_admin' && session?.role !== 'batch_admin') return false;
-    const target = diaryEntries.find((d) => d.id === entryId);
+  const moderateDeleteDiaryEntry = async (entryId: string, reason: string): Promise<boolean> => {
+    const client = supabase;
+    if (!client || (session?.role !== 'super_admin' && session?.role !== 'batch_admin')) return false;
+    const target = diaryEntries.find((diary) => diary.id === entryId);
     if (!target) return false;
-    setDiaryEntries((prev) => prev.filter((d) => d.id !== entryId));
+
+    const { data: links, error: linksError } = await client
+      .from('diary_entry_media')
+      .select('media_object_id')
+      .eq('diary_entry_id', entryId);
+    if (linksError) return false;
+
+    const { error } = await client.from('diary_entries').delete().eq('id', entryId);
+    if (error) return false;
+
+    setDiaryEntries((prev) => prev.filter((diary) => diary.id !== entryId));
+    await Promise.all((links ?? []).map((row) => deleteAcademyMedia(row.media_object_id).catch(() => undefined)));
     appendAudit('MODERATED_REMOVED_INVALID_DIARY', 'diary_entry', entryId, reason || 'Invalid or blank entry');
     return true;
   };
