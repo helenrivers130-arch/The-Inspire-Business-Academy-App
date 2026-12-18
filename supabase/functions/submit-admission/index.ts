@@ -12,16 +12,6 @@ const SERVICE_KEY =
     }
   })();
 
-const PUBLIC_SIGNING_KEY = {
-  kty: "OKP",
-  crv: "Ed25519",
-  x: "jls_9OkHiwc2JHhrp3tyCChfz-laPLp4TlpoUyC_9ao",
-  use: "sig",
-  alg: "EdDSA",
-  ext: true,
-  key_ops: ["verify"],
-};
-
 const admin = createClient(SUPABASE_URL, SERVICE_KEY ?? "", {
   auth: { autoRefreshToken: false, persistSession: false },
 });
@@ -32,13 +22,6 @@ const json = (data: unknown, status = 200) =>
     headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" },
   });
 
-function decodeBase64Url(value: string): Uint8Array {
-  const normalized = value.replace(/-/g, "+").replace(/_/g, "/");
-  const padded = normalized + "=".repeat((4 - (normalized.length % 4)) % 4);
-  const binary = atob(padded);
-  return Uint8Array.from(binary, (character) => character.charCodeAt(0));
-}
-
 function makeReferenceCode(): string {
   const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
   const bytes = new Uint8Array(6);
@@ -46,77 +29,72 @@ function makeReferenceCode(): string {
   return `IBA-INQ-${Array.from(bytes, (byte) => alphabet[byte % alphabet.length]).join("")}`;
 }
 
+function digits(value: unknown): string {
+  return String(value ?? "").replace(/[^0-9]/g, "");
+}
+
 Deno.serve(async (request: Request) => {
   if (request.method !== "POST") return json({ ok: false, error: { message: "Method not allowed." } }, 405);
   if (!SERVICE_KEY) return json({ ok: false, error: { message: "Server-side database secret is not configured." } }, 500);
 
-  const timestamp = request.headers.get("X-IBA-Timestamp") ?? "";
-  const signature = request.headers.get("X-IBA-Signature") ?? "";
-  const timestampNumber = Number(timestamp);
-  if (!/^\d{13}$/.test(timestamp) || !Number.isFinite(timestampNumber) || Math.abs(Date.now() - timestampNumber) > 5 * 60 * 1000) {
-    return json({ ok: false, error: { message: "Request signature expired." } }, 401);
-  }
-  if (!signature || signature.length > 256) {
-    return json({ ok: false, error: { message: "Request signature missing." } }, 401);
-  }
-
   const rawBody = await request.text();
   if (rawBody.length > 8192) return json({ ok: false, error: { message: "Submission is too large." } }, 413);
-
-  let validSignature = false;
-  try {
-    const publicKey = await crypto.subtle.importKey(
-      "jwk",
-      PUBLIC_SIGNING_KEY,
-      { name: "Ed25519" },
-      false,
-      ["verify"],
-    );
-    validSignature = await crypto.subtle.verify(
-      "Ed25519",
-      publicKey,
-      decodeBase64Url(signature),
-      new TextEncoder().encode(`${timestamp}.${rawBody}`),
-    );
-  } catch {
-    validSignature = false;
-  }
-  if (!validSignature) return json({ ok: false, error: { message: "Request authentication failed." } }, 401);
 
   let payload: Record<string, unknown>;
   try {
     payload = JSON.parse(rawBody);
   } catch {
-    return json({ ok: false, error: { message: "Invalid request body." } }, 400);
+    return json({ ok: false, error: { message: "Invalid inquiry form." } }, 400);
   }
 
-  const referenceCode = String(payload.p_reference_code ?? "");
-  if (payload.website && String(payload.website).trim()) {
+  const referenceCode = makeReferenceCode();
+  if (String(payload.website ?? "").trim()) {
     return json({
       ok: true,
-      inquiry: { id: null, reference_code: referenceCode || makeReferenceCode(), created_at: new Date().toISOString() },
+      inquiry: { id: null, reference_code: referenceCode, created_at: new Date().toISOString() },
     }, 201);
   }
 
+  const phone = digits(payload.phone);
+  const fatherPhone = digits(payload.fatherPhone);
+  const email = String(payload.email ?? "").trim().toLowerCase();
+  if (phone.length < 10 || fatherPhone.length < 10) {
+    return json({ ok: false, error: { message: "Please enter valid phone numbers." } }, 422);
+  }
+
+  // This is a server-computed contact fingerprint, never accepted from the public request.
+  const identity = `${phone}:${fatherPhone}:${email}`;
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(identity));
+  const identityHash = Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
+
   const rpcPayload = {
-    p_ip_hash: payload.p_ip_hash,
+    p_ip_hash: identityHash,
     p_reference_code: referenceCode,
-    p_full_name: payload.p_full_name,
-    p_father_name: payload.p_father_name,
-    p_phone: payload.p_phone,
-    p_father_phone: payload.p_father_phone,
-    p_email: payload.p_email || null,
-    p_gender: payload.p_gender,
-    p_preferred_batch_number: payload.p_preferred_batch_number,
-    p_course_track: payload.p_course_track,
-    p_qualification: payload.p_qualification || null,
-    p_message: payload.p_message || null,
+    p_full_name: payload.fullName,
+    p_father_name: payload.fatherName,
+    p_phone: payload.phone,
+    p_father_phone: payload.fatherPhone,
+    p_email: email || null,
+    p_gender: payload.gender,
+    p_preferred_batch_number: payload.preferredBatch,
+    p_course_track: payload.courseTrack,
+    p_qualification: payload.qualification || null,
+    p_message: payload.message || null,
   };
 
   const { data, error } = await admin.rpc("submit_admission_inquiry", rpcPayload);
   if (error) {
     const status = error.code === "P0001" ? 429 : error.code === "22023" ? 422 : 500;
-    return json({ ok: false, error: { message: status === 429 ? "Too many submissions. Please try again later." : status === 422 ? error.message : "Inquiry could not be saved. Please try again." } }, status);
+    return json({
+      ok: false,
+      error: {
+        message: status === 429
+          ? "Too many submissions. Please try again later."
+          : status === 422
+            ? error.message
+            : "Inquiry could not be saved. Please try again.",
+      },
+    }, status);
   }
 
   const inquiry = Array.isArray(data) ? data[0] : data;
