@@ -22,6 +22,7 @@ interface Env {
   SUPABASE_URL: string;
   SUPABASE_ANON_KEY: string;
   ACADEMY_TIMEZONE?: string;
+  ADMISSIONS_SIGNING_PRIVATE_JWK?: string;
 }
 
 interface RequestContext {
@@ -150,6 +151,91 @@ function bucketFor(row: MediaRow, env: Env): R2BucketLike | null {
   if (row.bucket === PRIVATE_BUCKET_NAME) return env.PRIVATE_BUCKET;
   if (row.bucket === PUBLIC_BUCKET_NAME) return env.PUBLIC_BUCKET;
   return null;
+}
+
+function encodeBase64Url(buffer: ArrayBuffer): string {
+  const bytes = new Uint8Array(buffer);
+  let binary = '';
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary).replace(/\\+/g, '-').replace(/\\//g, '_').replace(/=+$/g, '');
+}
+
+function makeInquiryReference(): string {
+  const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  const bytes = new Uint8Array(6);
+  crypto.getRandomValues(bytes);
+  return `IBA-INQ-${Array.from(bytes, (byte) => alphabet[byte % alphabet.length]).join('')}`;
+}
+
+async function handleAdmissionSubmit(request: Request, env: Env): Promise<Response> {
+  const privateJwkText = env.ADMISSIONS_SIGNING_PRIVATE_JWK;
+  if (!privateJwkText) return fail('ADMISSIONS_UNAVAILABLE', 'Admission submissions are temporarily unavailable.', 503);
+
+  const clientIp = request.headers.get('CF-Connecting-IP') || request.headers.get('X-Forwarded-For')?.split(',')[0]?.trim();
+  if (!clientIp) return fail('REQUEST_CONTEXT_MISSING', 'Submission could not be verified.', 400);
+
+  const payload = await request.json().catch(() => null) as Record<string, unknown> | null;
+  if (!payload) return fail('INVALID_BODY', 'A valid inquiry form is required.', 400);
+  const bodySize = JSON.stringify(payload).length;
+  if (bodySize > 8192) return fail('PAYLOAD_TOO_LARGE', 'Inquiry form is too large.', 413);
+
+  try {
+    const ipDigest = await crypto.subtle.digest(
+      'SHA-256',
+      new TextEncoder().encode(`${clientIp}:${privateJwkText}`),
+    );
+    const ipHash = Array.from(new Uint8Array(ipDigest), (byte) => byte.toString(16).padStart(2, '0')).join('');
+    const signedPayload = {
+      p_ip_hash: ipHash,
+      p_reference_code: makeInquiryReference(),
+      p_full_name: payload.fullName,
+      p_father_name: payload.fatherName,
+      p_phone: payload.phone,
+      p_father_phone: payload.fatherPhone,
+      p_email: payload.email || null,
+      p_gender: payload.gender,
+      p_preferred_batch_number: payload.preferredBatch,
+      p_course_track: payload.courseTrack,
+      p_qualification: payload.qualification || null,
+      p_message: payload.message || null,
+      website: payload.website || '',
+    };
+    const body = JSON.stringify(signedPayload);
+    const timestamp = String(Date.now());
+    const jwk = JSON.parse(privateJwkText) as JsonWebKey;
+    const signingKey = await crypto.subtle.importKey(
+      'jwk',
+      { ...jwk, ext: true, key_ops: ['sign'] },
+      { name: 'Ed25519' },
+      false,
+      ['sign'],
+    );
+    const signature = await crypto.subtle.sign(
+      'Ed25519',
+      signingKey,
+      new TextEncoder().encode(`${timestamp}.${body}`),
+    );
+    const response = await fetch(`${env.SUPABASE_URL}/functions/v1/submit-admission`, {
+      method: 'POST',
+      headers: {
+        apikey: env.SUPABASE_ANON_KEY,
+        'Content-Type': 'application/json',
+        'X-IBA-Timestamp': timestamp,
+        'X-IBA-Signature': encodeBase64Url(signature),
+      },
+      body,
+    });
+    return new Response(response.body, {
+      status: response.status,
+      headers: {
+        'Content-Type': 'application/json; charset=utf-8',
+        'Cache-Control': 'no-store',
+        'X-Content-Type-Options': 'nosniff',
+      },
+    });
+  } catch {
+    return fail('ADMISSIONS_UNAVAILABLE', 'Admission submission could not be processed.', 503);
+  }
 }
 
 async function handleUpload(request: Request, env: Env, auth: AuthContext): Promise<Response> {
@@ -413,6 +499,10 @@ export const onRequest = async ({ request, env }: RequestContext): Promise<Respo
 
   if (request.method === 'POST' && path === '/api/v1/admissions') {
     return handleAdmissionSubmission(request, env);
+  }
+
+  if (request.method === 'POST' && path === '/api/v1/admissions') {
+    return handleAdmissionSubmit(request, env);
   }
 
   if (request.method === 'POST' && path === '/api/v1/students') {
