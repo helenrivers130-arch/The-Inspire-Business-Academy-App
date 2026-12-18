@@ -136,7 +136,9 @@ export const AdminLearningOpsPage: React.FC = () => {
   const [resTitle, setResTitle] = useState('');
   const [resModule, setResModule] = useState('MS Office (Word, Excel, PowerPoint)');
   const [resType, setResType] = useState<LearningResource['resourceType']>('workbook');
-  const [resUrl, setResUrl] = useState('https://example.com/resource');
+  const [resUrl, setResUrl] = useState('');
+  const [resMsg, setResMsg] = useState('');
+  const [annMsg, setAnnMsg] = useState('');
   const [resDesc, setResDesc] = useState('');
 
   const [annTitle, setAnnTitle] = useState('');
@@ -389,36 +391,56 @@ export const AdminLearningOpsPage: React.FC = () => {
     }
   };
 
-  const handlePublishResource = (e: React.FormEvent) => {
+  const handlePublishResource = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!resTitle.trim()) return;
-    addResource({
-      title: resTitle.trim(),
-      moduleName: resModule,
-      resourceType: resType,
-      description: resDesc.trim() || '24/7 module guide',
-      url: resUrl.trim(),
-      batchScope: isSuperAdmin ? 'all' : defaultBatch,
-      publishedAt: getAcademyToday(),
-    });
-    setResTitle('');
-    setResDesc('');
+    if (!resTitle.trim() || !resUrl.trim()) {
+      setResMsg('Resource title aur valid URL zaroori hain.');
+      return;
+    }
+    setResMsg('');
+    try {
+      await addResource({
+        title: resTitle.trim(),
+        moduleName: resModule,
+        resourceType: resType,
+        description: resDesc.trim(),
+        url: resUrl.trim(),
+        batchScope: isSuperAdmin ? 'all' : defaultBatch,
+        publishedAt: getAcademyToday(),
+      });
+      setResTitle('');
+      setResDesc('');
+      setResUrl('');
+      setResMsg('Resource Supabase mein publish ho gaya.');
+    } catch (error) {
+      setResMsg(error instanceof Error ? error.message : 'Resource publish nahi ho saka.');
+    }
   };
 
-  const handlePublishAnnouncement = (e: React.FormEvent) => {
+  const handlePublishAnnouncement = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!annTitle.trim() || !annBody.trim()) return;
-    addAnnouncement({
-      title: annTitle.trim(),
-      body: annBody.trim(),
-      scope: isSuperAdmin ? 'academy' : 'batch',
-      batchNumber: isSuperAdmin ? undefined : defaultBatch,
-      category: annCategory,
-      pinned: annPinned,
-      publishAt: getAcademyToday(),
-    });
-    setAnnTitle('');
-    setAnnBody('');
+    if (!annTitle.trim() || !annBody.trim()) {
+      setAnnMsg('Announcement title aur message dono zaroori hain.');
+      return;
+    }
+    setAnnMsg('');
+    try {
+      await addAnnouncement({
+        title: annTitle.trim(),
+        body: annBody.trim(),
+        scope: isSuperAdmin ? 'academy' : 'batch',
+        batchNumber: isSuperAdmin ? undefined : defaultBatch,
+        category: annCategory,
+        pinned: annPinned,
+        publishAt: getAcademyToday(),
+      });
+      setAnnTitle('');
+      setAnnBody('');
+      setAnnPinned(false);
+      setAnnMsg('Announcement Supabase mein publish ho gaya.');
+    } catch (error) {
+      setAnnMsg(error instanceof Error ? error.message : 'Announcement publish nahi ho saka.');
+    }
   };
 
   const isExternalYouTubeOrDriveUrl = (url: string) => {
