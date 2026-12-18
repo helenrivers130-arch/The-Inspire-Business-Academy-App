@@ -8,6 +8,7 @@ import {
   calculateCurrentMonthInstallmentDue,
   calculateNetCashPosition,
   formatPKR,
+  getAcademyToday,
   getPKTClockNow,
 } from '../../lib/domain';
 import {
@@ -32,9 +33,21 @@ export const AdminDashboardPage: React.FC = () => {
     wpmConfig,
   } = useAcademy();
 
-  const [period, setPeriod] = useState<'dec-2026' | 'nov-2026' | 'all'>('dec-2026');
+  const [period, setPeriod] = useState<string>(() => getAcademyToday().slice(0, 7));
   const [search, setSearch] = useState('');
   const pktNow = useMemo(() => getPKTClockNow(), []);
+  const today = getAcademyToday();
+  const currentMonth = today.slice(0, 7);
+  const previousMonth = (() => {
+    const date = new Date(`${currentMonth}-01T00:00:00.000Z`);
+    date.setUTCMonth(date.getUTCMonth() - 1);
+    return date.toISOString().slice(0, 7);
+  })();
+  const monthLabel = (month: string) => new Intl.DateTimeFormat('en-US', {
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'UTC',
+  }).format(new Date(`${month}-01T00:00:00.000Z`));
 
   const isSuperAdmin = session?.role === 'super_admin';
   const visibleIds = useMemo(() => new Set(visibleStudents.map((s) => s.id)), [visibleStudents]);
@@ -46,9 +59,7 @@ export const AdminDashboardPage: React.FC = () => {
     () =>
       payments.filter((p) => {
         if (!visibleIds.has(p.studentId) || p.reversedAt) return false;
-        if (period === 'dec-2026') return p.paidAt.startsWith('2026-12');
-        if (period === 'nov-2026') return p.paidAt.startsWith('2026-11');
-        return true;
+        return period === 'all' || p.paidAt.startsWith(period);
       }),
     [payments, visibleIds, period]
   );
@@ -66,17 +77,17 @@ export const AdminDashboardPage: React.FC = () => {
 
   // Separate Expense Totals (Never mixed into fee collection)
   const expensesToday = expenses
-    .filter((e) => e.date === '2026-12-18')
+    .filter((e) => e.date === today)
     .reduce((sum, e) => sum + e.amount, 0);
   const expensesThisMonth = expenses
-    .filter((e) => e.date.startsWith('2026-12'))
+    .filter((e) => e.date.startsWith(currentMonth))
     .reduce((sum, e) => sum + e.amount, 0);
 
   const netCashPosition = calculateNetCashPosition(periodCollected, expensesThisMonth);
 
   // Operational metrics
   const todayAtt = attendance.filter(
-    (a) => a.date === '2026-12-18' && visibleIds.has(a.studentId)
+    (a) => a.date === today && visibleIds.has(a.studentId)
   );
   const todayPresent = todayAtt.filter((a) => a.status === 'present').length;
   const attendancePct =
@@ -103,7 +114,7 @@ export const AdminDashboardPage: React.FC = () => {
           feeIncludesAdmission: s.feeIncludesAdmission,
           monthlyInstallment: s.monthlyInstallment,
           paidTotal: paid,
-          currentDateStr: '2026-12-18',
+          currentDateStr: today,
           installmentRows: plan?.rows,
         });
         return { student: s, paid, due };
@@ -121,7 +132,7 @@ export const AdminDashboardPage: React.FC = () => {
           a.due.dueDate.localeCompare(b.due.dueDate) ||
           b.due.totalDueWithArrears - a.due.totalDueWithArrears
       );
-  }, [scopedActiveStudents, allValidScopedPayments, installmentPlans, search]);
+  }, [scopedActiveStudents, allValidScopedPayments, installmentPlans, search, today]);
 
   const totalCurrentMonthDue = useMemo(
     () => remainingFeeStudents.reduce((sum, r) => sum + r.due.totalDueWithArrears, 0),
@@ -249,8 +260,8 @@ export const AdminDashboardPage: React.FC = () => {
               onChange={(e) => setPeriod(e.target.value as typeof period)}
               className="min-h-[34px] rounded-sm border border-light-outline-variant bg-light-surface px-2.5 font-label text-[12px] text-midnight-navy"
             >
-              <option value="dec-2026">December 2026</option>
-              <option value="nov-2026">November 2026</option>
+              <option value={currentMonth}>{monthLabel(currentMonth)}</option>
+              <option value={previousMonth}>{monthLabel(previousMonth)}</option>
               <option value="all">Full Term</option>
             </select>
           </div>
