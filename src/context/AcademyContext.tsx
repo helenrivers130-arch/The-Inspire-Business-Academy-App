@@ -495,6 +495,33 @@ export const AcademyProvider: React.FC<{ children: React.ReactNode }> = ({ child
         });
 
         if (active) setStudents(mapped);
+
+        if (session.role === 'super_admin') {
+          const inquiryResult = await client
+            .from('admissions_inquiries')
+            .select('id,reference_code,full_name,father_name,phone,father_phone,email,gender,preferred_batch_number,course_track,qualification,message,created_at,status')
+            .order('created_at', { ascending: false });
+          if (!inquiryResult.error && active) {
+            setInquiries((inquiryResult.data ?? []).map((row) => ({
+              id: row.id,
+              referenceCode: row.reference_code,
+              fullName: row.full_name,
+              fatherName: row.father_name,
+              phone: row.phone,
+              fatherPhone: row.father_phone,
+              email: row.email ?? undefined,
+              gender: row.gender,
+              preferredBatch: Number(row.preferred_batch_number) as BatchNumber,
+              courseTrack: row.course_track,
+              qualification: row.qualification ?? '',
+              message: row.message ?? '',
+              createdAt: row.created_at,
+              status: row.status,
+            })));
+          }
+        } else if (active) {
+          setInquiries([]);
+        }
       } catch {
         if (active) setStudents([]);
       } finally {
