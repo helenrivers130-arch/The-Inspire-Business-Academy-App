@@ -30,7 +30,10 @@ function randomStudentCode() {
 }
 
 function validDate(value: unknown): value is string {
-  return typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(value));
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const [year, month, day] = value.split("-").map(Number);
+  const parsed = new Date(Date.UTC(year, month - 1, day));
+  return parsed.getUTCFullYear() === year && parsed.getUTCMonth() === month - 1 && parsed.getUTCDate() === day;
 }
 
 Deno.serve(async (request: Request) => {
@@ -78,7 +81,7 @@ Deno.serve(async (request: Request) => {
   const durationMonths = Number(payload.durationMonths);
   const totalFee = Number(payload.totalFee);
   const admissionFee = Number(payload.admissionFee);
-  const monthlyInstallment = Number(payload.monthlyInstallment);
+  const clientMonthlyInstallment = payload.monthlyInstallment;
   const feeIncludesAdmission = payload.feeIncludesAdmission === true;
 
   if (
@@ -91,18 +94,28 @@ Deno.serve(async (request: Request) => {
     !validDate(admissionDate) || !validDate(dateOfBirth) ||
     !Number.isInteger(durationMonths) || durationMonths < 1 || durationMonths > 60 ||
     !Number.isFinite(totalFee) || totalFee < 0 ||
-    !Number.isFinite(admissionFee) || admissionFee < 0 || admissionFee > totalFee ||
-    !Number.isFinite(monthlyInstallment) || monthlyInstallment < 0
+    !Number.isFinite(admissionFee) || admissionFee < 0 ||
+    (feeIncludesAdmission && admissionFee > totalFee)
   ) {
     return json({ ok: false, error: "Please check all student and fee fields." }, 422);
   }
 
   const { data: batch, error: batchError } = await admin
     .from("batches")
-    .select("id,batch_number")
+    .select("id,batch_number,group_type")
     .eq("batch_number", batchNumber)
     .single();
   if (batchError || !batch) return json({ ok: false, error: "Selected batch was not found." }, 422);
+  if ((gender === "female" && batch.group_type !== "girls") || (gender === "male" && batch.group_type !== "boys")) {
+    return json({ ok: false, error: "Selected batch does not match the student's gender." }, 422);
+  }
+
+  const tuitionTotal = feeIncludesAdmission ? totalFee - admissionFee : totalFee;
+  const monthlyInstallment = Math.round((tuitionTotal / durationMonths) * 100) / 100;
+  if (clientMonthlyInstallment !== undefined && Number.isFinite(Number(clientMonthlyInstallment)) &&
+      Math.abs(Number(clientMonthlyInstallment) - monthlyInstallment) > 0.01) {
+    // The server calculation is authoritative; client value is ignored.
+  }
 
   if (isBatchAdmin && !isSuperAdmin) {
     const { data: assignment, error: assignmentError } = await admin
@@ -236,7 +249,9 @@ Deno.serve(async (request: Request) => {
       fee_account_id: feeAccountId,
       installment_number: index + 1,
       due_date: due.toISOString().slice(0, 10),
-      amount_due: monthlyInstallment,
+      amount_due: index === durationMonths - 1
+        ? Math.round((tuitionTotal - monthlyInstallment * (durationMonths - 1)) * 100) / 100
+        : monthlyInstallment,
       status: "scheduled",
     };
   }).filter((row) => row.amount_due > 0);
