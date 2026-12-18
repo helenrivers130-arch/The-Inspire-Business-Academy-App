@@ -3,7 +3,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAcademy } from '../../context/AcademyContext';
 import { ACADEMY_ASSETS } from '../../lib/assets';
 
-remove preview state typeexport const StudentLoginPage: React.FC = () => {
+export const StudentLoginPage: React.FC = () => {
   const { loginAsStudent, toggleLanguage, language } = useAcademy();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
