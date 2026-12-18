@@ -139,6 +139,7 @@ export async function uploadAcademyImage(
   const form = new FormData();
   form.append('file', optimized, optimized.name);
   form.append('purpose', purpose);
+  form.append('originalFilename', original.name);
   if (studentId) form.append('studentId', studentId);
 
   const response = await fetch(`${API_BASE_URL}/media`, {
