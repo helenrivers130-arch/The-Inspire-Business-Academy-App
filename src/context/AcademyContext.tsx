@@ -712,7 +712,7 @@ export const AcademyProvider: React.FC<{ children: React.ReactNode }> = ({ child
     const loadInstallmentPlans = async () => {
       const { data, error } = await client
         .from('student_fee_accounts')
-        .select('id,student_id,total_fee,admission_fee,fee_includes_admission,duration_months,installment_amount,discount_total,adjustment_total,updated_at,fee_installments(id,installment_number,due_date,amount_due,status,paid_amount,paid_at)')
+        .select('id,student_id,total_fee,admission_fee,fee_includes_admission,duration_months,installment_amount,discount_total,discount_note,plan_type,reminders_active,adjustment_total,updated_at,fee_installments(id,installment_number,due_date,amount_due,status,paid_amount,paid_at)')
         .order('updated_at', { ascending: false });
       if (!active) return;
       if (error) {
@@ -739,8 +739,9 @@ export const AcademyProvider: React.FC<{ children: React.ReactNode }> = ({ child
           grossFee: netPayable + discountAmount,
           discountAmount,
           netPayable,
-          presetType: rows.length === 2 ? '2_part_split' as const : rows.length === 3 ? '3_part_split' as const : rows.length === 6 ? '6_month_monthly' as const : 'custom' as const,
-          remindersActive: false,
+          presetType: account.plan_type ?? (rows.length === 2 ? '2_part_split' as const : rows.length === 3 ? '3_part_split' as const : rows.length === 6 ? '6_month_monthly' as const : 'custom' as const),
+          discountNote: account.discount_note ?? undefined,
+          remindersActive: Boolean(account.reminders_active),
           rows,
           updatedAt: account.updated_at,
           updatedBy: 'Supabase',
