@@ -64,3 +64,17 @@ See `PLAN.md` for the detailed task-by-task checklist and evidence.
 - Student fee calculation is corrected in the repository's Edge Function source, but the deployed `create-student` function has not yet been updated from version 4.
 - Production deployment for the latest commit was still running at last check.
 - The supplied ZIP is the six planning documents; the separate Stitch HTML/CSS UI ZIP is not present, so visual source matching remains blocked.
+
+## Verified backend slices — 2026-12-19
+
+- [x] Attendance now loads from Supabase and supports scoped admin mark, bulk mark, edit and delete operations. Batch UUIDs are sourced from the student record; unmarked students are no longer counted as present.
+- [x] Academy holidays now load from and save to Supabase; only Super Admin can create them.
+- [x] Student attendance calendar uses the current academy-local month; no-record attendance and punctuality metrics display as unavailable rather than a misleading 100%.
+- [x] Daily diary CRUD, admin review/moderation and linked private R2 attachments are database-backed. Image uploads are decoded, resized, re-encoded and compressed in the browser before R2 upload; Worker validates image signatures, size and scope.
+- [x] R2 metadata records purpose and original filename. Private image reads/deletes require authenticated access.
+- [x] Latest verified CI run `50394401766` passed TypeScript, unit tests, npm audit (0 vulnerabilities) and production build.
+- [x] Latest production Pages deployment `b93e30a2-989b-457e-a4a6-c10403e49f7d` completed successfully for commit `3d9a7e3e5af95ac1410c33ceeea683d481372405`; Pages Functions and both R2 bindings are present.
+- [!] Fees/payments/installment plans, expenses, daily tests, typing sessions, resources, announcements, portfolio/profile media, and persistent audit logging still need Supabase-backed CRUD. Do not call the whole app production-ready.
+- [!] `create-student` source contains server-side fee calculation fixes, but the deployed Supabase Edge Function is still version 4; the correction is not live until a newer version is verified.
+- [!] No live browser end-to-end test has been completed; database counts remain 0 for students, admissions, attendance, diary entries and fee payments. No fake production records were created.
+
