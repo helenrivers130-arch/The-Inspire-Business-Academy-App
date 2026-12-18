@@ -1,4 +1,4 @@
-import type { BatchNumber } from './domain';
+import { getAcademyToday, type BatchNumber } from './domain';
 import type { DailyTestQuestion } from '../types/academy';
 
 export interface ParsedDailyTestDraft {
@@ -18,51 +18,31 @@ const KEYS: ('A' | 'B' | 'C' | 'D')[] = ['A', 'B', 'C', 'D'];
 
 export const SAMPLE_DAILY_TEST_JSON = JSON.stringify(
   {
-    title: 'MS Excel, AI Tools & Web Basics (Sample 5 MCQs)',
-    date: '2026-12-18',
+    title: 'Daily Test Sample Template (20 MCQs)',
+    date: '2026-12-19',
     durationMinutes: 25,
     batchNumber: 'all',
     questions: [
-      {
-        prompt: 'MS Excel mein kisi table ke pehle column se value dhoondh kar doosre column se result lane ke liye kaunsa formula istemal hota hai?',
-        options: ['VLOOKUP', 'SUMIF', 'CONCAT', 'TRIM'],
-        correctKey: 'A',
-        moduleCode: 'MS_OFFICE',
-      },
-      {
-        prompt: 'Responsive website layout banane ke liye mobile aur desktop dono par kaunsa CSS layout sab se behtareen hai?',
-        options: ['Fixed pixels', 'Flexbox & CSS Grid', 'HTML Table', 'Float only'],
-        correctKey: 'B',
-        moduleCode: 'WEB_DEV',
-      },
-      {
-        prompt: 'AI website prompt likhte waqt sab se zaroori cheez kya hai?',
-        options: [
-          'Sirf 1 lafz likhna',
-          'Clear goal, audience aur features ki tafseel dena',
-          'Screen brightness badhana',
-          'Random emoji paste karna',
-        ],
-        correctKey: 'B',
-        moduleCode: 'AI_WEB_DEV',
-      },
-      {
-        prompt: 'Daily Typing mein 12-minute active practice rule ka maqsad kya hai?',
-        options: [
-          'Timer band karna',
-          'Rozana genuine typing speed aur accuracy behtar banana',
-          'Sirf Spacebar dabana',
-          'Keyboard chhupana',
-        ],
-        correctKey: 'B',
-        moduleCode: 'BILINGUAL_TYPING',
-      },
-      {
-        prompt: 'Academy ke official answer keys kis waqt (PKT) students ke liye release hotay hain?',
-        options: ['Subah 8:00 AM', 'Dopehr 12:00 PM', 'Sham 7:00 PM (19:00 PKT)', 'Raat 12:00 AM'],
-        correctKey: 'C',
-        moduleCode: 'COMP_BASICS',
-      },
+      { prompt: 'MS Excel mein numbers ka total nikalne ke liye kaunsa formula use hota hai?', options: ['SUM', 'COUNT', 'TRIM', 'LEFT'], correctKey: 'A', moduleCode: 'MS_OFFICE' },
+      { prompt: 'MS Word mein document ke headings ko consistent format dene ke liye kya use hota hai?', options: ['Styles', 'WordArt', 'Mail Merge', 'Track Changes'], correctKey: 'A', moduleCode: 'MS_OFFICE' },
+      { prompt: 'PowerPoint mein tamam slides ka common layout ek jagah se badalne ke liye kya use hota hai?', options: ['Slide Master', 'Presenter View', 'Animation Pane', 'Notes Page'], correctKey: 'A', moduleCode: 'MS_OFFICE' },
+      { prompt: 'CSS Grid ka bunyadi maqsad kya hai?', options: ['Two-dimensional page layout', 'Audio editing', 'Database backup', 'Email sending'], correctKey: 'A', moduleCode: 'WEB_DEV' },
+      { prompt: 'HTML mein doosre page ka link banane ke liye kaunsa element use hota hai?', options: ['<a>', '<p>', '<img>', '<table>'], correctKey: 'A', moduleCode: 'WEB_DEV' },
+      { prompt: 'JavaScript mein block-scoped variable declare karne ke liye kaunsa keyword use hota hai?', options: ['let', 'goto', 'define', 'style'], correctKey: 'A', moduleCode: 'WEB_DEV' },
+      { prompt: 'AI website prompt ko behtar banane ke liye kya shamil karna chahiye?', options: ['Goal, audience aur required features', 'Sirf random emojis', 'Unrelated paragraphs', 'Koi context nahi'], correctKey: 'A', moduleCode: 'AI_WEB_DEV' },
+      { prompt: 'Phishing email ki aam nishani kya hoti hai?', options: ['Urgent pressure aur suspicious link', 'Known sender aur expected attachment', 'Correct official domain', 'No request for information'], correctKey: 'A', moduleCode: 'COMP_BASICS' },
+      { prompt: 'Canva design ko print ke liye export karte waqt aam tor par kaunsa format munasib hota hai?', options: ['PDF Print', 'MP3', 'EXE', 'CSV'], correctKey: 'A', moduleCode: 'GRAPHIC_DESIGN' },
+      { prompt: 'Video editor mein clips ko arrange karne wali horizontal workspace ko kya kehte hain?', options: ['Timeline', 'Formula bar', 'Slide sorter', 'Address bar'], correctKey: 'A', moduleCode: 'VIDEO_EDITING' },
+      { prompt: 'Typing accuracy ka behtareen matlab kya hai?', options: ['Sahi type kiye gaye characters ka ratio', 'Sirf keyboard ki speed', 'Screen brightness', 'Mouse clicks per minute'], correctKey: 'A', moduleCode: 'BILINGUAL_TYPING' },
+      { prompt: 'Urdu phonetic typing mein letters aam tor par kis bunyaad par map hotay hain?', options: ['Roman keyboard sounds', 'Random number order', 'Mouse position', 'Screen size'], correctKey: 'A', moduleCode: 'BILINGUAL_TYPING' },
+      { prompt: 'Windows mein file save karne ka common keyboard shortcut kya hai?', options: ['Ctrl + S', 'Ctrl + P', 'Alt + F4', 'Ctrl + W'], correctKey: 'A', moduleCode: 'COMP_BASICS' },
+      { prompt: 'Browser cache ka bunyadi faida kya hai?', options: ['Frequently used resources ko dobara jaldi load karna', 'Password sab ko dikhana', 'Internet disconnect karna', 'Files ko permanently delete karna'], correctKey: 'A', moduleCode: 'COMP_BASICS' },
+      { prompt: 'Spreadsheet mein absolute cell reference ki misaal kaunsi hai?', options: ['$A$1', 'A1', 'A:A', '1A'], correctKey: 'A', moduleCode: 'MS_OFFICE' },
+      { prompt: 'Social media account ko secure rakhne ke liye kya karna chahiye?', options: ['Strong unique password aur two-factor authentication', 'Password public post karna', 'Unknown links par login karna', 'Same password har jagah use karna'], correctKey: 'A', moduleCode: 'SOCIAL_MEDIA' },
+      { prompt: 'Responsive website ke liye viewport meta tag ka maqsad kya hai?', options: ['Mobile viewport ko device width ke mutabiq set karna', 'Audio volume set karna', 'Database connect karna', 'Images ko delete karna'], correctKey: 'A', moduleCode: 'WEB_DEV' },
+      { prompt: 'Android app ko camera use karne ke liye aam tor par kya darkar hota hai?', options: ['Relevant permission', 'A spreadsheet formula', 'A slide transition', 'A CSS selector'], correctKey: 'A', moduleCode: 'ANDROID_APP' },
+      { prompt: 'Database table mein primary key ka kaam kya hai?', options: ['Har record ko uniquely identify karna', 'Text ko bold karna', 'Image crop karna', 'Video render karna'], correctKey: 'A', moduleCode: 'COMP_BASICS' },
+      { prompt: 'Portable document ko share karne ke liye kaunsa common file format use hota hai?', options: ['PDF', 'MP4', 'MP3', 'EXE'], correctKey: 'A', moduleCode: 'COMP_BASICS' },
     ],
   },
   null,
@@ -141,13 +121,11 @@ export function parseDailyTestJson(jsonText: string): ParseDailyTestResult {
   const date =
     typeof obj.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(obj.date.trim())
       ? obj.date.trim()
-      : '2026-12-18';
+      : getAcademyToday();
 
   const durationRaw = Number(obj.durationMinutes ?? (typeof obj.durationSeconds === 'number' ? obj.durationSeconds / 60 : 25));
-  const durationMinutes =
-    Number.isFinite(durationRaw) && durationRaw >= 5 && durationRaw <= 120
-      ? Math.round(durationRaw)
-      : 25;
+  if (durationRaw !== 25) errors.push('Daily Test ki duration fixed 25 minutes hai.');
+  const durationMinutes = 25;
 
   let targetAllBatches = true;
   let batchNumber: BatchNumber = 1;
@@ -162,8 +140,8 @@ export function parseDailyTestJson(jsonText: string): ParseDailyTestResult {
     }
   }
 
-  if (!Array.isArray(obj.questions) || obj.questions.length === 0) {
-    errors.push('"questions" array mein kam az kam 1 MCQ sawal hona chahiye.');
+  if (!Array.isArray(obj.questions) || obj.questions.length < 20 || obj.questions.length > 40) {
+    errors.push('"questions" array mein 20 se 40 MCQs honay chahiyen.');
     return { ok: false, errors };
   }
 
@@ -221,7 +199,9 @@ export function parseDailyTestJson(jsonText: string): ParseDailyTestResult {
 }
 
 export function downloadSampleDailyTestJson(): void {
-  const blob = new Blob([SAMPLE_DAILY_TEST_JSON], { type: 'application/json;charset=utf-8;' });
+  const sample = JSON.parse(SAMPLE_DAILY_TEST_JSON) as Record<string, unknown>;
+  sample.date = getAcademyToday();
+  const blob = new Blob([JSON.stringify(sample, null, 2)], { type: 'application/json;charset=utf-8;' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
