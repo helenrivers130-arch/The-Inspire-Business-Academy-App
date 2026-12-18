@@ -6,11 +6,13 @@
   "r2_buckets": [
     {
       "binding": "PRIVATE_BUCKET",
-      "bucket_name": "inspire-academy-private"
+      "bucket_name": "inspire-academy-private",
+      "jurisdiction": "eu"
     },
     {
       "binding": "PUBLIC_BUCKET",
-      "bucket_name": "inspire-academy-public"
+      "bucket_name": "inspire-academy-public",
+      "jurisdiction": "eu"
     }
   ],
   "vars": {
