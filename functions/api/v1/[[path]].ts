@@ -51,6 +51,23 @@ const PRIVATE_BUCKET_NAME = 'inspire-academy-private';
 const PUBLIC_BUCKET_NAME = 'inspire-academy-public';
 const ALLOWED_IMAGE_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
 
+function hasValidImageSignature(buffer: ArrayBuffer, mimeType: string): boolean {
+  const bytes = new Uint8Array(buffer);
+  if (mimeType === 'image/jpeg') {
+    return bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
+  }
+  if (mimeType === 'image/png') {
+    return bytes.length >= 8 && bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47 &&
+      bytes[4] === 0x0d && bytes[5] === 0x0a && bytes[6] === 0x1a && bytes[7] === 0x0a;
+  }
+  if (mimeType === 'image/webp') {
+    return bytes.length >= 12 &&
+      String.fromCharCode(...bytes.slice(0, 4)) === 'RIFF' &&
+      String.fromCharCode(...bytes.slice(8, 12)) === 'WEBP';
+  }
+  return false;
+}
+
 function json(data: unknown, status = 200): Response {
   return new Response(JSON.stringify(data), {
     status,
@@ -208,6 +225,9 @@ async function handleUpload(request: Request, env: Env, auth: AuthContext): Prom
   const extension = file.type === 'image/jpeg' ? 'jpg' : file.type === 'image/png' ? 'png' : 'webp';
   const objectKey = `${purpose}/${auth.id}/${crypto.randomUUID()}.${extension}`;
   const bytes = await file.arrayBuffer();
+  if (!hasValidImageSignature(bytes, file.type)) {
+    return fail('INVALID_IMAGE_CONTENT', 'Image content does not match the declared file type.', 415);
+  }
 
   try {
     await bucket.put(objectKey, bytes, {
