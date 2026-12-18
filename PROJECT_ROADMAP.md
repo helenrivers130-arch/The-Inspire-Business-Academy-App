@@ -45,9 +45,9 @@
 ## Milestone 5 — Release readiness
 - [x] npm lockfile and Cloudflare production build verified.
 - [x] Add `glob`/`minimatch` npm overrides; regenerated lockfile has patched versions and npm audit reports zero vulnerabilities.
-- [x] CI TypeScript check, unit tests and production build pass.
+- [x] CI TypeScript check, unit tests, npm audit (0 vulnerabilities) and production build pass on commit `207576f5b07d524f33947efc67a491b1086ee9cc`.
 - [x] Reduce PWA precache to approximately 1.06 MB.
-- [ ] Typecheck, tests, dependency audit, secret scan and security checks.
+- [~] Typecheck, unit tests, dependency audit and build pass; secret scan and full production security/E2E verification remain pending.
 - [ ] Verify PWA install/update/offline behavior and no private-data caching.
 - [ ] Verify all public, student and admin workflows, R2 permissions and role isolation.
 - [ ] Verify Urdu RTL, mobile/tablet/desktop responsiveness and accessibility.
@@ -55,3 +55,12 @@
 - [ ] Obtain owner manual acceptance.
 
 See `PLAN.md` for the detailed task-by-task checklist and evidence.
+
+
+## Latest verified status — 2026-12-19
+- Public admissions is now database-backed with a private rate-limit table, service-role-only RPC execution, a public Supabase Edge Function and a same-origin Pages proxy. End-to-end browser submission is still unverified.
+- Unused production demo/sample arrays have been moved out of the runtime data module; test-only fixtures are isolated under `src/test/fixtures.ts`.
+- Owner Super Admin identity and role have been verified in Supabase.
+- Student fee calculation is corrected in the repository's Edge Function source, but the deployed `create-student` function has not yet been updated from version 4.
+- Production deployment for the latest commit was still running at last check.
+- The supplied ZIP is the six planning documents; the separate Stitch HTML/CSS UI ZIP is not present, so visual source matching remains blocked.
