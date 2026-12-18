@@ -15,7 +15,7 @@
 - [x] Confirm live project had no application tables or applied migration records before setup.
 - [x] Revoke public/anon/authenticated EXECUTE on the pre-existing RLS auto-enable SECURITY DEFINER function.
 - [x] Apply schema, harden authorization helpers, move helpers to private schema, and add scoped RLS policies.
-- [x] Verify RLS enabled on all 43 public tables; 87 policies exist.
+- [x] Verify RLS enabled on all 42 public tables; 86 policies exist.
 - [x] Seed four batches, All-in-One program/12 modules, weekday schedule, timezone and currency.
 - [x] Create owner profile and assign Super Admin role.
 - [x] Verify Super Admin role and basic unassigned-identity access.
