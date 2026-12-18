@@ -25,7 +25,6 @@ export const HomePage: React.FC = () => {
     spotlightOverride,
     hallOfFame,
   } = useAcademy();
-  const [showEmptySpotlight, setShowEmptySpotlight] = useState(false);
   const [showHallOfFame, setShowHallOfFame] = useState(false);
 
   const activeStudents = students.filter((s) => s.status === 'active');
@@ -128,7 +127,7 @@ export const HomePage: React.FC = () => {
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mt-6">
           {(
             [
-              { icon: 'laptop_mac', label: t('trustPractical'), value: '100% Lab', desc: t('trustPracticalDesc'), tone: 'indigo' },
+              { icon: 'laptop_mac', label: t('trustPractical'), value: 'Hands-on', desc: t('trustPracticalDesc'), tone: 'indigo' },
               { icon: 'school', label: t('trustGuided'), value: '4 Batches', desc: t('trustGuidedDesc'), tone: 'teal' },
               { icon: 'keyboard', label: t('trustTyping'), value: 'EN · UR', desc: t('trustTypingDesc'), tone: 'amber' },
               { icon: 'trending_up', label: t('trustProgress'), value: '10-in-1', desc: t('trustProgressDesc'), tone: 'blue' },
@@ -164,14 +163,6 @@ export const HomePage: React.FC = () => {
               <span className="material-symbols-outlined text-[18px]" aria-hidden="true">emoji_events</span>
               <span>Hall of Fame Archive</span>
             </button>
-            <button
-              type="button"
-              onClick={() => setShowEmptySpotlight((v) => !v)}
-              className="inline-flex items-center gap-1.5 min-h-[42px] px-4 py-2 rounded-sm border border-light-outline-variant bg-light-surface text-midnight-navy font-label text-label-md hover:bg-light-surface-container transition-colors"
-            >
-              <span className="material-symbols-outlined text-[18px]" aria-hidden="true">visibility</span>
-              <span>{showEmptySpotlight ? 'Show Live Spotlights' : 'Preview Empty State'}</span>
-            </button>
           </div>
         </div>
 
@@ -180,7 +171,6 @@ export const HomePage: React.FC = () => {
           monthWinners={monthWinners}
           weekNote={spotlightOverride?.weekNote}
           monthNote={spotlightOverride?.monthNote}
-          showEmptySpotlight={showEmptySpotlight}
         />
 
         {/* Hall of Fame Modal */}
