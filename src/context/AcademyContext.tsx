@@ -668,7 +668,7 @@ export const AcademyProvider: React.FC<{ children: React.ReactNode }> = ({ child
     const loadPayments = async () => {
       const { data, error } = await client
         .from('fee_payments')
-        .select('id,student_id,amount,paid_at,payment_method,reference,receipt_number,verification_nonce,installment_label,recorded_by,notes,reversed_at,reversal_reason,reversed_by')
+        .select('id,student_id,amount,paid_at,payment_method,reference,receipt_number,verification_nonce,verification_hash,installment_id,installment_label,recorded_by,notes,reversed_at,reversal_reason,reversed_by')
         .order('paid_at', { ascending: false });
       if (!active) return;
       if (error) {
@@ -684,6 +684,8 @@ export const AcademyProvider: React.FC<{ children: React.ReactNode }> = ({ child
         reference: row.reference ?? '',
         receiptNumber: row.receipt_number,
         verificationNonce: row.verification_nonce ?? undefined,
+        verificationHash: row.verification_hash ?? undefined,
+        installmentId: row.installment_id ?? undefined,
         installmentLabel: row.installment_label ?? undefined,
         recordedBy: row.recorded_by === session.userId ? session.displayName : 'Academy Admin',
         notes: row.notes ?? undefined,
@@ -694,6 +696,55 @@ export const AcademyProvider: React.FC<{ children: React.ReactNode }> = ({ child
       })));
     };
     void loadPayments();
+    return () => { active = false; };
+  }, [session?.userId, session?.role]);
+
+  useEffect(() => {
+    const client = supabase;
+    if (!client || !session) {
+      setInstallmentPlans([]);
+      return;
+    }
+    let active = true;
+    const loadInstallmentPlans = async () => {
+      const { data, error } = await client
+        .from('student_fee_accounts')
+        .select('id,student_id,total_fee,admission_fee,fee_includes_admission,duration_months,installment_amount,discount_total,adjustment_total,updated_at,fee_installments(id,installment_number,due_date,amount_due,status,paid_amount,paid_at)')
+        .order('updated_at', { ascending: false });
+      if (!active) return;
+      if (error) {
+        setInstallmentPlans([]);
+        return;
+      }
+      setInstallmentPlans((data ?? []).map((account) => {
+        const rows = [...(account.fee_installments ?? [])]
+          .sort((a, b) => a.installment_number - b.installment_number)
+          .map((row) => ({
+            id: row.id,
+            label: `Installment ${row.installment_number}`,
+            amount: Number(row.amount_due),
+            dueDate: row.due_date,
+            status: row.status === 'paid' ? 'paid' as const : row.status === 'waived' ? 'waived' as const : 'pending' as const,
+            paidAmount: Number(row.paid_amount ?? 0),
+            paidAt: row.paid_at ?? undefined,
+          }));
+        const discountAmount = Number(account.discount_total ?? 0);
+        const netPayable = Number(account.total_fee ?? 0);
+        return {
+          id: account.id,
+          studentId: account.student_id,
+          grossFee: netPayable + discountAmount,
+          discountAmount,
+          netPayable,
+          presetType: rows.length === 2 ? '2_part_split' as const : rows.length === 3 ? '3_part_split' as const : rows.length === 6 ? '6_month_monthly' as const : 'custom' as const,
+          remindersActive: false,
+          rows,
+          updatedAt: account.updated_at,
+          updatedBy: 'Supabase',
+        };
+      }));
+    };
+    void loadInstallmentPlans();
     return () => { active = false; };
   }, [session?.userId, session?.role]);
 
@@ -1476,10 +1527,12 @@ const setLanguage = (lang: LanguageCode) => setLanguageState(lang);
       reference: payload.reference || null,
       receipt_number: receiptNumber,
       verification_nonce: verificationNonce,
+      verification_hash: null,
+      installment_id: payload.installmentId ?? null,
       installment_label: payload.installmentLabel ?? null,
       recorded_by: session.userId,
       notes: payload.notes ?? null,
-    }).select('id,student_id,amount,paid_at,payment_method,reference,receipt_number,verification_nonce,installment_label,recorded_by,notes,reversed_at,reversal_reason,reversed_by').single();
+    }).select('id,student_id,amount,paid_at,payment_method,reference,receipt_number,verification_nonce,verification_hash,installment_id,installment_label,recorded_by,notes,reversed_at,reversal_reason,reversed_by').single();
     if (error || !data) throw new Error('Fee payment could not be saved. Please try again.');
 
     const payment: FeePayment = {
@@ -1491,13 +1544,15 @@ const setLanguage = (lang: LanguageCode) => setLanguageState(lang);
       reference: data.reference ?? '',
       receiptNumber: data.receipt_number,
       verificationNonce: data.verification_nonce ?? undefined,
+      verificationHash: data.verification_hash ?? undefined,
+      installmentId: data.installment_id ?? undefined,
       installmentLabel: data.installment_label ?? undefined,
       recordedBy: session.displayName,
       notes: data.notes ?? undefined,
       origin: 'admin_manual',
     };
     setPayments((prev) => [payment, ...prev]);
-    appendAudit('RECORDED_FEE_PAYMENT', 'fee_payment', receiptNumber, `Amount Rs. ${payload.amount}/-`);
+    appendAudit('RECORDED_FEE_PAYMENT', 'fee_payment', payment.receiptNumber, `Amount Rs. ${payload.amount}/-`);
     return payment;
   };
 
