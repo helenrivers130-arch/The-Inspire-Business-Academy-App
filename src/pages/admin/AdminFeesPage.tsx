@@ -68,6 +68,10 @@ export const AdminFeesPage: React.FC = () => {
     [selectedStudent, installmentPlans]
   );
 
+  useEffect(() => {
+    setSelectedInstallmentId('');
+  }, [selectedStudent?.id]);
+
   const selectedInstallment = existingPlan?.rows.find((row) => row.id === selectedInstallmentId);
   const availableInstallments = (existingPlan?.rows ?? []).filter((row) =>
     row.status !== 'paid' && row.status !== 'waived' && (row.paidAmount ?? 0) + 0.005 < row.amount
