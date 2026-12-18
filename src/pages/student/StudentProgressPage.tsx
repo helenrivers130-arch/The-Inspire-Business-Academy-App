@@ -5,7 +5,7 @@ import { PrintableBadgeModal } from '../../components/PrintableBadgeModal';
 import { PrintableCertificateModal } from '../../components/PrintableCertificateModal';
 import { StudentShell } from '../../components/StudentShell';
 import { useAcademy } from '../../context/AcademyContext';
-import { BATCHES } from '../../lib/domain';
+import { BATCHES, getAcademyToday } from '../../lib/domain';
 import {
   compareEvaluationsWithTieBreaker,
   evaluateMasteryTierAndRoles,
