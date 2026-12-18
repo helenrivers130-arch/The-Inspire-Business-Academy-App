@@ -474,7 +474,7 @@ export const AcademyProvider: React.FC<{ children: React.ReactNode }> = ({ child
     localStorage.setItem('iba_lang', language);
   }, [language]);
 
-remove unsafe local session persistence  useEffect(() => {
+useEffect(() => {
     try {
       localStorage.setItem('iba_daily_tests_v1', JSON.stringify(dailyTests));
     } catch {
