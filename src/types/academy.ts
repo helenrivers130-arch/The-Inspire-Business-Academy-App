@@ -161,6 +161,8 @@ export interface FeePayment {
   reference: string;
   receiptNumber: string;
   verificationNonce?: string;
+  verificationHash?: string;
+  installmentId?: string;
   installmentLabel?: string;
   recordedBy: string;
   notes?: string;
@@ -176,6 +178,8 @@ export interface InstallmentRow {
   amount: number;
   dueDate: string;
   status: 'pending' | 'paid' | 'waived';
+  paidAmount?: number;
+  paidAt?: string;
 }
 
 export interface InstallmentPlan {
