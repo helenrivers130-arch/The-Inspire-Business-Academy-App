@@ -67,12 +67,12 @@
 - [x] Identify the existing `ensure_rls` event trigger and public `rls_auto_enable()` SECURITY DEFINER function.
 - [x] Revoke direct EXECUTE from `PUBLIC`, `anon`, and `authenticated` on `public.rls_auto_enable()`; verify both client roles can no longer execute it and `ensure_rls` remains present.
 - [x] Re-run Supabase security/performance checks after schema implementation; no remaining security warning except leaked-password protection.
-- [x] Review, harden and apply 12 forward-only schema/RLS/helper/media/admissions/diary migrations; applied versions are represented by matching timestamped files in GitHub.
+- [x] Review, harden and apply 14 forward-only schema/RLS/helper/media/admissions/diary migrations; applied versions are represented by matching timestamped files in GitHub.
 - [x] Apply forward-only schema migrations; no existing tables/data were dropped or reset.
 - [x] Seed four batches, the All-in-One program with 12 modules, five weekday activity blocks per batch, Asia/Karachi timezone and PKR currency; no fake students, payments, attendance or inquiries were seeded.
 - [x] Create the owner profile and assign `super_admin` in protected `user_roles` for the verified existing Auth account.
 - [x] Authorization uses the protected `user_roles` table and private-schema helper functions; user-editable metadata is not trusted.
-- [x] Verify RLS enabled on all 43 public tables; 87 policies are present. Basic Super Admin and unassigned-identity access checks passed.
+- [x] Verify RLS enabled on all 42 public tables; 86 policies are present. Basic Super Admin and unassigned-identity access checks passed.
 - [ ] Ensure Batch Admin is isolated to exactly one assigned batch and students can only access their own records.
 - [ ] Keep answer keys, financial mutations, authoritative typing/test scoring, and privileged operations server-side.
 - [x] Frontend and Pages use only the public Supabase anon key; no service-role key was added to source or frontend.
