@@ -76,9 +76,9 @@
 - Supabase Edge Function `submit-admission` is deployed with JWT verification disabled by design; it performs server-side validation, computes a contact fingerprint, and invokes a service-role-only RPC. Database rate limiting is 3 submissions per contact fingerprint per hour and 50 total per hour; a honeypot field is included. Turnstile remains pending. It verifies Super Admin/Batch Admin role and assigned batch, generates a single-use Supabase invite link, creates the Auth user/profile/student role/student row/fee account/All-in-One enrollment/installments, and rolls back on partial failure.
 - Admin Add Student form now calls the Pages API and displays the returned activation link; student activation page uses Supabase invite session and `auth.updateUser({ password })` to set the password. This flow has not yet been live-tested.
 - Edge Function invite redirects to `https://the-inspire-business-academy-app.pages.dev/student/login`; Supabase Auth URL Configuration must allow this exact redirect before production invitations can be relied on.
-- Most of `AcademyContext` still contains demo fixtures and client-side in-memory CRUD. Do not treat these pages as production-ready until replaced with Supabase-backed services.
-- The current R2 API requires the browser to resize/compress the image first and send `X-Original-Size`; the client compression helper and UI wiring are still pending.
-- Admissions submission still needs persistent storage, validation, rate limiting and Turnstile/bot protection.
+- Active production seed module now contains only curriculum/typing defaults and WPM configuration; demo/sample operational records are isolated under `src/test/fixtures.ts`. Most `AcademyContext` CRUD remains client-side/in-memory and must be replaced with Supabase-backed services.
+- The R2 API rejects uncompressed images and requires `X-Original-Size`; client-side decode/resize/re-encode/compression and diary/portfolio/receipt upload wiring are still pending. Current diary/portfolio UI uses local previews and is not production upload.
+- Public admissions now persists through Pages `POST /api/v1/admissions` → Supabase Edge Function `submit-admission` → `public.submit_admission_inquiry`. Database validation, a honeypot, global hourly cap (50) and per-contact hourly cap (3) are active. RPC EXECUTE is restricted to `service_role`; no anonymous direct table/RPC access. Live form and admin queue behavior are not yet verified.
 - Student provisioning code is implemented via `create-student` Edge Function and Pages API; profile/role/student/fee/enrollment/installments and invite link are created. The admin form and invite activation page are wired, but live test is pending. Invite redirect is `https://the-inspire-business-academy-app.pages.dev/student/login?type=invite`.
 - Fee/attendance/test/typing/diary/portfolio/announcement/resource data loading and CRUD remain to be integrated.
 - Parent Portal appears in the code/UI but is not clearly specified in the approved App Flow; do not remove it without owner confirmation.
@@ -100,3 +100,15 @@
 - No fake student/customer data in production.
 - No destructive data changes without explicit approval.
 - Do not claim end-to-end completion until automated and live production tests pass and owner manual acceptance is received.
+
+
+## Latest verified work — 2026-12-19
+- Latest verified CI run: `50392587824`, commit `207576f5b07d524f33947efc67a491b1086ee9cc`; TypeScript, unit tests, npm audit (0 vulnerabilities) and production build passed.
+- Owner identity verified: `theinspirebusinessacademy@gmail.com` has active profile `Super Admin` and protected role `super_admin`.
+- Supabase migrations now applied through `20261219000900_fix_admission_rate_limit_aliases`; admissions RPC is executable only by `service_role`. Admissions table currently has 0 records (no test/customer records were created).
+- Supabase Edge Functions: `create-student` ACTIVE version 4; `submit-admission` ACTIVE version 2 with `verify_jwt=false` and server-side service-role access. Pages Worker proxies admissions to the Edge Function.
+- Repository source for `create-student` now calculates tuition installment values on the server and adjusts the final installment for rounding, but deployed function version 4 is still old; redeployment was not completed. Do not rely on this correction in production until a newer function version is confirmed.
+- Cloudflare production deployment for exact commit `207576f5b07d524f33947efc67a491b1086ee9cc` was in progress (clone/build) at last check. Verify final status before claiming deployment.
+- The attached ZIP contains only `01_PRD.md` through `06_Implementation_Plan.md`; the separate Stitch UI ZIP referenced by the plans (50 desktop/mobile HTML variants) was not supplied. Exact Stitch visual audit remains blocked.
+- PRD states “No parent accounts”; code contains a parent magic-link portal. Preserve it pending owner clarification.
+- Supabase leaked-password protection remains disabled. Auth redirect allow-list for `https://the-inspire-business-academy-app.pages.dev/student/login?type=invite` also needs Dashboard verification; connected Supabase tools do not expose these Auth settings.
