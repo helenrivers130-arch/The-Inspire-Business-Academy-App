@@ -692,7 +692,7 @@ function addMonthsYYYYMM(yyyyMm: string, offsetMonths: number): string {
 export function calculateCurrentMonthInstallmentDue(
   input: MonthlyInstallmentDueInput
 ): MonthlyInstallmentDueResult {
-  const today = input.currentDateStr || '2026-12-18';
+  const today = input.currentDateStr || getAcademyToday();
   const currentMonth = today.slice(0, 7);
   const remainingLifetimeFee = Math.max(0, Math.round(input.totalFee - input.paidTotal));
 
@@ -749,8 +749,8 @@ export function calculateCurrentMonthInstallmentDue(
   }
 
   // Case 2: Derive standard monthly schedule from admission date + monthly installment
-  const startMonth = (input.admissionDate || '2026-12-01').slice(0, 7);
-  const dueDayRaw = Number((input.admissionDate || '2026-12-05').slice(8, 10)) || 5;
+  const startMonth = (input.admissionDate || getAcademyToday()).slice(0, 7);
+  const dueDayRaw = Number((input.admissionDate || getAcademyToday()).slice(8, 10)) || 5;
   const dueDay = String(Math.min(28, Math.max(1, dueDayRaw))).padStart(2, '0');
   const duration = Math.max(1, input.durationMonths || 5);
   const monthly =
