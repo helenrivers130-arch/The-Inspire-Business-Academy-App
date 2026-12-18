@@ -187,6 +187,7 @@ interface AcademyContextValue {
     paidAt: string;
     method: FeePayment['method'];
     reference: string;
+    installmentId?: string;
     installmentLabel?: string;
     notes?: string;
   }) => Promise<FeePayment>;
