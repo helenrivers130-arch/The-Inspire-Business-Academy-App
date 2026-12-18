@@ -445,7 +445,7 @@ export const AcademyProvider: React.FC<{ children: React.ReactNode }> = ({ child
         if (studentIds.length) {
           const feeResult = await client
             .from('student_fee_accounts')
-            .select('student_id,total_fee,admission_fee,fee_includes_admission,duration_months,installment_amount,discount_total')
+            .select('student_id,total_fee,admission_fee,fee_includes_admission,duration_months,installment_amount,discount_total,adjustment_total')
             .in('student_id', studentIds);
           if (feeResult.error) throw feeResult.error;
           feeRows = feeResult.data ?? [];
@@ -489,6 +489,7 @@ export const AcademyProvider: React.FC<{ children: React.ReactNode }> = ({ child
             feeIncludesAdmission: Boolean(fee?.fee_includes_admission ?? true),
             monthlyInstallment: Number(fee?.installment_amount ?? 0),
             discountAmount: Number(fee?.discount_total ?? 0),
+            adjustmentTotal: Number(fee?.adjustment_total ?? 0),
             activationStatus: session.role === 'student' && row.user_id === session.userId ? 'activated' : 'pending',
             publicShowcaseConsent: false,
             parentDigestEnabled: false,
