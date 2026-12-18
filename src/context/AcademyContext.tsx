@@ -424,11 +424,6 @@ export const AcademyProvider: React.FC<{ children: React.ReactNode }> = ({ child
         const { data: rows, error } = await query;
         if (error) throw error;
         const studentRows = rows ?? [];
-        if (!studentRows.length) {
-          if (active) setStudents([]);
-          return;
-        }
-
         const studentIds = studentRows.map((row) => row.id);
         const userIds = [...new Set(studentRows.map((row) => row.user_id).filter(Boolean))];
         const batchIds = [...new Set(studentRows.map((row) => row.batch_id))];
@@ -441,12 +436,14 @@ export const AcademyProvider: React.FC<{ children: React.ReactNode }> = ({ child
           if (result.error) throw result.error;
           profileRows = result.data ?? [];
         }
-        const feeResult = await client
-          .from('student_fee_accounts')
-          .select('student_id,total_fee,admission_fee,fee_includes_admission,duration_months,installment_amount,discount_total')
-          .in('student_id', studentIds);
-        if (feeResult.error) throw feeResult.error;
-        feeRows = feeResult.data ?? [];
+        if (studentIds.length) {
+          const feeResult = await client
+            .from('student_fee_accounts')
+            .select('student_id,total_fee,admission_fee,fee_includes_admission,duration_months,installment_amount,discount_total')
+            .in('student_id', studentIds);
+          if (feeResult.error) throw feeResult.error;
+          feeRows = feeResult.data ?? [];
+        }
 
         if (batchIds.length) {
           const result = await client.from('batches').select('id,batch_number').in('id', batchIds);
