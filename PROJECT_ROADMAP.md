@@ -72,9 +72,12 @@ See `PLAN.md` for the detailed task-by-task checklist and evidence.
 - [x] Student attendance calendar uses the current academy-local month; no-record attendance and punctuality metrics display as unavailable rather than a misleading 100%.
 - [x] Daily diary CRUD, admin review/moderation and linked private R2 attachments are database-backed. Image uploads are decoded, resized, re-encoded and compressed in the browser before R2 upload; Worker validates image signatures, size and scope.
 - [x] R2 metadata records purpose and original filename. Private image reads/deletes require authenticated access.
-- [x] Latest verified CI run `50394401766` passed TypeScript, unit tests, npm audit (0 vulnerabilities) and production build.
-- [x] Latest production Pages deployment `b93e30a2-989b-457e-a4a6-c10403e49f7d` completed successfully for commit `3d9a7e3e5af95ac1410c33ceeea683d481372405`; Pages Functions and both R2 bindings are present.
+- [x] Latest verified CI run `50394768377` passed TypeScript, unit tests, npm audit (0 vulnerabilities) and production build.
+- [x] Latest production Pages deployment `55be1405-01f6-4ee8-985c-ee1c3e443daa` completed successfully for commit `7185d47b3260fffe37f6f8fe0c2c01a66d1ef7cd`; Pages Functions and both R2 bindings are present.
 - [!] Fees/payments/installment plans, expenses, daily tests, typing sessions, resources, announcements, portfolio/profile media, and persistent audit logging still need Supabase-backed CRUD. Do not call the whole app production-ready.
-- [!] `create-student` source contains server-side fee calculation fixes, but the deployed Supabase Edge Function is still version 4; the correction is not live until a newer version is verified.
+- [~] Pages Worker now validates fee totals/duration and batch/gender, and overwrites the client monthly-installment value before calling `create-student`. The deployed Supabase Edge Function remains version 4; its source also has the final-installment rounding correction but has not been redeployed.
 - [!] No live browser end-to-end test has been completed; database counts remain 0 for students, admissions, attendance, diary entries and fee payments. No fake production records were created.
 
+
+
+Latest release verification: commit `7185d47b3260fffe37f6f8fe0c2c01a66d1ef7cd`; CI run `50394768377` passed and Cloudflare production deployment `55be1405-01f6-4ee8-985c-ee1c3e443daa` succeeded with Pages Functions and both R2 buckets.
