@@ -406,12 +406,14 @@ export const AcademyProvider: React.FC<{ children: React.ReactNode }> = ({ child
     const client = supabase;
     if (!client || !session) {
       setStudents([]);
+      setInquiries([]);
       setStudentsLoading(false);
       return;
     }
 
     let active = true;
     setStudentsLoading(true);
+    if (session.role !== 'super_admin') setInquiries([]);
     const loadStudents = async () => {
       try {
         let query = client
@@ -520,7 +522,10 @@ export const AcademyProvider: React.FC<{ children: React.ReactNode }> = ({ child
           setInquiries([]);
         }
       } catch {
-        if (active) setStudents([]);
+        if (active) {
+          setStudents([]);
+          setInquiries([]);
+        }
       } finally {
         if (active) setStudentsLoading(false);
       }
