@@ -1393,7 +1393,7 @@ const setLanguage = (lang: LanguageCode) => setLanguageState(lang);
       created_by: session.userId,
     }).select('id,holiday_date,title,description').single();
     if (error || !data) throw new Error('Holiday could not be saved. Please try again.');
-    const holiday: Holiday = {
+    const holiday: HolidayRecord = {
       id: data.id,
       date: data.holiday_date,
       title: data.title,
