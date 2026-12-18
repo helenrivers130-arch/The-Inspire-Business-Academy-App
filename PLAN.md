@@ -43,12 +43,12 @@
 - [!] `AcademyContext` still imports extensive demo fixtures and keeps most application data in client-side React state; this remains the largest frontend/backend gap.
 - [~] Student/admin login code now uses Supabase Auth and trusted `user_roles`; end-to-end production sign-in still needs verification after the latest Pages env update.
 - [x] Removed the fake activation success state; secure invite/activation flow remains pending implementation.
-- [ ] Admissions inquiry persistence, rate limiting and bot protection are not yet implemented.
+- [~] Public admissions persistence is implemented through a Pages API proxy and `submit-admission` Edge Function; the database RPC is service-role-only with 3-per-contact/hour and 50-global/hour limits plus a honeypot. Turnstile and live form verification remain.
 - [~] Deployed Pages Function now performs Supabase JWT/role checks and actual R2 upload/read/delete with database metadata; client-side image compression and end-to-end upload testing remain pending.
 - [~] Replace demo authentication with Supabase Auth while preserving the approved UI; code updated, production sign-in not yet manually tested.
 - [ ] Replace demo CRUD/state with typed Supabase/Worker services using the canonical schema.
 - [ ] Implement server-side role and batch authorization for all protected operations.
-- [ ] Implement real admission inquiry persistence, rate limiting, validation, and bot protection.
+- [~] Implemented public admission validation/persistence/rate limiting and honeypot; Turnstile integration and live form test remain.
 - [ ] Implement single-use student activation and password recovery.
 - [ ] Implement secure media processing: decode, resize, re-encode, compress, reject if processed file is not smaller, then upload through Worker.
 - [ ] Complete all public, student, and admin journeys with loading/empty/error/success states.
@@ -67,12 +67,12 @@
 - [x] Identify the existing `ensure_rls` event trigger and public `rls_auto_enable()` SECURITY DEFINER function.
 - [x] Revoke direct EXECUTE from `PUBLIC`, `anon`, and `authenticated` on `public.rls_auto_enable()`; verify both client roles can no longer execute it and `ensure_rls` remains present.
 - [x] Re-run Supabase security/performance checks after schema implementation; no remaining security warning except leaked-password protection.
-- [x] Review, harden and apply the schema, RLS/helper, media metadata and public media grant migrations; applied migration versions are represented by matching timestamped files in GitHub.
+- [x] Review, harden and apply 12 forward-only schema/RLS/helper/media/admissions/diary migrations; applied versions are represented by matching timestamped files in GitHub.
 - [x] Apply forward-only schema migrations; no existing tables/data were dropped or reset.
 - [x] Seed four batches, the All-in-One program with 12 modules, five weekday activity blocks per batch, Asia/Karachi timezone and PKR currency; no fake students, payments, attendance or inquiries were seeded.
 - [x] Create the owner profile and assign `super_admin` in protected `user_roles` for the verified existing Auth account.
 - [x] Authorization uses the protected `user_roles` table and private-schema helper functions; user-editable metadata is not trusted.
-- [x] Verify RLS enabled on all 41 public tables; 80 policies are present. Basic Super Admin and unassigned-identity access checks passed.
+- [x] Verify RLS enabled on all 43 public tables; 87 policies are present. Basic Super Admin and unassigned-identity access checks passed.
 - [ ] Ensure Batch Admin is isolated to exactly one assigned batch and students can only access their own records.
 - [ ] Keep answer keys, financial mutations, authoritative typing/test scoring, and privileged operations server-side.
 - [x] Frontend and Pages use only the public Supabase anon key; no service-role key was added to source or frontend.
@@ -142,7 +142,7 @@
 
 1. Verify the latest Pages deployment after the npm lockfile/security override and Edge Function changes; confirm all Supabase env vars, EU R2 bindings and `uses_functions: true`.
 2. Verify `/api/v1/health`, then test authenticated R2 upload/read/delete and student provisioning with an authorized account (do not create fake production student data).
-3. Wire client-side image optimization and R2 media IDs into diary, portfolio and receipt records.
-4. Replace remaining demo/in-memory data and CRUD with Supabase-backed services; student provisioning code is now implemented but not yet live-tested. Next prioritize admissions, fees, attendance and diary.
-5. Configure Supabase Auth Site URL/allowed redirect `https://the-inspire-business-academy-app.pages.dev/student/login` and enable leaked-password protection (requires Dashboard access not available through connected tools).
+3. Implement the client-side media helper and wire diary attachment upload/read/delete to the new `diary_entry_media` relation; then extend to portfolio and receipts.
+4. Replace remaining demo/in-memory data and CRUD with Supabase-backed services; student provisioning and public admissions code are implemented but not live-tested. Next prioritize fees, attendance, tests, typing and diary.
+5. Configure Supabase Auth Site URL/allowed redirect `https://the-inspire-business-academy-app.pages.dev/student/login?type=invite` and enable leaked-password protection (requires Dashboard access not available through connected tools).
 6. Complete PWA, mobile, security, performance and owner manual acceptance checks.
