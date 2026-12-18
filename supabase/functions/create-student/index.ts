@@ -12,7 +12,7 @@ const SERVICE_KEY =
     }
   })();
 
-const SITE_URL = "https://the-inspire-business-academy-app.pages.dev/student/login?type=invite";
+const REDIRECT_URL = "https://the-inspire-business-academy-app.pages.dev/student/login?type=invite";
 const admin = createClient(SUPABASE_URL, SERVICE_KEY ?? "", {
   auth: { autoRefreshToken: false, persistSession: false },
 });
@@ -126,7 +126,7 @@ Deno.serve(async (request: Request) => {
   const { data: invite, error: inviteError } = await admin.auth.admin.generateLink({
     type: "invite",
     email,
-    options: { redirectTo: `${SITE_URL}/student/login` },
+    options: { redirectTo: REDIRECT_URL },
   });
   if (inviteError || !invite.user || !invite.properties?.action_link) {
     return json({
