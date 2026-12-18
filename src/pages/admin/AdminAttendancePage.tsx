@@ -37,12 +37,17 @@ export const AdminAttendancePage: React.FC = () => {
 
   const dayHoliday = holidays.find((h) => h.date === selectedDate);
 
-  const handleHolidaySubmit = (e: React.FormEvent) => {
+  const handleHolidaySubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!holidayTitle.trim()) return;
-    addHoliday(selectedDate, holidayTitle.trim(), holidayDesc.trim() || 'Academy closed for holiday');
-    setHolidayTitle('');
-    setHolidayDesc('');
+    try {
+      await addHoliday(selectedDate, holidayTitle.trim(), holidayDesc.trim() || 'Academy closed for holiday');
+      setHolidayTitle('');
+      setHolidayDesc('');
+      setActionMessage('Academy holiday saved successfully.');
+    } catch (error) {
+      setActionMessage(error instanceof Error ? error.message : 'Holiday could not be saved.');
+    }
   };
 
   return (
