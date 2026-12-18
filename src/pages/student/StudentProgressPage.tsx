@@ -228,6 +228,7 @@ export const StudentProgressPage: React.FC = () => {
             </button>
             <button
               type="button"
+              disabled={!myCerts[0]?.verificationNonce}
               onClick={() =>
                 setSelectedCertModal({
                   credentialTitle: 'Certificate of Digital Mastery',
