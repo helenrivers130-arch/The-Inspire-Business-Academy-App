@@ -82,6 +82,9 @@ export async function compressAcademyImage(
   const decoded = await decodeImage(original);
   try {
     if (!decoded.width || !decoded.height) throw new Error('Image dimensions valid nahi hain.');
+    if (original.size <= limits.maxBytes && Math.max(decoded.width, decoded.height) <= limits.maxDimension) {
+      return original;
+    }
 
     const initialScale = Math.min(1, limits.maxDimension / Math.max(decoded.width, decoded.height));
     const scaleSteps = [1, 0.9, 0.8, 0.7, 0.6];
