@@ -88,7 +88,7 @@ export const AdminLearningOpsPage: React.FC = () => {
   // Manual multi-question test builder state
   const [testTitle, setTestTitle] = useState('');
   const [testDate, setTestDate] = useState(getAcademyToday());
-  const [testDurationMin, setTestDurationMin] = useState(25);
+  const testDurationMin = 25;
   const [testBatchScope, setTestBatchScope] = useState<'all' | BatchNumber>(
     isSuperAdmin ? 'all' : defaultBatch
   );
@@ -256,10 +256,10 @@ export const AdminLearningOpsPage: React.FC = () => {
         moduleCode: questionModule,
       });
     }
-    if (allQuestions.length === 0) {
+    if (allQuestions.length < 20 || allQuestions.length > 40) {
       setTestMsg({
         type: 'error',
-        text: 'Kam az kam 1 MCQ sawal likhein ya Add Question dabayein.',
+        text: 'Daily Test mein 20 se 40 MCQs honay chahiyen.',
       });
       return;
     }
@@ -277,7 +277,7 @@ export const AdminLearningOpsPage: React.FC = () => {
       batchId: `batch-${targetBatch}`,
       targetAllBatches: effectiveAll,
       title: testTitle.trim(),
-      durationSeconds: Math.max(5, Math.min(120, testDurationMin || 25)) * 60,
+      durationSeconds: 25 * 60,
       status,
       questions: allQuestions,
     });
@@ -333,8 +333,8 @@ export const AdminLearningOpsPage: React.FC = () => {
 
   const handleApproveJsonTest = (status: 'published' | 'draft') => {
     if (!pendingJsonTest) return;
-    if (!pendingJsonTest.title.trim() || pendingJsonTest.questions.length === 0) {
-      setTestJsonErrors(['Test title aur kam az kam 1 sawal zaroori hai.']);
+    if (!pendingJsonTest.title.trim() || pendingJsonTest.questions.length < 20 || pendingJsonTest.questions.length > 40) {
+      setTestJsonErrors(['Test title aur 20 se 40 MCQs zaroori hain.']);
       return;
     }
     const effectiveAll = isSuperAdmin ? pendingJsonTest.targetAllBatches : false;
@@ -345,7 +345,7 @@ export const AdminLearningOpsPage: React.FC = () => {
       batchId: `batch-${targetBatch}`,
       targetAllBatches: effectiveAll,
       title: pendingJsonTest.title.trim(),
-      durationSeconds: Math.max(5, Math.min(120, pendingJsonTest.durationMinutes)) * 60,
+      durationSeconds: 25 * 60,
       status,
       questions: pendingJsonTest.questions,
     });
@@ -796,11 +796,11 @@ export const AdminLearningOpsPage: React.FC = () => {
                           <input
                             id="dt-duration"
                             type="number"
-                            min={5}
-                            max={120}
-                            value={testDurationMin}
-                            onChange={(e) => setTestDurationMin(Number(e.target.value) || 25)}
-                            className="min-h-[40px] rounded-lg border border-light-outline-variant bg-pure-white px-3 text-[12.5px] text-midnight-navy tabular-nums"
+                            min={25}
+                            max={25}
+                            value={25}
+                            disabled
+                            className="min-h-[40px] rounded-lg border border-light-outline-variant bg-light-surface-container px-3 text-[12.5px] text-midnight-navy tabular-nums"
                           />
                         </div>
                         <div className="sm:col-span-5 flex flex-col gap-1">
