@@ -57,8 +57,6 @@ const ALLOWED_RESOURCE_TYPES = new Set([
   'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
   'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
   'application/vnd.openxmlformats-officedocument.presentationml.presentation',
-  'video/mp4',
-  'video/webm',
 ]);
 
 function hasValidImageSignature(buffer: ArrayBuffer, mimeType: string): boolean {
@@ -85,12 +83,6 @@ function hasValidResourceSignature(buffer: ArrayBuffer, mimeType: string): boole
   }
   if (mimeType.startsWith('application/vnd.openxmlformats-officedocument.')) {
     return bytes.length >= 4 && bytes[0] === 0x50 && bytes[1] === 0x4b && bytes[2] === 0x03 && bytes[3] === 0x04;
-  }
-  if (mimeType === 'video/mp4') {
-    return bytes.length >= 12 && String.fromCharCode(...bytes.slice(4, 8)) === 'ftyp';
-  }
-  if (mimeType === 'video/webm') {
-    return bytes.length >= 4 && bytes[0] === 0x1a && bytes[1] === 0x45 && bytes[2] === 0xdf && bytes[3] === 0xa3;
   }
   return false;
 }
