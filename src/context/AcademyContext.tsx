@@ -1404,7 +1404,7 @@ const setLanguage = (lang: LanguageCode) => setLanguageState(lang);
   };
 
   const recordFeePayment: AcademyContextValue['recordFeePayment'] = (payload) => {
-    const receiptNumber = `IBA-RCP-2026-${Math.floor(1000 + Math.random() * 8999)}`;
+    const receiptNumber = `IBA-RCP-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 8999)}`;
     const verificationNonce = `nv-${generateVerificationNonce()}`;
     const payment: FeePayment = {
       id: `pay-${Date.now()}`,
