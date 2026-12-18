@@ -1669,26 +1669,32 @@ export const AdminLearningOpsPage: React.FC = () => {
                           onFeedbackChange={(val) =>
                             setFeedbackMap((prev) => ({ ...prev, [entry.id]: val }))
                           }
-                          onSubmitReview={(fb) => {
-                            reviewDiaryEntry(entry.id, fb);
-                            setDiaryOpMsg(
-                              `${stu?.fullName ?? entry.studentId} (${entry.date}) ki diary par feedback mehfooz ho gaya.`
-                            );
+                          onSubmitReview={async (fb) => {
+                            try {
+                              await reviewDiaryEntry(entry.id, fb);
+                              setDiaryOpMsg(
+                                `${stu?.fullName ?? entry.studentId} (${entry.date}) ki diary par feedback mehfooz ho gaya.`
+                              );
+                            } catch {
+                              setDiaryOpMsg('Diary feedback save nahi ho saka. Dobara koshish karein.');
+                            }
                           }}
                           moderationReasonValue={diaryModReasonMap[entry.id] ?? ''}
                           onModerationReasonChange={(val) =>
                             setDiaryModReasonMap((prev) => ({ ...prev, [entry.id]: val }))
                           }
-                          onModerateDelete={(reason) => {
+                          onModerateDelete={async (reason) => {
                             if (!reason.trim()) {
                               setDiaryOpMsg(
                                 'Delete karne se pehle moderation reason likhna zaroori hai.'
                               );
                               return;
                             }
-                            moderateDeleteDiaryEntry(entry.id, reason.trim());
+                            const removed = await moderateDeleteDiaryEntry(entry.id, reason.trim());
                             setDiaryOpMsg(
-                              `Invalid diary entry (${entry.date}) moderation audit ke sath remove ho gayi.`
+                              removed
+                                ? `Invalid diary entry (${entry.date}) moderation audit ke sath remove ho gayi.`
+                                : 'Diary entry delete nahi ho saki. Permissions ya connection check karein.'
                             );
                           }}
                           onInspectAttachments={(attachments, index) =>
