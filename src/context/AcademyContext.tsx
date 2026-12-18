@@ -775,7 +775,7 @@ export const AcademyProvider: React.FC<{ children: React.ReactNode }> = ({ child
         'Rent & Facility', 'Stationery & Print', 'Other',
       ];
       setExpenses((data ?? []).map((row) => {
-        const categoryName = row.expense_categories?.name as ExpenseRecord['category'] | undefined;
+        const categoryName = row.expense_categories?.[0]?.name as ExpenseRecord['category'] | undefined;
         return {
           id: row.id,
           title: row.title,
@@ -1773,7 +1773,7 @@ const setLanguage = (lang: LanguageCode) => setLanguageState(lang);
       'Lab Utilities', 'Equipment & Maintenance', 'Instructor & Staff',
       'Rent & Facility', 'Stationery & Print', 'Other',
     ];
-    const categoryName = data.expense_categories?.name as ExpenseRecord['category'] | undefined;
+    const categoryName = data.expense_categories?.[0]?.name as ExpenseRecord['category'] | undefined;
     const exp: ExpenseRecord = {
       id: data.id,
       title: data.title,
