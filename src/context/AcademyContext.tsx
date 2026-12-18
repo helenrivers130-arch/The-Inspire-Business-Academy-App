@@ -1548,6 +1548,24 @@ const setLanguage = (lang: LanguageCode) => setLanguageState(lang);
       origin: 'admin_manual',
     };
     setPayments((prev) => [payment, ...prev]);
+    if (payment.installmentId) {
+      const { data: installment } = await client
+        .from('fee_installments')
+        .select('id,paid_amount,paid_at,status')
+        .eq('id', payment.installmentId)
+        .maybeSingle();
+      if (installment) {
+        setInstallmentPlans((prev) => prev.map((plan) => plan.studentId !== payment.studentId ? plan : {
+          ...plan,
+          rows: plan.rows.map((row) => row.id !== installment.id ? row : {
+            ...row,
+            paidAmount: Number(installment.paid_amount ?? 0),
+            paidAt: installment.paid_at ?? undefined,
+            status: installment.status === 'paid' ? 'paid' as const : installment.status === 'waived' ? 'waived' as const : 'pending' as const,
+          }),
+        }));
+      }
+    }
     appendAudit('RECORDED_FEE_PAYMENT', 'fee_payment', payment.receiptNumber, `Amount Rs. ${payload.amount}/-`);
     return payment;
   };
@@ -1570,6 +1588,24 @@ const setLanguage = (lang: LanguageCode) => setLanguageState(lang);
     setPayments((prev) => prev.map((payment) => payment.id === paymentId
       ? { ...payment, reversedAt, reversedBy: session.displayName, reversalReason: reason.trim() }
       : payment));
+    if (existing.installmentId) {
+      const { data: installment } = await client
+        .from('fee_installments')
+        .select('id,paid_amount,paid_at,status')
+        .eq('id', existing.installmentId)
+        .maybeSingle();
+      if (installment) {
+        setInstallmentPlans((prev) => prev.map((plan) => plan.studentId !== existing.studentId ? plan : {
+          ...plan,
+          rows: plan.rows.map((row) => row.id !== installment.id ? row : {
+            ...row,
+            paidAmount: Number(installment.paid_amount ?? 0),
+            paidAt: installment.paid_at ?? undefined,
+            status: installment.status === 'paid' ? 'paid' as const : installment.status === 'waived' ? 'waived' as const : 'pending' as const,
+          }),
+        }));
+      }
+    }
     appendAudit('REVERSED_FEE_PAYMENT', 'fee_payment', paymentId, reason);
   };
 
