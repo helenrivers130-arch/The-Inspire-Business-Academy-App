@@ -53,18 +53,14 @@
 - Implemented routes:
   - `GET /api/v1/health`
   - `POST /api/v1/media` (JWT + role/scope checks; compressed JPEG/PNG/WebP only; writes to R2 and registers metadata)
+  - `POST /api/v1/students` (JWT + admin role check; proxies to Supabase `create-student` Edge Function)
   - `GET /api/v1/media/:id` (authenticated private media)
   - `GET /api/v1/public-media/:id` (RLS-filtered public media)
   - `DELETE /api/v1/media/:id` (soft-delete metadata then delete object)
 - Worker uses the public Supabase anon key plus the caller's JWT; it does not use a service-role key.
 - R2 bucket bindings and jurisdiction are present in the successful Pages deployment.
-- Production and preview Pages project settings have been updated with:
-  - `VITE_SUPABASE_URL`
-  - `VITE_SUPABASE_ANON_KEY`
-  - `SUPABASE_URL`
-  - `SUPABASE_ANON_KEY`
-  - `ACADEMY_TIMEZONE`
-- The last successful deployment was created before the latest production env-var update. A new deployment must be triggered and checked to confirm the runtime/build received all variables.
+- Production and preview Pages project settings have been updated with `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `SUPABASE_URL`, `SUPABASE_ANON_KEY`, and `ACADEMY_TIMEZONE`.
+- The production deployment that was queued before the latest environment-variable update does not include the new variables; the next deployment triggered by the current main-branch documentation commit must be checked for them.
 - End-to-end health route and authenticated R2 upload/read/delete have not yet been verified with a live user session.
 - No custom media domain is configured; public media is currently served through the same-origin Pages Function route.
 
@@ -74,6 +70,9 @@
 - Route guards wait for Supabase session hydration.
 - Fake activation success UI was removed; secure invitation/activation is still pending.
 - Student login currently accepts registered email; student-code lookup awaits a secure server endpoint.
+- Supabase Edge Function `create-student` is deployed with JWT verification enabled. It verifies Super Admin/Batch Admin role and assigned batch, generates a single-use Supabase invite link, creates the Auth user/profile/student role/student row/fee account/All-in-One enrollment/installments, and rolls back on partial failure.
+- Admin Add Student form now calls the Pages API and displays the returned activation link; student activation page uses Supabase invite session and `auth.updateUser({ password })` to set the password. This flow has not yet been live-tested.
+- Edge Function invite redirects to `https://the-inspire-business-academy-app.pages.dev/student/login`; Supabase Auth URL Configuration must allow this exact redirect before production invitations can be relied on.
 - Most of `AcademyContext` still contains demo fixtures and client-side in-memory CRUD. Do not treat these pages as production-ready until replaced with Supabase-backed services.
 - The current R2 API requires the browser to resize/compress the image first and send `X-Original-Size`; the client compression helper and UI wiring are still pending.
 - Admissions submission still needs persistent storage, validation, rate limiting and Turnstile/bot protection.
@@ -86,8 +85,8 @@
 2. Verify `/api/v1/health`; then test authenticated upload/read/delete using a real authorized account.
 3. Add browser-side image optimization and wire diary/portfolio/receipt media to database records.
 4. Replace demo/in-memory application data and CRUD with typed Supabase-backed services, starting with student creation/provisioning and public admissions.
-5. Configure leaked-password protection in Supabase Auth Dashboard.
-6. Complete all student/admin workflows, responsive/PWA/security QA and owner manual acceptance.
+6. Configure leaked-password protection in Supabase Auth Dashboard.
+7. Complete all student/admin workflows, responsive/PWA/security QA and owner manual acceptance.
 
 ## Safety reminders
 - Commit directly to `main`; never create PRs or branches.
