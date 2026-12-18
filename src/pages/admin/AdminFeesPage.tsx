@@ -5,7 +5,7 @@ import { FeeReceiptModal } from '../../components/FeeReceiptModal';
 import { useAcademy } from '../../context/AcademyContext';
 import { buildWhatsAppReportDraftUrl, formatPKR, getAcademyToday } from '../../lib/domain';
 import { buildInstallmentSchedule, validateInstallmentPlanSum } from '../../lib/intelligence';
-import type { FeePayment, InstallmentRow } from '../../types/academy';
+import type { FeePayment, InstallmentRow, StudentRecord } from '../../types/academy';
 
 export const AdminFeesPage: React.FC = () => {
   const {
@@ -42,6 +42,11 @@ export const AdminFeesPage: React.FC = () => {
   const [presetType, setPresetType] = useState<'6_month_monthly' | '2_part_split' | '3_part_split' | 'custom'>('6_month_monthly');
   const [planRows, setPlanRows] = useState<InstallmentRow[]>([]);
   const [planMsg, setPlanMsg] = useState('');
+
+  const totalDueForStudent = (student: StudentRecord) =>
+    student.totalFee
+    + (student.feeIncludesAdmission ? 0 : student.admissionFee)
+    + (student.adjustmentTotal ?? 0);
 
   const visibleIds = useMemo(() => new Set(visibleStudents.map((s) => s.id)), [visibleStudents]);
 
@@ -103,7 +108,7 @@ export const AdminFeesPage: React.FC = () => {
   const scopedPayments = payments.filter((p) => visibleIds.has(p.studentId));
   const expectedFees = visibleStudents
     .filter((s) => s.status === 'active')
-    .reduce((sum, s) => sum + s.totalFee, 0);
+    .reduce((sum, s) => sum + totalDueForStudent(s), 0);
   const collectedFees = scopedPayments
     .filter((p) => !p.reversedAt)
     .reduce((sum, p) => sum + p.amount, 0);
@@ -117,7 +122,7 @@ export const AdminFeesPage: React.FC = () => {
   const studentPaid = studentPayments
     .filter((p) => !p.reversedAt)
     .reduce((sum, p) => sum + p.amount, 0);
-  const studentRemaining = selectedStudent ? Math.max(0, selectedStudent.totalFee - studentPaid) : 0;
+  const studentRemaining = selectedStudent ? Math.max(0, totalDueForStudent(selectedStudent) - studentPaid) : 0;
 
   const handlePaymentSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -647,7 +652,7 @@ export const AdminFeesPage: React.FC = () => {
           <FeeReceiptModal
             receipt={latestReceipt}
             student={selectedStudent}
-            totalFee={selectedStudent.totalFee}
+            totalFee={totalDueForStudent(selectedStudent)}
             paidTotal={studentPaid}
             remainingBalance={studentRemaining}
             whatsappUrl={buildReceiptWhatsAppUrl(latestReceipt)}
