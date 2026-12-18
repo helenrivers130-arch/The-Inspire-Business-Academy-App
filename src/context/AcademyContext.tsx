@@ -1525,12 +1525,8 @@ const setLanguage = (lang: LanguageCode) => setLanguageState(lang);
       paid_at: paidAt,
       payment_method: payload.method,
       reference: payload.reference || null,
-      receipt_number: receiptNumber,
-      verification_nonce: verificationNonce,
-      verification_hash: null,
       installment_id: payload.installmentId ?? null,
       installment_label: payload.installmentLabel ?? null,
-      recorded_by: session.userId,
       notes: payload.notes ?? null,
     }).select('id,student_id,amount,paid_at,payment_method,reference,receipt_number,verification_nonce,verification_hash,installment_id,installment_label,recorded_by,notes,reversed_at,reversal_reason,reversed_by').single();
     if (error || !data) throw new Error('Fee payment could not be saved. Please try again.');
