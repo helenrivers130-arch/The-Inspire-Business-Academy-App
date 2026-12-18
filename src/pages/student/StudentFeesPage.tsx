@@ -28,7 +28,7 @@ export const StudentFeesPage: React.FC = () => {
     feeIncludesAdmission: student.feeIncludesAdmission,
   });
 
-  const remainingBalance = Math.max(0, installmentInfo.totalPayable - validPaidTotal);
+  const remainingBalance = Math.max(0, installmentInfo.totalPayable + (student.adjustmentTotal ?? 0) - validPaidTotal);
 
   const installmentTimeline = Array.from({ length: student.durationMonths }, (_, idx) => {
     const installmentNo = idx + 1;
