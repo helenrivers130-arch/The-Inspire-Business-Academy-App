@@ -7,6 +7,7 @@ import {
   BATCHES,
   calculateMonthlyInstallment,
   formatPKR,
+  getAcademyToday,
   type BatchNumber,
 } from '../../lib/domain';
 import type { AdmissionInquiry, StudentRecord } from '../../types/academy';
@@ -40,7 +41,7 @@ export const AdminAddStudentPage: React.FC = () => {
   const [courseTrack, setCourseTrack] = useState(
     prefillInquiry?.courseTrack ?? '6-Month All-in-One Business & Digital Skills'
   );
-  const [admissionDate, setAdmissionDate] = useState('2026-12-18');
+  const [admissionDate, setAdmissionDate] = useState(getAcademyToday());
   const [durationMonths, setDurationMonths] = useState(6);
   const [totalFee, setTotalFee] = useState(30000);
   const [admissionFee, setAdmissionFee] = useState(5000);
