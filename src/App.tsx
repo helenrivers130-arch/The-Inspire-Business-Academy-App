@@ -50,8 +50,8 @@ const RequireStudent: React.FC<{ children: React.ReactElement }> = ({ children }
 };
 
 const RequireAdmin: React.FC<{ children: React.ReactElement }> = ({ children }) => {
-  const { session, authLoading } = useAcademy();
-  if (authLoading) return <div className="min-h-screen grid place-items-center text-midnight-navy">Checking your account…</div>;
+  const { session, authLoading, studentsLoading } = useAcademy();
+  if (authLoading || studentsLoading) return <div className="min-h-screen grid place-items-center text-midnight-navy">Checking your account…</div>;
   if (!session || (session.role !== 'super_admin' && session.role !== 'batch_admin')) {
     return <Navigate to="/admin/login" replace />;
   }
