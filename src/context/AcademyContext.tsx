@@ -794,6 +794,7 @@ export const AcademyProvider: React.FC<{ children: React.ReactNode }> = ({ child
           return {
             id: row.id,
             title: row.title,
+            objectId: row.object_id ?? undefined,
             moduleName: module?.name ?? 'General',
             resourceType: row.resource_type as LearningResource['resourceType'],
             description: row.description ?? '',
@@ -1921,7 +1922,7 @@ const setLanguage = (lang: LanguageCode) => setLanguageState(lang);
     if (!client || (session?.role !== 'super_admin' && session?.role !== 'batch_admin')) {
       throw new Error('Admin permission required to publish learning resources.');
     }
-    if (!resource.title.trim() || !resource.url.trim()) throw new Error('Resource title and URL are required.');
+    if (!resource.title.trim() || (!resource.objectId && !resource.url.trim())) throw new Error('Resource title and a file or secure URL are required.');
     const { data: moduleRow } = resource.moduleName
       ? await client.from('course_modules').select('id').eq('name', resource.moduleName).maybeSingle()
       : { data: null };
@@ -1937,22 +1938,28 @@ const setLanguage = (lang: LanguageCode) => setLanguageState(lang);
       description: resource.description.trim() || null,
       module_id: moduleRow?.id ?? null,
       resource_type: resource.resourceType,
-      external_url: resource.url.trim(),
+      object_id: resource.objectId ?? null,
+      external_url: resource.objectId ? null : resource.url.trim(),
       visibility: resource.batchScope === 'all' ? 'student' : 'batch',
       batch_id: batchId,
       published_at: resource.publishedAt ? `${resource.publishedAt}T12:00:00+05:00` : new Date().toISOString(),
       created_by: session.userId,
-    }).select('id,title,description,resource_type,external_url,visibility,published_at,course_modules(name),batches(batch_number)').single();
+    }).select('id,title,description,resource_type,object_id,external_url,visibility,published_at,course_modules(name),batches(batch_number)').single();
     if (error || !data) throw new Error(error?.message ?? 'Resource could not be saved.');
     const module = Array.isArray(data.course_modules) ? data.course_modules[0] : data.course_modules;
     const batch = Array.isArray(data.batches) ? data.batches[0] : data.batches;
+    let createdUrl = data.external_url ?? '';
+    if (data.object_id) {
+      try { createdUrl = await fetchPrivateMediaObjectUrl(data.object_id); } catch { createdUrl = ''; }
+    }
     const created: LearningResource = {
       id: data.id,
       title: data.title,
+      objectId: data.object_id ?? undefined,
       moduleName: module?.name ?? resource.moduleName,
       resourceType: data.resource_type as LearningResource['resourceType'],
       description: data.description ?? '',
-      url: data.external_url ?? '',
+      url: createdUrl,
       batchScope: data.visibility === 'batch' ? Number(batch?.batch_number) as BatchNumber : 'all',
       publishedAt: resource.publishedAt,
     };
