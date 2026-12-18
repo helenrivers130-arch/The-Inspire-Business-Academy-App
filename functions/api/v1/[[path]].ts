@@ -297,101 +297,6 @@ async function handleUpload(request: Request, env: Env, auth: AuthContext): Prom
   }
 }
 
-async function handleAdmissionSubmission(request: Request, env: Env): Promise<Response> {
-  const origin = request.headers.get('Origin');
-  if (!origin) return fail('ORIGIN_REQUIRED', 'Admission requests must come from the academy website.', 403);
-  try {
-    const originUrl = new URL(origin);
-    const allowedOrigin = originUrl.hostname === 'the-inspire-business-academy-app.pages.dev' ||
-      originUrl.hostname.endsWith('.the-inspire-business-academy-app.pages.dev') ||
-      originUrl.hostname === 'localhost' || originUrl.hostname === '127.0.0.1';
-    if (!allowedOrigin || !['https:', 'http:'].includes(originUrl.protocol)) {
-      return fail('ORIGIN_NOT_ALLOWED', 'This website is not allowed to submit admissions.', 403);
-    }
-  } catch {
-    return fail('INVALID_ORIGIN', 'Request origin is invalid.', 403);
-  }
-
-  const raw = await request.text();
-  if (raw.length > 8 * 1024) return fail('PAYLOAD_TOO_LARGE', 'Admission form is too large.', 413);
-  let body: Record<string, unknown>;
-  try {
-    body = JSON.parse(raw) as Record<string, unknown>;
-  } catch {
-    return fail('INVALID_JSON', 'Admission form data is invalid.', 400);
-  }
-
-  // Quiet honeypot: bots receive a plausible reference without creating a record.
-  if (typeof body.website === 'string' && body.website.trim()) {
-    return json({ ok: true, inquiry: { reference_code: `IBA-INQ-${crypto.randomUUID().slice(0, 6).toUpperCase()}`, created_at: new Date().toISOString() } }, 201);
-  }
-
-  const textField = (key: string, max: number): string | null => {
-    const value = body[key];
-    if (value === undefined || value === null) return null;
-    if (typeof value !== 'string' || value.length > max) return null;
-    return value.trim();
-  };
-  const fullName = textField('fullName', 120);
-  const fatherName = textField('fatherName', 120);
-  const phone = textField('phone', 40);
-  const fatherPhone = textField('fatherPhone', 40);
-  const email = textField('email', 254);
-  const gender = textField('gender', 10);
-  const courseTrack = textField('courseTrack', 120);
-  const qualification = textField('qualification', 120);
-  const message = textField('message', 1200);
-  const preferredBatch = Number(body.preferredBatch);
-
-  if (!fullName || fullName.length < 3 || !fatherName || fatherName.length < 3 ||
-      !phone || phone.replace(/\D/g, '').length < 10 ||
-      !fatherPhone || fatherPhone.replace(/\D/g, '').length < 10 ||
-      !courseTrack || courseTrack.length < 2 ||
-      !Number.isInteger(preferredBatch) || preferredBatch < 1 || preferredBatch > 4 ||
-      !['female', 'male'].includes(gender || '') ||
-      (gender === 'female' && ![1, 3].includes(preferredBatch)) ||
-      (gender === 'male' && ![2, 4].includes(preferredBatch)) ||
-      (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))) {
-    return fail('VALIDATION_FAILED', 'Please check the required admission details and selected batch.', 422);
-  }
-
-  const clientIp = request.headers.get('CF-Connecting-IP');
-  if (!clientIp) return fail('REQUEST_CONTEXT_MISSING', 'Admission submission could not be verified. Please retry.', 503);
-  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`iba-admission-v1:${clientIp}`));
-  const ipHash = Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join('');
-  const referenceCode = `IBA-INQ-${crypto.randomUUID().replace(/-/g, '').slice(0, 6).toUpperCase()}`;
-
-  const rpcResponse = await fetch(`${env.SUPABASE_URL}/rest/v1/rpc/submit_admission_inquiry`, {
-    method: 'POST',
-    headers: { ...supabaseHeaders(env), 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      p_ip_hash: ipHash,
-      p_reference_code: referenceCode,
-      p_full_name: fullName,
-      p_father_name: fatherName,
-      p_phone: phone,
-      p_father_phone: fatherPhone,
-      p_email: email,
-      p_gender: gender,
-      p_preferred_batch_number: preferredBatch,
-      p_course_track: courseTrack,
-      p_qualification: qualification,
-      p_message: message,
-    }),
-  });
-  const rpcBody = await rpcResponse.json().catch(() => null) as Array<{ id: string; reference_code: string; created_at: string }> | { message?: string } | null;
-  if (!rpcResponse.ok) {
-    const messageText = !Array.isArray(rpcBody) ? (rpcBody?.message || '') : '';
-    if (messageText.toLowerCase().includes('too many admission submissions')) {
-      return fail('RATE_LIMITED', 'Aap ne haal hi mein kai inquiries bheji hain. Barah-e-karam baad mein dobara koshish karein.', 429);
-    }
-    return fail('SUBMISSION_REJECTED', 'Admission inquiry save nahi ho saki. Details check karke dobara koshish karein.', 422);
-  }
-  const saved = Array.isArray(rpcBody) ? rpcBody[0] : null;
-  if (!saved?.id || !saved.reference_code) return fail('SUBMISSION_FAILED', 'Inquiry confirmation was not received. Please contact the academy.', 502);
-  return json({ ok: true, inquiry: saved }, 201);
-}
-
 async function handleMediaRead(id: string, env: Env, auth?: AuthContext): Promise<Response> {
   const row = await getMediaRow(id, env, auth?.token);
   if (!row) return fail('NOT_FOUND', 'Media was not found or is not accessible.', 404);
@@ -435,10 +340,6 @@ export const onRequest = async ({ request, env }: RequestContext): Promise<Respo
 
   if (request.method === 'GET' && path === '/api/v1/health') {
     return json({ ok: true, status: 'healthy', timezone: env.ACADEMY_TIMEZONE || 'Asia/Karachi' });
-  }
-
-  if (request.method === 'POST' && path === '/api/v1/admissions') {
-    return handleAdmissionSubmission(request, env);
   }
 
   if (request.method === 'POST' && path === '/api/v1/admissions') {
