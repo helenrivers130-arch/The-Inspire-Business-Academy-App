@@ -1,3 +1,7 @@
+ALTER TABLE public.media_objects
+  ADD COLUMN IF NOT EXISTS batch_id uuid REFERENCES public.batches(id) ON DELETE SET NULL;
+CREATE INDEX IF NOT EXISTS media_objects_batch_id_idx ON public.media_objects(batch_id);
+
 DROP POLICY IF EXISTS media_objects_insert_scoped ON public.media_objects;
 CREATE POLICY media_objects_insert_scoped
 ON public.media_objects FOR INSERT TO authenticated
