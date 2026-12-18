@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { AdminShell } from '../../components/AdminShell';
 import { ColorfulStatCard } from '../../components/ColorfulStatCard';
 import { useAcademy } from '../../context/AcademyContext';
-import { formatPKR } from '../../lib/domain';
+import { formatPKR, getAcademyToday } from '../../lib/domain';
 import type { ExpenseRecord } from '../../types/academy';
 
 const CATEGORIES: ExpenseRecord['category'][] = [
@@ -21,21 +21,22 @@ export const AdminExpensesPage: React.FC = () => {
   const [title, setTitle] = useState('');
   const [category, setCategory] = useState<ExpenseRecord['category']>('Lab Utilities');
   const [amount, setAmount] = useState(2500);
-  const [date, setDate] = useState('2026-12-18');
+  const [date, setDate] = useState(getAcademyToday());
   const [method, setMethod] = useState<ExpenseRecord['method']>('cash');
   const [vendor, setVendor] = useState('');
   const [description, setDescription] = useState('');
-  const [receiptAttached, setReceiptAttached] = useState(true);
+  const currentMonth = getAcademyToday().slice(0, 7);
+  const monthLabel = new Intl.DateTimeFormat('en-PK', { timeZone: 'Asia/Karachi', month: 'short', year: 'numeric' }).format(new Date(`${currentMonth}-01T12:00:00+05:00`));
 
   const totalThisMonth = useMemo(
-    () => expenses.filter((e) => e.date.startsWith('2026-12')).reduce((sum, e) => sum + e.amount, 0),
-    [expenses]
+    () => expenses.filter((e) => e.date.startsWith(currentMonth) && !e.voidedAt).reduce((sum, e) => sum + e.amount, 0),
+    [expenses, currentMonth]
   );
 
   const categoryTotals = useMemo(() => {
     return CATEGORIES.map((cat) => ({
       category: cat,
-      total: expenses.filter((e) => e.category === cat).reduce((sum, e) => sum + e.amount, 0),
+      total: expenses.filter((e) => e.category === cat && !e.voidedAt).reduce((sum, e) => sum + e.amount, 0),
     })).filter((c) => c.total > 0);
   }, [expenses]);
 
@@ -50,7 +51,7 @@ export const AdminExpensesPage: React.FC = () => {
       method,
       vendor: vendor.trim() || 'Local Vendor',
       description: description.trim() || undefined,
-      receiptAttached,
+      receiptAttached: false,
     });
     setTitle('');
     setVendor('');
@@ -95,7 +96,7 @@ export const AdminExpensesPage: React.FC = () => {
             </p>
           </div>
           <span className="font-headline text-title-sm font-bold text-danger tabular-nums whitespace-nowrap">
-            Dec Total: {formatPKR(totalThisMonth)}
+            {monthLabel} Total: {formatPKR(totalThisMonth)}
           </span>
         </div>
 
@@ -219,15 +220,9 @@ export const AdminExpensesPage: React.FC = () => {
                 />
               </div>
 
-              <label className="flex items-center gap-2 font-body text-body-sm text-midnight-navy cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={receiptAttached}
-                  onChange={(e) => setReceiptAttached(e.target.checked)}
-                  className="w-4 h-4 accent-light-primary"
-                />
-                <span>Physical / scanned voucher receipt verified</span>
-              </label>
+              <p className="font-body text-label-sm text-light-on-surface-variant">
+                Voucher file upload is not connected yet; keep the original receipt with the academy records.
+              </p>
 
               <button
                 type="submit"
