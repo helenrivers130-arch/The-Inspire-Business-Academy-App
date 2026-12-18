@@ -20,14 +20,15 @@ export const PrintableCertificateModal: React.FC<PrintableCertificateModalProps>
   credentialTitle = 'Certificate of Digital Mastery',
   certificateNumber,
   verificationNonce,
-  compositeScore = 88,
-  tier = 'Gold',
+  compositeScore,
+  tier,
   metricsSummary,
-  issuedAt = '2026-12-18',
+  issuedAt,
   onClose,
 }) => {
-  const certId = certificateNumber || `IBA-CRT-2026-${student.studentCode.slice(-3)}`;
-  const nonce = verificationNonce || `nv-${certId.toLowerCase()}`;
+  const certId = certificateNumber || 'Certificate ID unavailable';
+  const nonce = verificationNonce || 'Verification code unavailable';
+  const canPrintVerifiedCertificate = Boolean(certificateNumber && verificationNonce);
 
   useEffect(() => {
     document.body.classList.add('modal-print-active');
@@ -111,13 +112,13 @@ export const PrintableCertificateModal: React.FC<PrintableCertificateModalProps>
             </p>
 
             <p className="mt-1 sm:mt-2 max-w-lg font-body text-[9.5px] sm:text-[12.5px] text-light-on-surface-variant leading-relaxed">
-              For demonstrating exemplary proficiency, discipline, and practical mastery in the{' '}
+              For demonstrating proficiency, discipline, and practical mastery in the{' '}
               <strong className="text-midnight-navy">
                 {student.courseTrack || 'All-in-One Professional IT & Digital Skills Program'}
               </strong>
-              , securing a Unified Composite Score of{' '}
-              <strong className="text-midnight-navy tabular-nums">{compositeScore}%</strong> with{' '}
-              <strong className="text-light-tertiary font-semibold">{tier} Mastery Tier</strong> honors.
+              {compositeScore !== undefined && tier ? (
+                <> , securing a Unified Composite Score of <strong className="text-midnight-navy tabular-nums">{compositeScore}%</strong> with <strong className="text-light-tertiary font-semibold">{tier} Mastery Tier</strong> honors.</>
+              ) : '.'}
             </p>
 
             {metricsSummary && (
@@ -139,11 +140,11 @@ export const PrintableCertificateModal: React.FC<PrintableCertificateModalProps>
                 <div className="font-mono text-[8.5px] sm:text-[11.5px] font-bold text-midnight-navy tabular-nums break-all mt-0.5 ltr-isolate">
                   {certId}
                 </div>
-                <div className="font-mono text-[7px] sm:text-[9px] text-light-on-surface-variant truncate mt-0.5 ltr-isolate">
+                <div className="font-mono text-[6px] sm:text-[8px] text-light-on-surface-variant break-all mt-0.5 ltr-isolate">
                   {nonce}
                 </div>
                 <div className="font-body text-[8px] sm:text-[10.5px] text-midnight-navy tabular-nums mt-0.5">
-                  {issuedAt}
+                  {issuedAt || 'Issue date unavailable'}
                 </div>
               </div>
 
@@ -185,7 +186,8 @@ export const PrintableCertificateModal: React.FC<PrintableCertificateModalProps>
         <button
           type="button"
           onClick={() => window.print()}
-          className="flex-1 sm:flex-initial min-h-[42px] px-5 rounded-lg bg-pure-white text-midnight-navy font-label text-label-sm inline-flex items-center justify-center gap-1.5 hover:bg-soft-cream font-bold shadow-md"
+          disabled={!canPrintVerifiedCertificate}
+          className="flex-1 sm:flex-initial min-h-[42px] px-5 rounded-lg bg-pure-white text-midnight-navy font-label text-label-sm inline-flex items-center justify-center gap-1.5 hover:bg-soft-cream font-bold shadow-md disabled:opacity-40 disabled:cursor-not-allowed"
         >
           <span className="material-symbols-outlined text-[18px]">print</span>
           <span>Print Certificate</span>
