@@ -177,20 +177,25 @@ export const AdminFeesPage: React.FC = () => {
     );
   };
 
-  const handleSavePlan = (e: React.FormEvent) => {
+  const handleSavePlan = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedStudent || !sumValidation.valid) return;
-    saveInstallmentPlan({
-      studentId: selectedStudent.id,
-      grossFee: grossFeeInput,
-      discountAmount: discountInput,
-      discountNote: discountNote.trim() || undefined,
-      netPayable,
-      presetType,
-      remindersActive: true,
-      rows: planRows,
-    });
-    setPlanMsg('Custom Installment Plan saved & automated pre-due/overdue reminders activated.');
+    setPlanMsg('');
+    try {
+      await saveInstallmentPlan({
+        studentId: selectedStudent.id,
+        grossFee: grossFeeInput,
+        discountAmount: discountInput,
+        discountNote: discountNote.trim() || undefined,
+        netPayable,
+        presetType,
+        remindersActive: true,
+        rows: planRows,
+      });
+      setPlanMsg('Custom installment plan Supabase mein save ho gaya.');
+    } catch (error) {
+      setPlanMsg(error instanceof Error ? error.message : 'Installment plan save nahi ho saka.');
+    }
   };
 
   const buildReceiptWhatsAppUrl = (pay: FeePayment) => {
