@@ -63,10 +63,10 @@ begin
      or p_father_phone is null or length(regexp_replace(p_father_phone, '[^0-9]', '', 'g')) < 10 then
     raise exception 'Please enter valid phone numbers' using errcode = '22023';
   end if;
-  if p_gender not in ('female', 'male') then
+  if p_gender is null or p_gender not in ('female', 'male') then
     raise exception 'Invalid gender' using errcode = '22023';
   end if;
-  if p_preferred_batch_number not between 1 and 4 then
+  if p_preferred_batch_number is null or p_preferred_batch_number not between 1 and 4 then
     raise exception 'Invalid preferred batch' using errcode = '22023';
   end if;
   if (p_gender = 'female' and p_preferred_batch_number not in (1,3))
