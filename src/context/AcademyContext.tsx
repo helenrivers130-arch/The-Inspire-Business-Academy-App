@@ -42,6 +42,7 @@ import type {
   HallOfFameEntry,
   HolidayRecord,
   InstallmentPlan,
+  InstallmentRow,
   LearningResource,
   LectureArchiveEntry,
   MinimumWpmConfig,
