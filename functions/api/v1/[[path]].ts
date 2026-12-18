@@ -318,14 +318,14 @@ async function handleAdmissionSubmission(request: Request, env: Env): Promise<Re
   const preferredBatch = Number(body.preferredBatch);
 
   if (!fullName || fullName.length < 3 || !fatherName || fatherName.length < 3 ||
-      !phone || phone.replace(/\\D/g, '').length < 10 ||
-      !fatherPhone || fatherPhone.replace(/\\D/g, '').length < 10 ||
+      !phone || phone.replace(/\D/g, '').length < 10 ||
+      !fatherPhone || fatherPhone.replace(/\D/g, '').length < 10 ||
       !courseTrack || courseTrack.length < 2 ||
       !Number.isInteger(preferredBatch) || preferredBatch < 1 || preferredBatch > 4 ||
       !['female', 'male'].includes(gender || '') ||
       (gender === 'female' && ![1, 3].includes(preferredBatch)) ||
       (gender === 'male' && ![2, 4].includes(preferredBatch)) ||
-      (email && !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email))) {
+      (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))) {
     return fail('VALIDATION_FAILED', 'Please check the required admission details and selected batch.', 422);
   }
 
