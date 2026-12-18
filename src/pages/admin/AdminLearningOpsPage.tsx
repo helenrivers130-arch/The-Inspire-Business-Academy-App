@@ -4,6 +4,7 @@ import { AdminShell } from '../../components/AdminShell';
 import { ColorfulStatCard } from '../../components/ColorfulStatCard';
 import { DiaryImageLightbox } from '../../components/DiaryImageLightbox';
 import { useAcademy } from '../../context/AcademyContext';
+import { deleteAcademyMedia, uploadAcademyFile } from '../../lib/mediaUpload';
 import {
   computeDiarySummaryStats,
   filterDiaryEntries,
@@ -137,8 +138,7 @@ export const AdminLearningOpsPage: React.FC = () => {
   const [resModule, setResModule] = useState('MS Office (Word, Excel, PowerPoint)');
   const [resType, setResType] = useState<LearningResource['resourceType']>('workbook');
   const [resUrl, setResUrl] = useState('');
-  const [resMsg, setResMsg] = useState('');
-  const [annMsg, setAnnMsg] = useState('');
+  const [resFile, setResFile] = useState<File | null>(null);
   const [resDesc, setResDesc] = useState('');
   const [resMsg, setResMsg] = useState('');
 
@@ -395,26 +395,38 @@ export const AdminLearningOpsPage: React.FC = () => {
 
   const handlePublishResource = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!resTitle.trim() || !resUrl.trim()) {
-      setResMsg('Resource title aur valid URL zaroori hain.');
+    const isExternalVideo = resType === 'external_video';
+    if (!resTitle.trim() || (isExternalVideo ? !resUrl.trim() : !resFile)) {
+      setResMsg(isExternalVideo ? 'Resource title aur valid video URL zaroori hain.' : 'Resource title aur file select karna zaroori hai.');
       return;
     }
     setResMsg('');
+    let uploadedMediaId: string | undefined;
     try {
+      let objectId: string | undefined;
+      if (!isExternalVideo && resFile) {
+        const uploaded = await uploadAcademyFile(resFile, isSuperAdmin ? undefined : defaultBatch);
+        uploadedMediaId = uploaded.mediaId;
+        objectId = uploaded.mediaId;
+      }
       await addResource({
         title: resTitle.trim(),
         moduleName: resModule,
         resourceType: resType,
         description: resDesc.trim(),
-        url: resUrl.trim(),
+        url: isExternalVideo ? resUrl.trim() : '',
+        objectId,
         batchScope: isSuperAdmin ? 'all' : defaultBatch,
         publishedAt: getAcademyToday(),
       });
+      uploadedMediaId = undefined;
       setResTitle('');
       setResDesc('');
       setResUrl('');
-      setResMsg('Resource Supabase mein publish ho gaya.');
+      setResFile(null);
+      setResMsg('Resource R2/Supabase mein publish ho gaya.');
     } catch (error) {
+      if (uploadedMediaId) await deleteAcademyMedia(uploadedMediaId).catch(() => undefined);
       setResMsg(error instanceof Error ? error.message : 'Resource publish nahi ho saka.');
     }
   };
@@ -1778,14 +1790,32 @@ export const AdminLearningOpsPage: React.FC = () => {
                     <option value="external_video">External Video Link</option>
                   </select>
                 </div>
-                <input
-                  type="url"
-                  required
-                  value={resUrl}
-                  onChange={(e) => setResUrl(e.target.value)}
-                  placeholder="https://..."
-                  className="min-h-[42px] rounded-lg border border-light-outline-variant px-3 text-body-sm"
-                />
+                {resType === 'external_video' ? (
+                  <input
+                    type="url"
+                    required
+                    value={resUrl}
+                    onChange={(e) => setResUrl(e.target.value)}
+                    placeholder="Paste a real YouTube or video URL"
+                    className="min-h-[42px] rounded-lg border border-light-outline-variant px-3 text-body-sm"
+                  />
+                ) : (
+                  <div className="space-y-2">
+                    <input
+                      type="file"
+                      required
+                      accept={resType === 'pdf'
+                        ? '.pdf,application/pdf'
+                        : resType === 'workbook'
+                          ? '.xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+                          : '.pdf,.docx,.pptx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.presentationml.presentation'}
+                      onChange={(e) => setResFile(e.target.files?.[0] ?? null)}
+                      className="min-h-[42px] w-full rounded-lg border border-light-outline-variant px-3 py-2 text-body-sm"
+                    />
+                    {resFile && <p className="text-body-xs text-light-on-surface-variant">{resFile.name} · {(resFile.size / (1024 * 1024)).toFixed(1)} MB</p>}
+                    <p className="text-body-xs text-light-on-surface-variant">PDF/DOCX/XLSX/PPTX files are stored privately in Cloudflare R2. Maximum 25 MB.</p>
+                  </div>
+                )}
                 <textarea
                   rows={2}
                   value={resDesc}
