@@ -1,11 +1,10 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { StudentShell } from '../../components/StudentShell';
 import { useAcademy } from '../../context/AcademyContext';
-import { getPKTClockNow, isAnswerKeyReleased } from '../../lib/domain';
+import { getAcademyToday, getPKTClockNow, isAnswerKeyReleased } from '../../lib/domain';
 import { deterministicShuffleForBatch, evaluateTestIntegrity } from '../../lib/intelligence';
 
 type TestViewMode = 'active' | 'locked' | 'submitted_before_release' | 'historical';
-type PktClockSim = 'live' | 'before_19' | 'after_19';
 
 export const StudentDailyTestPage: React.FC = () => {
   const { activeStudent, students, dailyTests, testAttempts, attendance, submitDailyTestAttempt } = useAcademy();
@@ -36,13 +35,12 @@ export const StudentDailyTestPage: React.FC = () => {
     (a) => a.testId === activeTest?.id && a.studentId === student.id && a.status === 'submitted'
   );
 
-  const todayAtt = attendance.find((a) => a.studentId === student.id && a.date === '2026-12-18');
+  const todayAtt = attendance.find((a) => a.studentId === student.id && a.date === getAcademyToday());
   const isAbsentOrLeaveToday = todayAtt?.status === 'absent' || todayAtt?.status === 'leave';
 
   const [viewMode, setViewMode] = useState<TestViewMode>(
     existingAttempt ? 'submitted_before_release' : 'active'
   );
-  const [pktSim, setPktSim] = useState<PktClockSim>('before_19');
   const [currentIdx, setCurrentIdx] = useState(0);
   const [answers, setAnswers] = useState<Record<string, 'A' | 'B' | 'C' | 'D'>>(() => {
     if (!activeTest) return {};
@@ -174,12 +172,7 @@ export const StudentDailyTestPage: React.FC = () => {
   const ss = String(secondsLeft % 60).padStart(2, '0');
 
   const pktNow = getPKTClockNow();
-  const answerKeyReleasedNow =
-    pktSim === 'after_19'
-      ? true
-      : pktSim === 'before_19'
-      ? false
-      : isAnswerKeyReleased(pktNow.hour, pktNow.minute);
+  const answerKeyReleasedNow = isAnswerKeyReleased(pktNow.hour, pktNow.minute);
 
   const liveIntegrity = evaluateTestIntegrity({ tabSwitchCount, offlineSeconds, offlineDropCount });
 
@@ -188,7 +181,7 @@ export const StudentDailyTestPage: React.FC = () => {
     viewMode === 'active' && existingAttempt ? 'submitted_before_release' : viewMode;
 
   return (
-    <StudentShell title={`Daily Test — ${activeTest?.date || 'Today'}`} subtitle="Rozana ka 25-minute test — sirf apni class window mein khulta hai">
+    <StudentShell title={`Daily Test — ${activeTest?.date || 'Today'}`} subtitle="Rozana ka test — answer key sham 7:00 PM PKT par release hoti hai.">
       <div className="flex flex-col gap-3.5">
         {isAbsentOrLeaveToday && (
           <div className="p-3 rounded bg-soft-cream border border-warm-amber/60 flex items-start gap-2.5">
@@ -271,21 +264,6 @@ export const StudentDailyTestPage: React.FC = () => {
             ))}
           </div>
 
-          <div className="flex items-center gap-2">
-            <label htmlFor="pkt-key-sim" className="font-label text-[11.5px] text-midnight-navy">
-              PKT Release Gate:
-            </label>
-            <select
-              id="pkt-key-sim"
-              value={pktSim}
-              onChange={(e) => setPktSim(e.target.value as PktClockSim)}
-              className="min-h-[34px] rounded-sm border border-light-outline-variant bg-light-surface px-2.5 font-label text-[11.5px] text-midnight-navy"
-            >
-              <option value="before_19">Sham 7 baje se pehle (Key Chhupi Hui)</option>
-              <option value="after_19">Sham 7 baje ke baad (Key Open)</option>
-              <option value="live">Live Clock ({pktNow.timeStr})</option>
-            </select>
-          </div>
         </div>
 
         {/* STATE 1: LOCKED */}
