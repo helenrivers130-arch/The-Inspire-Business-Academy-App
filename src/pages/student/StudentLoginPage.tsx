@@ -3,65 +3,41 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAcademy } from '../../context/AcademyContext';
 import { ACADEMY_ASSETS } from '../../lib/assets';
 
-type LoginPreviewState = 'default' | 'invalid' | 'inactive' | 'expired' | 'network';
-
-export const StudentLoginPage: React.FC = () => {
+remove preview state typeexport const StudentLoginPage: React.FC = () => {
   const { loginAsStudent, toggleLanguage, language } = useAcademy();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const activationToken = searchParams.get('token');
 
-  const [email, setEmail] = useState('hira.nawaz@demo.inspireacademy.pk');
-  const [password, setPassword] = useState('DemoStudent@2026');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
-  const [newPass, setNewPass] = useState('');
-  const [confirmPass, setConfirmPass] = useState('');
-  const [activated, setActivated] = useState(false);
-  const [previewState, setPreviewState] = useState<LoginPreviewState>('default');
   const [errorMsg, setErrorMsg] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const handleLogin = (e: React.FormEvent) => {
+  const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg('');
-
-    if (previewState === 'invalid') {
-      setErrorMsg('Email ya password ghalat hai. Apna academy login record dobara check karein.');
-      return;
-    }
-    if (previewState === 'inactive') {
-      setErrorMsg('Aap ka student account band ya left mark hai. Academy administration se rabta karein.');
-      return;
-    }
-    if (previewState === 'expired') {
-      setErrorMsg('Yeh activation link expire ho chuka hai ya pehle istemal ho chuka hai.');
-      return;
-    }
-    if (previewState === 'network') {
-      setErrorMsg('Server se rabta nahi ho saka. Internet check kar ke dobara koshish karein.');
-      return;
-    }
-
     if (!email.trim() || !password.trim()) {
-      setErrorMsg('Meharbani farma kar student email/ID aur password dono likhein.');
+      setErrorMsg('Meharbani farma kar registered student email aur password likhein.');
       return;
     }
-
-    const res = loginAsStudent(email);
-    if (!res.ok) {
-      setErrorMsg(res.error || 'Sign in nahi ho saka.');
-      return;
+    setIsSubmitting(true);
+    try {
+      const res = await loginAsStudent(email, password);
+      if (!res.ok) {
+        setErrorMsg(res.error || 'Sign in nahi ho saka.');
+        return;
+      }
+      navigate('/student/dashboard');
+    } finally {
+      setIsSubmitting(false);
     }
-    navigate('/student/dashboard');
   };
 
   const handleActivate = (e: React.FormEvent) => {
     e.preventDefault();
-    setErrorMsg('');
-    if (newPass.length < 8 || newPass !== confirmPass) {
-      setErrorMsg('Password kam az kam 8 haroof ka hona chahiye aur dono fields aik jesi hon.');
-      return;
-    }
-    setActivated(true);
+    setErrorMsg('Secure activation service abhi configure ho rahi hai. Barah-e-karam academy administration se activation ke liye rabta karein.');
   };
 
   return (
@@ -103,97 +79,27 @@ export const StudentLoginPage: React.FC = () => {
             <div>
               <h2 className="font-headline text-headline-sm text-midnight-navy">Activate Student Account</h2>
               <p className="font-body text-[12.5px] text-light-on-surface-variant mt-1">
-                Activation token mil gaya (<span className="ltr-isolate">{activationToken}</span>). Apna naya password set karein.
+                Yeh activation link mila hai. Account activation tabhi complete hogi jab server is single-use token ko verify kare.
               </p>
-              {activated ? (
-                <div className="mt-4 p-3.5 rounded bg-light-secondary-container text-midnight-navy">
-                  <div className="font-label text-[12.5px] text-light-secondary font-bold">Account Active Ho Gaya</div>
-                  <p className="font-body text-[12px] mt-1">
-                    Aap ka password mehfooz ho gaya hai. Ab aap portal mein sign in kar saktay hain.
-                  </p>
-                  <button
-                    type="button"
-                    onClick={() => navigate('/student/login')}
-                    className="mt-3 min-h-[38px] px-4 rounded-sm bg-midnight-navy text-pure-white font-label text-[12.5px]"
-                  >
-                    Proceed to Sign In
-                  </button>
+              {errorMsg && (
+                <div role="alert" className="mt-4 p-3 rounded-sm bg-danger-soft text-danger font-label text-[12px]">
+                  {errorMsg}
                 </div>
-              ) : (
-                <form onSubmit={handleActivate} className="mt-4 flex flex-col gap-3">
-                  {errorMsg && (
-                    <div role="alert" className="p-2.5 rounded-sm bg-danger-soft text-danger font-label text-[12px]">
-                      {errorMsg}
-                    </div>
-                  )}
-                  <div>
-                    <label htmlFor="act-pass" className="block font-label text-[12px] text-midnight-navy mb-1">
-                      Create Password (kam az kam 8 haroof)
-                    </label>
-                    <input
-                      id="act-pass"
-                      type="password"
-                      value={newPass}
-                      onChange={(e) => setNewPass(e.target.value)}
-                      className="w-full min-h-[40px] rounded-sm border border-light-outline-variant px-3"
-                    />
-                  </div>
-                  <div>
-                    <label htmlFor="act-pass-2" className="block font-label text-[12px] text-midnight-navy mb-1">
-                      Confirm Password
-                    </label>
-                    <input
-                      id="act-pass-2"
-                      type="password"
-                      value={confirmPass}
-                      onChange={(e) => setConfirmPass(e.target.value)}
-                      className="w-full min-h-[40px] rounded-sm border border-light-outline-variant px-3"
-                    />
-                  </div>
-                  <button
-                    type="submit"
-                    className="min-h-[42px] rounded-sm bg-light-primary text-light-on-primary font-label text-[13px]"
-                  >
-                    Complete Activation
-                  </button>
-                </form>
               )}
+              <button
+                type="button"
+                onClick={() => navigate('/student/login')}
+                className="mt-4 min-h-[42px] px-4 rounded-sm bg-midnight-navy text-pure-white font-label text-[12.5px]"
+              >
+                Back to Student Login
+              </button>
             </div>
           ) : (
             <div>
               <h2 className="font-headline text-headline-sm text-midnight-navy">Student Login</h2>
               <p className="font-body text-[12.5px] text-light-on-surface-variant mt-0.5">
-                Apna enrolled email ya student code darj karein (maslan IBA-2026-104).
+                Apna academy-registered email darj karein.
               </p>
-
-              {/* State Preview Bar matching Stitch Screen 06 */}
-              <div className="mt-4 flex flex-wrap gap-1.5">
-                {(
-                  [
-                    ['default', 'Default'],
-                    ['invalid', 'Invalid'],
-                    ['inactive', 'Inactive'],
-                    ['expired', 'Expired Link'],
-                    ['network', 'Network'],
-                  ] as const
-                ).map(([key, label]) => (
-                  <button
-                    key={key}
-                    type="button"
-                    onClick={() => {
-                      setPreviewState(key);
-                      setErrorMsg('');
-                    }}
-                    className={`px-2.5 py-1 rounded text-label-sm font-label border ${
-                      previewState === key
-                        ? 'bg-midnight-navy text-pure-white border-midnight-navy'
-                        : 'bg-mist text-light-on-surface-variant border-light-outline-variant'
-                    }`}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
 
               <form onSubmit={handleLogin} className="mt-5 flex flex-col gap-4" noValidate>
                 {errorMsg && (
@@ -208,7 +114,7 @@ export const StudentLoginPage: React.FC = () => {
                   </label>
                   <input
                     id="stu-email"
-                    type="text"
+                    type="email"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     className="w-full min-h-[44px] rounded-lg border border-light-outline-variant px-3.5 text-midnight-navy ltr-isolate"
@@ -239,37 +145,14 @@ export const StudentLoginPage: React.FC = () => {
 
                 <button
                   type="submit"
+                  disabled={isSubmitting}
                   className="min-h-[48px] rounded bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-midnight-navy transition-colors"
                 >
-                  Sign In to Portal
+                  {isSubmitting ? 'Signing in…' : 'Sign In to Portal'}
                 </button>
               </form>
 
-              <div className="mt-5 pt-4 border-t border-light-outline-variant flex flex-wrap items-center justify-between gap-2 text-body-sm">
-                <span className="text-light-on-surface-variant">Demo Student Quick Switch:</span>
-                <div className="flex gap-2">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      loginAsStudent('IBA-2026-104');
-                      navigate('/student/dashboard');
-                    }}
-                    className="px-3 py-1.5 rounded bg-mist border border-light-outline-variant font-label text-label-sm text-midnight-navy hover:bg-light-primary-container"
-                  >
-                    Hira (Batch 1)
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      loginAsStudent('IBA-2026-119');
-                      navigate('/student/dashboard');
-                    }}
-                    className="px-3 py-1.5 rounded bg-mist border border-light-outline-variant font-label text-label-sm text-midnight-navy hover:bg-light-primary-container"
-                  >
-                    Bilal (Batch 4)
-                  </button>
-                </div>
-              </div>
+
             </div>
           )}
         </div>
