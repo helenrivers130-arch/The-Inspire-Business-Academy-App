@@ -11,7 +11,7 @@ import {
   formatAttachmentSize,
   getDiaryAttachments,
 } from '../../lib/diary';
-import { validateDiaryImageFile } from '../../lib/domain';
+import { getAcademyToday, validateDiaryImageFile } from '../../lib/domain';
 import { deleteAcademyMedia, fetchPrivateMediaObjectUrl, uploadAcademyImage } from '../../lib/mediaUpload';
 import type { DiaryAttachment, DiaryEntry, DiarySelfRating } from '../../types/academy';
 
@@ -57,7 +57,7 @@ export const StudentDailyDiaryPage: React.FC = () => {
   );
 
   // Composer state
-  const [entryDate, setEntryDate] = useState('2026-12-18');
+  const [entryDate, setEntryDate] = useState(getAcademyToday());
   const [moduleName, setModuleName] = useState(DIARY_MODULE_OPTIONS[2]);
   const [topic, setTopic] = useState('');
   const [summary, setSummary] = useState('');
