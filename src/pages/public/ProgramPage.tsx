@@ -8,7 +8,7 @@ import { ALL_IN_ONE_MODULES } from '../../lib/domain';
 
 export const ProgramPage: React.FC = () => {
   const { certificates, language } = useAcademy();
-  const [certQuery, setCertQuery] = useState('IBA-CERT-2026-104');
+  const [certQuery, setCertQuery] = useState('');
   const [checkedCert, setCheckedCert] = useState<string | null>(null);
 
   const handleVerifyCert = (e: React.FormEvent) => {
@@ -143,8 +143,7 @@ export const ProgramPage: React.FC = () => {
                 Verify an Academy Certificate
               </h2>
               <p className="font-body text-body-sm text-light-on-surface-variant mt-1 max-w-2xl">
-                Employers and guardians can verify official certificates by Certificate ID (e.g.,{' '}
-                <code className="font-mono text-midnight-navy">IBA-CERT-2026-104</code>). Only credential validity, graduate name, batch, and issue date are displayed—private student details remain hidden.
+                Employers and guardians can verify an official certificate using the ID printed on the document. Only credential validity, graduate name, credential title, and issue date are displayed—private student details remain hidden.
               </p>
             </div>
           </div>
@@ -158,7 +157,7 @@ export const ProgramPage: React.FC = () => {
               required
               value={certQuery}
               onChange={(e) => setCertQuery(e.target.value)}
-              placeholder="Enter Certificate Number (e.g., IBA-CERT-2026-104)"
+              placeholder="Enter the certificate ID printed on the document"
               className="flex-1 min-w-[220px] min-h-[44px] rounded-lg border border-light-outline-variant px-4 text-midnight-navy font-mono text-body-sm"
             />
             <button
