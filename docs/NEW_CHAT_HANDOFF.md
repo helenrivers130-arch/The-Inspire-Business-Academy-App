@@ -29,8 +29,8 @@
 - GitHub Actions workflow `.github/workflows/ensure-npm-lockfile.yml` maintains npm lockfile hygiene and moves the design references out of `public`.
 
 ## Supabase live database
-- Application schema has 43 public tables; all 41 were verified with RLS enabled.
-- 87 RLS policies currently exist.
+- Application schema has 42 public tables; all 41 were verified with RLS enabled.
+- 86 RLS policies currently exist.
 - Applied migrations (repository filenames match the remote versions):
   - `20261218205711_initial_schema.sql`
   - `20261218205717_harden_rls_policies.sql`
