@@ -198,8 +198,8 @@ async function handleUpload(request: Request, env: Env, auth: AuthContext): Prom
   if (file.size <= 0 || file.size > maxBytes) {
     return fail('FILE_TOO_LARGE', `Processed image must be no larger than ${Math.round(maxBytes / 1024)} KB.`, 413);
   }
-  if (!Number.isFinite(originalSize) || originalSize <= file.size) {
-    return fail('IMAGE_NOT_OPTIMIZED', 'Image must be resized and compressed before upload.', 422);
+  if (!Number.isFinite(originalSize) || originalSize <= file.size || originalSize > 20 * 1024 * 1024) {
+    return fail('IMAGE_NOT_OPTIMIZED', 'Image must be resized and compressed before upload (original max 20 MB).', 422);
   }
 
   const isSuperAdmin = auth.roles.includes('super_admin');
@@ -281,6 +281,8 @@ async function handleUpload(request: Request, env: Env, auth: AuthContext): Prom
         mime_type: file.type,
         byte_size: file.size,
         visibility: isPublic ? 'public' : 'private',
+        purpose,
+        original_filename: String(form.get('originalFilename') || file.name).slice(0, 255),
         uploaded_by: auth.id,
       }),
     });
