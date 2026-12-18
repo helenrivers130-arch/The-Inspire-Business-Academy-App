@@ -385,8 +385,8 @@ export const AdminDashboardPage: React.FC = () => {
           />
           <ColorfulStatCard
             label="Today Attendance"
-            value={`${attendancePct}%`}
-            subtext={`${todayPresent} aaj hazir`}
+            value={attendancePct === null ? '—' : `${attendancePct}%`}
+            subtext={todayAtt.length > 0 ? `${todayPresent} aaj hazir` : 'Aaj attendance record nahi hui'}
             icon="fact_check"
             tone="emerald"
             to="/admin/attendance"
