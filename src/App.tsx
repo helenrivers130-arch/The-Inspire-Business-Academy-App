@@ -41,8 +41,8 @@ import { AdminLearningOpsPage } from './pages/admin/AdminLearningOpsPage';
 import { AdminSettingsPage } from './pages/admin/AdminSettingsPage';
 
 const RequireStudent: React.FC<{ children: React.ReactElement }> = ({ children }) => {
-  const { session, authLoading } = useAcademy();
-  if (authLoading) return <div className="min-h-screen grid place-items-center text-midnight-navy">Checking your account…</div>;
+  const { session, authLoading, studentsLoading } = useAcademy();
+  if (authLoading || studentsLoading) return <div className="min-h-screen grid place-items-center text-midnight-navy">Checking your account…</div>;
   if (!session || session.role !== 'student') {
     return <Navigate to="/student/login" replace />;
   }
