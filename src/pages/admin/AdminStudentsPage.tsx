@@ -186,7 +186,6 @@ export const AdminStudentsPage: React.FC = () => {
   const [editingCertId, setEditingCertId] = useState<string | null>(null);
   const [editCertTitle, setEditCertTitle] = useState('');
   const [editCertDate, setEditCertDate] = useState('');
-  const [editCertMetrics, setEditCertMetrics] = useState('');
 
   const isSuperAdmin = session?.role === 'super_admin';
   const actorRole = session?.role ?? 'public';
@@ -2318,10 +2317,6 @@ export const AdminStudentsPage: React.FC = () => {
                                     <label className="block font-label text-[11px] mb-1">Issue Date</label>
                                     <input type="date" value={editCertDate} onChange={(e) => setEditCertDate(e.target.value)} className="w-full min-h-[34px] rounded border border-light-outline-variant bg-light-surface px-2.5 text-body-sm" />
                                   </div>
-                                  <div>
-                                    <label className="block font-label text-[11px] mb-1">Metrics Summary</label>
-                                    <input value={editCertMetrics} onChange={(e) => setEditCertMetrics(e.target.value)} placeholder="46 WPM EN · 97% Acc" className="w-full min-h-[34px] rounded border border-light-outline-variant bg-light-surface px-2.5 text-body-sm" />
-                                  </div>
                                   <div className="sm:col-span-4 flex justify-end gap-2">
                                     <button
                                       type="button"
@@ -2329,7 +2324,6 @@ export const AdminStudentsPage: React.FC = () => {
                                         const saved = await updateCertificate(c.id, {
                                           credentialTitle: editCertTitle,
                                           issuedAt: editCertDate,
-                                          metricsSummary: editCertMetrics,
                                         });
                                         if (saved) {
                                           setEditingCertId(null);
