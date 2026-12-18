@@ -14,6 +14,8 @@ export const INITIAL_SYLLABUS_NODES: SyllabusNode[] = [
     title: 'OS Architecture, File Hygiene & Safe Internet Workflows',
     subTopics: ['Windows 11 shortcuts', 'Folder hierarchy & cloud backups', 'Browser security & phishing defense'],
     estimatedDays: 5,
+    completedBatchIds: [],
+    signedOffStudentIds: [],
     checkpointRule: { minTestPercent: 75, minTypingWpmEn: 25 },
   },
   {
@@ -26,6 +28,8 @@ export const INITIAL_SYLLABUS_NODES: SyllabusNode[] = [
     title: 'MS Word, Excel Formulas (VLOOKUP/IF) & PowerPoint Pitch Decks',
     subTopics: ['Word Table of Contents & Mail Merge', 'Excel VLOOKUP, SUMIF & PKR Invoices', 'Executive Presentation Layouts'],
     estimatedDays: 14,
+    completedBatchIds: [],
+    signedOffStudentIds: [],
     checkpointRule: { minTestPercent: 80, minTypingWpmEn: 30, requireManualAdminSignOff: true },
   },
   {
@@ -38,6 +42,8 @@ export const INITIAL_SYLLABUS_NODES: SyllabusNode[] = [
     title: 'English QWERTY & Urdu Phonetic 10-Lesson Touch Typing',
     subTopics: ['Alternating Mon–Fri EN/UR rhythm', '12-minute compulsory active focus rule', 'Zero-look home row precision'],
     estimatedDays: 20,
+    completedBatchIds: [],
+    signedOffStudentIds: [],
     checkpointRule: { minTypingWpmEn: 35, minTypingWpmUr: 25 },
   },
   {
@@ -50,6 +56,8 @@ export const INITIAL_SYLLABUS_NODES: SyllabusNode[] = [
     title: 'Brand Identity, Typography & Social Media Creative Layouts',
     subTopics: ['Color hierarchy & grid balance', 'High-CTR YouTube thumbnail composition', 'Print-ready flyers & business cards'],
     estimatedDays: 12,
+    completedBatchIds: [],
+    signedOffStudentIds: [],
     checkpointRule: { minTestPercent: 75, requirePortfolioDeliverable: true },
   },
   {
@@ -62,6 +70,8 @@ export const INITIAL_SYLLABUS_NODES: SyllabusNode[] = [
     title: 'Timeline Storytelling, Audio Mastering & External Showcase Export',
     subTopics: ['Pacing cuts & B-roll layering', 'Noise suppression & color grading', 'YouTube / Google Drive portfolio linking'],
     estimatedDays: 10,
+    completedBatchIds: [],
+    signedOffStudentIds: [],
     checkpointRule: { minTestPercent: 75, requirePortfolioDeliverable: true },
   },
   {
@@ -74,6 +84,8 @@ export const INITIAL_SYLLABUS_NODES: SyllabusNode[] = [
     title: 'Channel Creation, Video SEO & Monetization Guidelines',
     subTopics: ['Channel Creation & Settings', 'Video Editing & Thumbnail Design', 'SEO, Video Optimization & Monetization'],
     estimatedDays: 8,
+    completedBatchIds: [],
+    signedOffStudentIds: [],
     checkpointRule: { minTestPercent: 75 },
   },
   {
@@ -86,6 +98,8 @@ export const INITIAL_SYLLABUS_NODES: SyllabusNode[] = [
     title: 'Professional Page Dashboards, Content Strategy & Meta Ads',
     subTopics: ['Page & Professional Dashboard Creation', 'Content Strategy & Audience Growth', 'Facebook Marketing & Ads'],
     estimatedDays: 8,
+    completedBatchIds: [],
+    signedOffStudentIds: [],
     checkpointRule: { minTestPercent: 75 },
   },
   {
@@ -98,6 +112,8 @@ export const INITIAL_SYLLABUS_NODES: SyllabusNode[] = [
     title: 'Semantic HTML5, Responsive CSS Grid & Client Website Engineering',
     subTopics: ['Accessible HTML structure', 'Mobile-first responsive layouts (390px–1440px)', 'Live deployment workflow'],
     estimatedDays: 14,
+    completedBatchIds: [],
+    signedOffStudentIds: [],
     checkpointRule: { minTestPercent: 80, requirePortfolioDeliverable: true },
   },
   {
@@ -110,6 +126,8 @@ export const INITIAL_SYLLABUS_NODES: SyllabusNode[] = [
     title: 'AI-Assisted Website Design, Frontend Hosting & Coding Assistants',
     subTopics: ['Website Design using AI Tools', 'Basics of Frontend & Hosting', 'Using AI Coding Assistants'],
     estimatedDays: 10,
+    completedBatchIds: [],
+    signedOffStudentIds: [],
     checkpointRule: { minTestPercent: 80, requirePortfolioDeliverable: true },
   },
   {
@@ -122,6 +140,8 @@ export const INITIAL_SYLLABUS_NODES: SyllabusNode[] = [
     title: 'Android Studio, AI No-Code/Low-Code Builders & Play Store Guidelines',
     subTopics: ['Android Studio & Basic Concepts', 'No-Code / Low-Code & AI App Builders', 'App Publishing & Play Store Guidelines'],
     estimatedDays: 12,
+    completedBatchIds: [],
+    signedOffStudentIds: [],
     checkpointRule: { minTestPercent: 80, requireManualAdminSignOff: true },
   },
 ];
