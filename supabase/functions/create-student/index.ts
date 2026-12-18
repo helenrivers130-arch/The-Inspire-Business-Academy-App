@@ -226,8 +226,12 @@ Deno.serve(async (request: Request) => {
   }
 
   const installmentRows = Array.from({ length: durationMonths }, (_, index) => {
-    const due = new Date(`${admissionDate}T12:00:00.000Z`);
-    due.setUTCMonth(due.getUTCMonth() + index + 1);
+    const base = new Date(`${admissionDate}T12:00:00.000Z`);
+    const monthIndex = base.getUTCMonth() + index + 1;
+    const targetYear = base.getUTCFullYear() + Math.floor(monthIndex / 12);
+    const targetMonth = monthIndex % 12;
+    const lastDay = new Date(Date.UTC(targetYear, targetMonth + 1, 0)).getUTCDate();
+    const due = new Date(Date.UTC(targetYear, targetMonth, Math.min(base.getUTCDate(), lastDay)));
     return {
       fee_account_id: feeAccountId,
       installment_number: index + 1,
