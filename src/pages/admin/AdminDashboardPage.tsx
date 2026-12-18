@@ -336,7 +336,7 @@ export const AdminDashboardPage: React.FC = () => {
           <ColorfulStatCard
             label="Expected Fees (Scheduled Due)"
             value={formatPKR(expectedFees)}
-            subtext={`${scopedActiveStudents.length} active All-in-One students ki kul fees`}
+            subtext={period === 'all' ? 'Full-term scheduled installments' : `${monthLabel(period)} mein due installments`}
             icon="account_balance_wallet"
             tone="indigo"
             to="/admin/fees"
