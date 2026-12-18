@@ -173,13 +173,13 @@ interface AcademyContextValue {
     checkIn?: string;
     checkOut?: string;
     reason?: string;
-  }) => void;
+  }) => Promise<void>;
   updateAttendanceRecord: (
     attendanceId: string,
     updates: Partial<Pick<AttendanceRecord, 'date' | 'status' | 'checkIn' | 'checkOut' | 'reason'>>
-  ) => boolean;
-  deleteAttendanceRecord: (attendanceId: string) => boolean;
-  bulkMarkBatchPresent: (batchId: string, date: string) => void;
+  ) => Promise<boolean>;
+  deleteAttendanceRecord: (attendanceId: string) => Promise<boolean>;
+  bulkMarkBatchPresent: (batchId: string, date: string) => Promise<void>;
   addHoliday: (date: string, title: string, description: string) => void;
   recordFeePayment: (payload: {
     studentId: string;
@@ -648,6 +648,48 @@ export const AcademyProvider: React.FC<{ children: React.ReactNode }> = ({ child
       active = false;
       objectUrls.forEach((url) => URL.revokeObjectURL(url));
     };
+  }, [session?.userId, session?.role]);
+
+  useEffect(() => {
+    const client = supabase;
+    if (!client || !session) {
+      setAttendance([]);
+      return;
+    }
+    let active = true;
+    const formatTime = (value: string | null) => value
+      ? new Intl.DateTimeFormat('en-GB', {
+          timeZone: 'Asia/Karachi',
+          hour: '2-digit',
+          minute: '2-digit',
+          hour12: false,
+        }).format(new Date(value))
+      : undefined;
+    const loadAttendance = async () => {
+      const { data, error } = await client
+        .from('attendance')
+        .select('id,student_id,batch_id,attendance_date,status,check_in_at,check_out_at,late_minutes,reason')
+        .order('attendance_date', { ascending: false });
+      if (!active) return;
+      if (error) {
+        setAttendance([]);
+        return;
+      }
+      setAttendance((data ?? []).map((row) => ({
+        id: row.id,
+        studentId: row.student_id,
+        batchId: row.batch_id,
+        date: row.attendance_date,
+        status: row.status,
+        checkIn: formatTime(row.check_in_at),
+        checkOut: formatTime(row.check_out_at),
+        lateMinutes: row.late_minutes ?? 0,
+        reason: row.reason ?? undefined,
+        origin: 'admin_manual' as const,
+      })));
+    };
+    void loadAttendance();
+    return () => { active = false; };
   }, [session?.userId, session?.role]);
 
   useEffect(() => {
@@ -1176,88 +1218,140 @@ const setLanguage = (lang: LanguageCode) => setLanguageState(lang);
     appendAudit(`SET_STUDENT_STATUS_${status.toUpperCase()}`, 'student', studentId, reason);
   };
 
-  const markAttendance: AcademyContextValue['markAttendance'] = (payload) => {
-    const batch = BATCHES.find((b) => b.id === payload.batchId) ?? BATCHES[0];
-    const lateMinutes =
-      payload.status === 'present' && payload.checkIn
-        ? calculateLateMinutes(batch.startTime, payload.checkIn)
-        : 0;
-    const record: AttendanceRecord = {
-      id: `att-${Date.now()}-${payload.studentId}`,
-      studentId: payload.studentId,
-      batchId: payload.batchId,
-      date: payload.date,
+  const markAttendance: AcademyContextValue['markAttendance'] = async (payload) => {
+    const client = supabase;
+    if (!client || (session?.role !== 'super_admin' && session?.role !== 'batch_admin')) {
+      throw new Error('Admin permission required to mark attendance.');
+    }
+    const student = students.find((item) => item.id === payload.studentId);
+    if (!student) throw new Error('Student record could not be verified.');
+    const batch = BATCHES.find((item) => item.batchNumber === student.batchNumber) ?? BATCHES[0];
+    const lateMinutes = payload.status === 'present' && payload.checkIn
+      ? calculateLateMinutes(batch.startTime, payload.checkIn)
+      : 0;
+    const { data, error } = await client.from('attendance').upsert({
+      student_id: student.id,
+      batch_id: student.batchId,
+      attendance_date: payload.date,
       status: payload.status,
-      checkIn: payload.checkIn,
-      checkOut: payload.checkOut,
-      lateMinutes,
-      reason: payload.reason,
+      check_in_at: payload.status === 'present' && payload.checkIn ? `${payload.date}T${payload.checkIn}:00+05:00` : null,
+      check_out_at: payload.status === 'present' && payload.checkOut ? `${payload.date}T${payload.checkOut}:00+05:00` : null,
+      late_minutes: lateMinutes,
+      marked_by: session.userId,
+      reason: payload.reason ?? null,
+    }, { onConflict: 'student_id,attendance_date' }).select('*').single();
+    if (error || !data) throw new Error('Attendance could not be saved. Please check your batch access.');
+    const formatTime = (value: string | null) => value
+      ? new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Karachi', hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date(value))
+      : undefined;
+    const record: AttendanceRecord = {
+      id: data.id,
+      studentId: data.student_id,
+      batchId: data.batch_id,
+      date: data.attendance_date,
+      status: data.status,
+      checkIn: formatTime(data.check_in_at),
+      checkOut: formatTime(data.check_out_at),
+      lateMinutes: data.late_minutes ?? 0,
+      reason: data.reason ?? undefined,
       origin: 'admin_manual',
     };
-    setAttendance((prev) => [
-      record,
-      ...prev.filter((a) => !(a.studentId === payload.studentId && a.date === payload.date)),
-    ]);
-    appendAudit('MARKED_ATTENDANCE', 'attendance', `${payload.studentId}:${payload.date}`, payload.reason);
+    setAttendance((prev) => [record, ...prev.filter((item) => item.id !== record.id && !(item.studentId === record.studentId && item.date === record.date))]);
+    appendAudit('MARKED_ATTENDANCE', 'attendance', `${student.id}:${payload.date}`, payload.reason);
   };
 
-  const updateAttendanceRecord: AcademyContextValue['updateAttendanceRecord'] = (attendanceId, updates) => {
-    const target = attendance.find((a) => a.id === attendanceId);
-    if (!target) return false;
-    const guard = canAdminModifyStudentSubrecord(
-      target.origin ?? 'admin_manual',
-      'edit',
-      session?.role ?? 'public'
-    );
+  const updateAttendanceRecord: AcademyContextValue['updateAttendanceRecord'] = async (attendanceId, updates) => {
+    const target = attendance.find((item) => item.id === attendanceId);
+    if (!target || !supabase || (session?.role !== 'super_admin' && session?.role !== 'batch_admin')) return false;
+    const guard = canAdminModifyStudentSubrecord(target.origin ?? 'admin_manual', 'edit', session.role);
     if (!guard.allowed) return false;
-    const batch = BATCHES.find((b) => b.id === target.batchId) ?? BATCHES[0];
-    setAttendance((prev) =>
-      prev.map((a) => {
-        if (a.id !== attendanceId) return a;
-        const merged = { ...a, ...updates };
-        const lateMinutes =
-          merged.status === 'present' && merged.checkIn
-            ? calculateLateMinutes(batch.startTime, merged.checkIn)
-            : 0;
-        return { ...merged, lateMinutes };
-      })
-    );
+    const student = students.find((item) => item.id === target.studentId);
+    if (!student) return false;
+    const merged = { ...target, ...updates };
+    const batch = BATCHES.find((item) => item.batchNumber === student.batchNumber) ?? BATCHES[0];
+    const lateMinutes = merged.status === 'present' && merged.checkIn
+      ? calculateLateMinutes(batch.startTime, merged.checkIn)
+      : 0;
+    const { data, error } = await supabase.from('attendance').update({
+      attendance_date: merged.date,
+      status: merged.status,
+      check_in_at: merged.status === 'present' && merged.checkIn ? `${merged.date}T${merged.checkIn}:00+05:00` : null,
+      check_out_at: merged.status === 'present' && merged.checkOut ? `${merged.date}T${merged.checkOut}:00+05:00` : null,
+      late_minutes: lateMinutes,
+      reason: merged.reason ?? null,
+    }).eq('id', attendanceId).select('*').single();
+    if (error || !data) return false;
+    const formatTime = (value: string | null) => value
+      ? new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Karachi', hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date(value))
+      : undefined;
+    const updated: AttendanceRecord = {
+      id: data.id,
+      studentId: data.student_id,
+      batchId: data.batch_id,
+      date: data.attendance_date,
+      status: data.status,
+      checkIn: formatTime(data.check_in_at),
+      checkOut: formatTime(data.check_out_at),
+      lateMinutes: data.late_minutes ?? 0,
+      reason: data.reason ?? undefined,
+      origin: 'admin_manual',
+    };
+    setAttendance((prev) => [updated, ...prev.filter((item) => item.id !== attendanceId)]);
     appendAudit('EDITED_MANUAL_ATTENDANCE', 'attendance', `${target.studentId}:${updates.date ?? target.date}`, updates.reason);
     return true;
   };
 
-  const deleteAttendanceRecord = (attendanceId: string): boolean => {
-    const target = attendance.find((a) => a.id === attendanceId);
-    if (!target) return false;
-    const guard = canAdminModifyStudentSubrecord(
-      target.origin ?? 'admin_manual',
-      'delete',
-      session?.role ?? 'public'
-    );
+  const deleteAttendanceRecord = async (attendanceId: string): Promise<boolean> => {
+    const target = attendance.find((item) => item.id === attendanceId);
+    if (!target || !supabase || (session?.role !== 'super_admin' && session?.role !== 'batch_admin')) return false;
+    const guard = canAdminModifyStudentSubrecord(target.origin ?? 'admin_manual', 'delete', session.role);
     if (!guard.allowed) return false;
-    setAttendance((prev) => prev.filter((a) => a.id !== attendanceId));
+    const { error } = await supabase.from('attendance').delete().eq('id', attendanceId);
+    if (error) return false;
+    setAttendance((prev) => prev.filter((item) => item.id !== attendanceId));
     appendAudit('DELETED_MANUAL_ATTENDANCE', 'attendance', `${target.studentId}:${target.date}`);
     return true;
   };
 
-  const bulkMarkBatchPresent = (batchId: string, date: string) => {
-    const batch = BATCHES.find((b) => b.id === batchId) ?? BATCHES[0];
-    const targetStudents = students.filter((s) => s.batchId === batchId && s.status === 'active');
-    setAttendance((prev) => {
-      const filtered = prev.filter((a) => !(a.batchId === batchId && a.date === date));
-      const added: AttendanceRecord[] = targetStudents.map((s) => ({
-        id: `att-bulk-${date}-${s.id}`,
-        studentId: s.id,
-        batchId,
-        date,
-        status: 'present',
-        checkIn: batch.startTime,
-        checkOut: batch.endTime,
-        lateMinutes: 0,
-        origin: 'admin_manual',
-      }));
-      return [...added, ...filtered];
-    });
+  const bulkMarkBatchPresent = async (batchId: string, date: string): Promise<void> => {
+    const client = supabase;
+    if (!client || (session?.role !== 'super_admin' && session?.role !== 'batch_admin')) {
+      throw new Error('Admin permission required to mark a batch present.');
+    }
+    const targetStudents = students.filter((student) => student.batchId === batchId && student.status === 'active');
+    if (targetStudents.length === 0) throw new Error('No active students found in this batch.');
+    const batch = BATCHES.find((item) => item.batchNumber === targetStudents[0].batchNumber) ?? BATCHES[0];
+    const rows = targetStudents.map((student) => ({
+      student_id: student.id,
+      batch_id: student.batchId,
+      attendance_date: date,
+      status: 'present',
+      check_in_at: `${date}T${batch.startTime}:00+05:00`,
+      check_out_at: `${date}T${batch.endTime}:00+05:00`,
+      late_minutes: 0,
+      marked_by: session.userId,
+      reason: null,
+    }));
+    const { data, error } = await client.from('attendance').upsert(rows, {
+      onConflict: 'student_id,attendance_date',
+    }).select('*');
+    if (error) throw new Error('Batch attendance could not be saved. Please check your batch assignment.');
+    const mapped: AttendanceRecord[] = (data ?? []).map((row) => ({
+      id: row.id,
+      studentId: row.student_id,
+      batchId: row.batch_id,
+      date: row.attendance_date,
+      status: row.status,
+      checkIn: batch.startTime,
+      checkOut: batch.endTime,
+      lateMinutes: row.late_minutes ?? 0,
+      reason: row.reason ?? undefined,
+      origin: 'admin_manual',
+    }));
+    setAttendance((prev) => [
+      ...mapped,
+      ...prev.filter((item) => !(item.date === date && targetStudents.some((student) => student.id === item.studentId))),
+    ]);
     appendAudit('BULK_MARKED_PRESENT', 'batch', batchId, date);
   };
 
