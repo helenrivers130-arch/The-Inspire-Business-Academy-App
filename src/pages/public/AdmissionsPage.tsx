@@ -17,7 +17,7 @@ export const AdmissionsPage: React.FC = () => {
   const [courseTrack, setCourseTrack] = useState('6-Month All-in-One Business & Digital Skills');
   const [qualification, setQualification] = useState('');
   const [message, setMessage] = useState('');
-  const [humanConfirmed, setHumanConfirmed] = useState(false);
+  const [consentConfirmed, setConsentConfirmed] = useState(false);
   const [website, setWebsite] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState('');
@@ -51,7 +51,7 @@ export const AdmissionsPage: React.FC = () => {
       setError('Meharbani farma kar apni gender ke mutabiq batch select karein.');
       return;
     }
-    if (!humanConfirmed) {
+    if (!consentConfirmed) {
       setError('Form jama karwanay se pehle tasdeeq walay checkbox par tick karein.');
       return;
     }
@@ -118,7 +118,7 @@ export const AdmissionsPage: React.FC = () => {
                   setPhone('');
                   setEmail('');
                   setMessage('');
-                  setHumanConfirmed(false);
+                  setConsentConfirmed(false);
                 }}
                 className="self-start min-h-[44px] px-4 rounded bg-midnight-navy text-pure-white font-label text-label-md mt-2"
               >
@@ -306,12 +306,12 @@ export const AdmissionsPage: React.FC = () => {
               <label className="flex items-center gap-3 p-3 rounded-lg bg-mist border border-light-outline-variant cursor-pointer">
                 <input
                   type="checkbox"
-                  checked={humanConfirmed}
-                  onChange={(e) => setHumanConfirmed(e.target.checked)}
+                  checked={consentConfirmed}
+                  onChange={(e) => setConsentConfirmed(e.target.checked)}
                   className="w-5 h-5 rounded text-light-primary"
                 />
                 <span className="font-body text-body-sm text-midnight-navy">
-                  Verify inquiry submission (anti-spam protection)
+                  I confirm these details are accurate and agree to be contacted by the academy.
                 </span>
               </label>
 
