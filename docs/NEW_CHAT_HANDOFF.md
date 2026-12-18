@@ -107,7 +107,7 @@
 - Owner identity verified: `theinspirebusinessacademy@gmail.com` has active profile `Super Admin` and protected role `super_admin`.
 - Supabase migrations now applied through `20261219000900_fix_admission_rate_limit_aliases`; admissions RPC is executable only by `service_role`. Admissions table currently has 0 records (no test/customer records were created).
 - Supabase Edge Functions: `create-student` ACTIVE version 4; `submit-admission` ACTIVE version 2 with `verify_jwt=false` and server-side service-role access. Pages Worker proxies admissions to the Edge Function.
-- Repository source for `create-student` now calculates tuition installment values on the server and adjusts the final installment for rounding, but deployed function version 4 is still old; redeployment was not completed. Do not rely on this correction in production until a newer function version is confirmed.
+- Pages Worker now recalculates the monthly installment server-side and verifies batch/gender before proxying to `create-student`; this protects the normal app path. The deployed Supabase `create-student` function is still version 4, while the repository source additionally reconciles the final installment for rounding. Direct Edge Function redeployment remains pending.
 - Cloudflare production deployment for exact commit `207576f5b07d524f33947efc67a491b1086ee9cc` was in progress (clone/build) at last check. Verify final status before claiming deployment.
 - The attached ZIP contains only `01_PRD.md` through `06_Implementation_Plan.md`; the separate Stitch UI ZIP referenced by the plans (50 desktop/mobile HTML variants) was not supplied. Exact Stitch visual audit remains blocked.
 - PRD states “No parent accounts”; code contains a parent magic-link portal. Preserve it pending owner clarification.
@@ -120,9 +120,12 @@
 - [x] Student attendance calendar uses the current academy-local month; no-record attendance and punctuality metrics display as unavailable rather than a misleading 100%.
 - [x] Daily diary CRUD, admin review/moderation and linked private R2 attachments are database-backed. Image uploads are decoded, resized, re-encoded and compressed in the browser before R2 upload; Worker validates image signatures, size and scope.
 - [x] R2 metadata records purpose and original filename. Private image reads/deletes require authenticated access.
-- [x] Latest verified CI run `50394401766` passed TypeScript, unit tests, npm audit (0 vulnerabilities) and production build.
-- [x] Latest production Pages deployment `b93e30a2-989b-457e-a4a6-c10403e49f7d` completed successfully for commit `3d9a7e3e5af95ac1410c33ceeea683d481372405`; Pages Functions and both R2 bindings are present.
+- [x] Latest verified CI run `50394768377` passed TypeScript, unit tests, npm audit (0 vulnerabilities) and production build.
+- [x] Latest production Pages deployment `55be1405-01f6-4ee8-985c-ee1c3e443daa` completed successfully for commit `7185d47b3260fffe37f6f8fe0c2c01a66d1ef7cd`; Pages Functions and both R2 bindings are present.
 - [!] Fees/payments/installment plans, expenses, daily tests, typing sessions, resources, announcements, portfolio/profile media, and persistent audit logging still need Supabase-backed CRUD. Do not call the whole app production-ready.
-- [!] `create-student` source contains server-side fee calculation fixes, but the deployed Supabase Edge Function is still version 4; the correction is not live until a newer version is verified.
+- [~] Pages Worker now validates fee totals/duration and batch/gender, and overwrites the client monthly-installment value before calling `create-student`. The deployed Supabase Edge Function remains version 4; its source also has the final-installment rounding correction but has not been redeployed.
 - [!] No live browser end-to-end test has been completed; database counts remain 0 for students, admissions, attendance, diary entries and fee payments. No fake production records were created.
 
+
+
+Latest release verification: commit `7185d47b3260fffe37f6f8fe0c2c01a66d1ef7cd`; CI run `50394768377` passed and Cloudflare production deployment `55be1405-01f6-4ee8-985c-ee1c3e443daa` succeeded with Pages Functions and both R2 buckets.
