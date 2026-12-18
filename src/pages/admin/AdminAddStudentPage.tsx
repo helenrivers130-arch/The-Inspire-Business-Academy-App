@@ -25,16 +25,16 @@ export const AdminAddStudentPage: React.FC = () => {
 
   const [fullName, setFullName] = useState(prefillInquiry?.fullName ?? '');
   const [fatherName, setFatherName] = useState(prefillInquiry?.fatherName ?? '');
-  const [dateOfBirth, setDateOfBirth] = useState('2004-06-15');
+  const [dateOfBirth, setDateOfBirth] = useState('');
   const [cnic, setCnic] = useState('');
-  const [phone, setPhone] = useState(prefillInquiry?.phone ?? '+92 300 ');
-  const [guardianPhone, setGuardianPhone] = useState(prefillInquiry?.fatherPhone ?? '+92 300 ');
-  const [address, setAddress] = useState('Sadiqabad, District Rahim Yar Khan');
+  const [phone, setPhone] = useState(prefillInquiry?.phone ?? '');
+  const [guardianPhone, setGuardianPhone] = useState(prefillInquiry?.fatherPhone ?? '');
+  const [address, setAddress] = useState('');
   const [gender, setGender] = useState<'female' | 'male' | 'other'>(
     defaultBatch === 1 || defaultBatch === 3 ? 'female' : 'male'
   );
   const [qualification, setQualification] = useState(
-    prefillInquiry?.qualification || 'Intermediate (FA/ICS)'
+    prefillInquiry?.qualification || ''
   );
   const [email, setEmail] = useState(prefillInquiry?.email ?? '');
   const [batchNumber, setBatchNumber] = useState<BatchNumber>(defaultBatch);
@@ -43,8 +43,8 @@ export const AdminAddStudentPage: React.FC = () => {
   );
   const [admissionDate, setAdmissionDate] = useState(getAcademyToday());
   const [durationMonths, setDurationMonths] = useState(6);
-  const [totalFee, setTotalFee] = useState(30000);
-  const [admissionFee, setAdmissionFee] = useState(5000);
+  const [totalFee, setTotalFee] = useState(0);
+  const [admissionFee, setAdmissionFee] = useState(0);
   const [feeIncludesAdmission, setFeeIncludesAdmission] = useState(true);
 
   const [createdStudent, setCreatedStudent] = useState<StudentRecord | null>(null);
