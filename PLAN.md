@@ -2,7 +2,7 @@
 
 **Last reviewed:** 2026-12-19  
 **Branch:** `main` only  
-**Status:** Infrastructure audit in progress — not production-ready  
+**Status:** Database foundation and Pages/R2 runtime deployed; complete application data integration and production QA remain in progress — not production-ready.  
 **Source of truth:** GitHub `main`, live Supabase project, Cloudflare Pages/Workers/R2, and the six approved project documents.
 
 ## Verified project references
@@ -30,21 +30,21 @@
 - [x] Add this root `PLAN.md` as the execution checklist.
 - [x] Create `docs/PROJECT_WORKING_RULES.md` and `docs/NEW_CHAT_HANDOFF.md`.
 - [x] Create `PROJECT_ROADMAP.md`.
-- [ ] Review and remove or relocate accidentally committed generated build artifacts and AI Studio reference artifacts only after confirming they are not runtime dependencies.
-- [ ] Resolve npm deployment hygiene: generate and commit `package-lock.json`, remove `bun.lock` after npm lockfile/build verification, preserve root `.npmrc`.
-- [ ] Rename package metadata from generic `react-example` to the actual product name where safe.
+- [x] Move all 59 AI Studio/Stitch reference files out of `public/assets/aistudio` into `design-reference/aistudio`; preserve the originals in GitHub without shipping them to the public site.
+- [x] Generate and commit `package-lock.json` with GitHub Actions, remove `bun.lock`/`bun.lockb`, preserve root `.npmrc`, and verify a successful npm-based Cloudflare build.
+- [x] Rename package metadata and lockfile root package name to `the-inspire-business-academy-app`.
 - [ ] Add CI checks for typecheck, tests, production build, dependency and secret scanning.
 
 ## 2. Frontend / application functionality
 
 - [x] Confirm React + TypeScript + Vite frontend and existing public, student, and admin page families.
 - [x] Confirm PWA plugin, manifest generation, and service-worker configuration are present in source.
-- [!] Current `AcademyContext` imports extensive demo fixtures and keeps application data in client-side React state; this is not a production data layer.
-- [!] Student and admin login flows currently use local/demo session logic instead of verified Supabase Auth sessions.
-- [!] Student activation UI currently simulates completion; it does not consume a server-validated single-use activation token.
-- [!] Admissions Worker currently returns a generated reference response without persisting the inquiry.
-- [!] Worker upload-intent endpoint currently returns a key only; it does not upload to R2 or perform complete Supabase JWT/role authorization.
-- [ ] Replace demo authentication with Supabase Auth while preserving the approved UI.
+- [!] `AcademyContext` still imports extensive demo fixtures and keeps most application data in client-side React state; this remains the largest frontend/backend gap.
+- [~] Student/admin login code now uses Supabase Auth and trusted `user_roles`; end-to-end production sign-in still needs verification after the latest Pages env update.
+- [x] Removed the fake activation success state; secure invite/activation flow remains pending implementation.
+- [ ] Admissions inquiry persistence, rate limiting and bot protection are not yet implemented.
+- [~] Deployed Pages Function now performs Supabase JWT/role checks and actual R2 upload/read/delete with database metadata; client-side image compression and end-to-end upload testing remain pending.
+- [~] Replace demo authentication with Supabase Auth while preserving the approved UI; code updated, production sign-in not yet manually tested.
 - [ ] Replace demo CRUD/state with typed Supabase/Worker services using the canonical schema.
 - [ ] Implement server-side role and batch authorization for all protected operations.
 - [ ] Implement real admission inquiry persistence, rate limiting, validation, and bot protection.
@@ -65,17 +65,17 @@
 - [x] Confirm migration history is empty.
 - [x] Identify the existing `ensure_rls` event trigger and public `rls_auto_enable()` SECURITY DEFINER function.
 - [x] Revoke direct EXECUTE from `PUBLIC`, `anon`, and `authenticated` on `public.rls_auto_enable()`; verify both client roles can no longer execute it and `ensure_rls` remains present.
-- [ ] Re-run Supabase security/performance/health checks after schema implementation.
-- [ ] Review the existing SQL migration against the complete backend schema and correct missing objects, policy gaps, helper function search paths, and grants before applying.
-- [ ] Apply a reviewed, forward-only initial schema migration; no reset/drop of production.
-- [ ] Seed only real academy configuration: four approved batches, All-in-One program/modules, timetable, timezone/settings. Do not seed demo students, fake payments, attendance, testimonials, or sample inquiries.
-- [ ] Create owner profile for the existing Auth user and assign `super_admin` through the trusted role model.
-- [ ] Ensure authorization roles are stored in trusted `app_metadata` and/or protected role tables, never editable `user_metadata`.
-- [ ] Enable RLS on every exposed table; add least-privilege grants and tested policies for public, student, Batch Admin, and Super Admin.
+- [x] Re-run Supabase security/performance checks after schema implementation; no remaining security warning except leaked-password protection.
+- [x] Review, harden and apply the schema, RLS/helper, media metadata and public media grant migrations; applied migration versions are represented by matching timestamped files in GitHub.
+- [x] Apply forward-only schema migrations; no existing tables/data were dropped or reset.
+- [x] Seed four batches, the All-in-One program with 12 modules, five weekday activity blocks per batch, Asia/Karachi timezone and PKR currency; no fake students, payments, attendance or inquiries were seeded.
+- [x] Create the owner profile and assign `super_admin` in protected `user_roles` for the verified existing Auth account.
+- [x] Authorization uses the protected `user_roles` table and private-schema helper functions; user-editable metadata is not trusted.
+- [x] Verify RLS enabled on all 41 public tables; 79 policies are present. Basic Super Admin and unassigned-identity access checks passed.
 - [ ] Ensure Batch Admin is isolated to exactly one assigned batch and students can only access their own records.
 - [ ] Keep answer keys, financial mutations, authoritative typing/test scoring, and privileged operations server-side.
-- [ ] Verify no service-role/secret key is exposed to frontend or GitHub.
-- [ ] Configure leaked-password protection and review Auth URL/redirect, password, session, and email settings.
+- [x] Frontend and Pages use only the public Supabase anon key; no service-role key was added to source or frontend.
+- [!] Leaked-password protection is the remaining Supabase security warning; Auth URL/redirect, password, session and email settings still need final configuration.
 - [ ] Generate and commit TypeScript database types after schema is stable.
 - [ ] Verify backups/recovery options before production data operations.
 
@@ -83,18 +83,18 @@
 
 - [x] Confirm Cloudflare account connection and account access.
 - [x] Confirm Pages project is linked to this GitHub repository, production branch `main`, build command `npm run build`, output `dist`.
-- [x] Confirm latest observed Pages deployment succeeded for commit `ff24f4ef28cfef31f7ce0453745d7ea5b2475872`.
-- [x] Confirm Pages production deployment currently has no environment variables configured.
-- [x] Confirm no standalone Worker scripts currently appear in the account; Pages deployment currently reports `uses_functions: false`.
+- [x] Confirm Pages Functions deployment succeeded; R2 bindings include both EU-jurisdiction buckets.
+- [x] Configure production and preview Supabase URL/anon-key variables in Pages project settings; production deployment must be triggered and re-verified after the latest settings update.
+- [x] Confirm Pages Functions are enabled (`uses_functions: true`) and deployed from GitHub `main`.
 - [x] Create `inspire-academy-private` R2 bucket in EU jurisdiction.
 - [x] Create `inspire-academy-public` R2 bucket in EU jurisdiction.
 - [x] Verify both R2 buckets by listing them in the EU jurisdiction.
-- [ ] Configure appropriate R2 CORS policy for the actual upload/download flow; do not enable unrestricted public writes.
+- [x] Browser-to-R2 direct CORS is not enabled; media flows through same-origin Pages Functions, so buckets remain private to the Worker binding.
 - [ ] Configure a verified custom domain for public media (owner/domain approval required); keep private bucket inaccessible publicly.
-- [ ] Implement Worker upload/download/delete routes with Supabase JWT verification, server-side role/scope checks, MIME/signature/size validation, image recompression, random object keys, and audit metadata.
-- [ ] Bind the two created buckets to the deployed Worker/Pages Functions environment.
-- [ ] Configure Worker secrets through Cloudflare secret storage, never in `wrangler.jsonc`, frontend env, or Git.
-- [ ] Configure Pages build-time public variables only after the Supabase public URL/key are confirmed.
+- [~] Implemented and deployed Pages media routes with Supabase JWT/role/scope checks, MIME/size checks, random object keys and media metadata. Client-side image compression and end-to-end upload/read/delete verification remain pending.
+- [x] Bind `PRIVATE_BUCKET` and `PUBLIC_BUCKET` in Wrangler and Pages production/preview configurations with EU jurisdiction.
+- [x] Current Pages media function uses the public Supabase anon key plus each user's JWT and RLS; no service-role or R2 secret is stored in code.
+- [x] Configure `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `SUPABASE_URL`, and `SUPABASE_ANON_KEY` in production and preview Pages settings; trigger and verify a new production deployment.
 - [ ] Verify exact production deployment after code and environment changes.
 
 ## 5. Authentication and Super Admin bootstrap
@@ -109,8 +109,8 @@
 ## 6. Deployment configuration and release QA
 
 - [x] Confirm Cloudflare Pages build and latest deployment success at initial commit.
-- [ ] Confirm `wrangler.jsonc` and actual Pages/Worker deployment architecture agree; current Pages project reports no Functions and no Worker runtime integration.
-- [ ] Confirm build lockfile behavior and npm installation reproducibility.
+- [x] Align `wrangler.jsonc` with Pages Functions (`pages_build_output_dir`) and EU R2 bindings; Pages deployment reports `uses_functions: true`.
+- [x] Verify npm lockfile generation, Bun lock removal, `.npmrc`, and successful npm Cloudflare build.
 - [ ] Confirm SPA deep-link refresh works.
 - [ ] Confirm environment variable names and placement for Pages vs Worker.
 - [ ] Run TypeScript, unit tests, production build, dependency audit, secret scan, and security checks.
@@ -139,8 +139,9 @@
 
 ## Current next actions
 
-1. Finish the full review of the checked-in migration and canonical schema; repair the schema/policy design before applying it.
-2. Verify R2 buckets and record their configuration.
-3. Create the canonical project governance/handoff documents.
-4. Implement and verify Supabase schema + Super Admin bootstrap.
-5. Connect real auth/data operations to the existing frontend and Worker without redesigning the UI.
+1. Trigger and verify a new Pages production deployment after the latest production environment-variable update.
+2. Verify `/api/v1/health`, then test authenticated R2 upload/read/delete with an authorized account.
+3. Wire client-side image optimization and R2 media IDs into diary, portfolio and receipt records.
+4. Replace remaining demo/in-memory data and CRUD with Supabase-backed services; prioritize student provisioning, admissions, fees, attendance and diary.
+5. Enable leaked-password protection in Supabase Auth settings (requires Dashboard/Management API access not available through connected tools).
+6. Complete PWA, mobile, security, performance and owner manual acceptance checks.
