@@ -29,8 +29,8 @@
 - GitHub Actions workflow `.github/workflows/ensure-npm-lockfile.yml` maintains npm lockfile hygiene and moves the design references out of `public`.
 
 ## Supabase live database
-- Application schema has 41 public tables; all 41 were verified with RLS enabled.
-- 80 RLS policies currently exist.
+- Application schema has 43 public tables; all 41 were verified with RLS enabled.
+- 87 RLS policies currently exist.
 - Applied migrations (repository filenames match the remote versions):
   - `20261218205711_initial_schema.sql`
   - `20261218205717_harden_rls_policies.sql`
@@ -45,7 +45,7 @@
 - Academy config seeded: four batches, All-in-One Program, 12 modules (MS Office Word/Excel/PowerPoint plus the other subject groups), five weekday schedule blocks per batch (100 rows), timezone `Asia/Karachi`, currency `PKR`.
 - No demo students, payments, attendance, inquiries, testimonials, or sample accounts were inserted.
 - Security advisor: only remaining warning is `auth_leaked_password_protection` (disabled). Connected Supabase tools do not expose Auth security configuration; owner must enable leaked-password protection in Supabase Dashboard > Authentication > Security and Protection.
-- Performance advisor currently reports 33 `multiple_permissive_policies` warnings. These are policy evaluation/performance warnings, not the security advisor's remaining finding; consider consolidating duplicate SELECT policies after core functionality is stable.
+- Performance advisor currently reports 35 `multiple_permissive_policies` warnings. These are policy evaluation/performance warnings, not the security advisor's remaining finding; consider consolidating duplicate SELECT policies after core functionality is stable.
 
 ## Cloudflare Pages Functions / R2
 - `wrangler.jsonc` is now Pages config with `pages_build_output_dir: ./dist`, compatibility date, timezone var, and two EU R2 bindings.
@@ -54,6 +54,7 @@
   - `GET /api/v1/health`
   - `POST /api/v1/media` (JWT + role/scope checks; compressed JPEG/PNG/WebP only; writes to R2 and registers metadata)
   - `POST /api/v1/students` (JWT + admin role check; proxies to Supabase `create-student` Edge Function)
+  - `POST /api/v1/admissions` (public proxy to `submit-admission` Edge Function; DB RPC is service-role-only)
   - `GET /api/v1/media/:id` (authenticated private media)
   - `GET /api/v1/public-media/:id` (RLS-filtered public media)
   - `DELETE /api/v1/media/:id` (soft-delete metadata then delete object)
@@ -71,7 +72,8 @@
 - Route guards wait for Supabase session hydration.
 - Fake activation success UI was removed; secure invitation/activation is still pending.
 - Student login currently accepts registered email; student-code lookup awaits a secure server endpoint.
-- Supabase Edge Function `create-student` is deployed with JWT verification enabled. It verifies Super Admin/Batch Admin role and assigned batch, generates a single-use Supabase invite link, creates the Auth user/profile/student role/student row/fee account/All-in-One enrollment/installments, and rolls back on partial failure.
+- Supabase Edge Function `create-student` is deployed with JWT verification enabled.
+- Supabase Edge Function `submit-admission` is deployed with JWT verification disabled by design; it performs server-side validation, computes a contact fingerprint, and invokes a service-role-only RPC. Database rate limiting is 3 submissions per contact fingerprint per hour and 50 total per hour; a honeypot field is included. Turnstile remains pending. It verifies Super Admin/Batch Admin role and assigned batch, generates a single-use Supabase invite link, creates the Auth user/profile/student role/student row/fee account/All-in-One enrollment/installments, and rolls back on partial failure.
 - Admin Add Student form now calls the Pages API and displays the returned activation link; student activation page uses Supabase invite session and `auth.updateUser({ password })` to set the password. This flow has not yet been live-tested.
 - Edge Function invite redirects to `https://the-inspire-business-academy-app.pages.dev/student/login`; Supabase Auth URL Configuration must allow this exact redirect before production invitations can be relied on.
 - Most of `AcademyContext` still contains demo fixtures and client-side in-memory CRUD. Do not treat these pages as production-ready until replaced with Supabase-backed services.
