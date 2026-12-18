@@ -14,6 +14,7 @@ import { AboutPage } from './pages/public/AboutPage';
 import { ProgramPage } from './pages/public/ProgramPage';
 import { PublicTypingPage } from './pages/public/PublicTypingPage';
 import { AdmissionsPage } from './pages/public/AdmissionsPage';
+import { ReceiptVerificationPage } from './pages/public/ReceiptVerificationPage';
 import { ParentPortalPage } from './pages/public/ParentPortalPage';
 
 // Student Portal Pages (10)
@@ -70,6 +71,7 @@ export default function App() {
           <Route path="/programs/all-in-one" element={<ProgramPage />} />
           <Route path="/typing" element={<PublicTypingPage />} />
           <Route path="/admissions" element={<AdmissionsPage />} />
+          <Route path="/verify-receipt" element={<ReceiptVerificationPage />} />
           <Route path="/parent" element={<ParentPortalPage />} />
           <Route path="/parent/:token" element={<ParentPortalPage />} />
 
