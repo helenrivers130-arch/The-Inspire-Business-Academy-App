@@ -23,6 +23,7 @@ export const FeeReceiptModal: React.FC<FeeReceiptModalProps> = ({
   whatsappUrl,
 }) => {
   const nonce = receipt.verificationNonce || `nv-${receipt.receiptNumber}`;
+  const verificationHash = receipt.verificationHash || 'Verification hash unavailable';
   const isSettled = remainingBalance <= 0;
   const paidPercent = totalFee > 0 ? Math.min(100, Math.round((paidTotal / totalFee) * 100)) : 100;
 
@@ -300,10 +301,14 @@ export const FeeReceiptModal: React.FC<FeeReceiptModalProps> = ({
                   <rect x="14" y="19" width="4" height="4" fill="#14B8A6" />
                   <rect x="20" y="20" width="3" height="3" fill="#14213D" />
                 </svg>
-                <div className="font-mono text-[8px] sm:text-[9.5px] leading-tight">
-                  <div className="text-light-on-surface-variant">Verify</div>
-                  <div className="font-bold text-midnight-navy ltr-isolate whitespace-nowrap max-w-[72px] sm:max-w-[110px] truncate">
+                <div className="font-mono text-[7.5px] sm:text-[9px] leading-tight min-w-0">
+                  <div className="text-light-on-surface-variant">Verify ID</div>
+                  <div className="font-bold text-midnight-navy ltr-isolate whitespace-nowrap max-w-[82px] sm:max-w-[125px] truncate">
                     {nonce}
+                  </div>
+                  <div className="text-light-on-surface-variant mt-0.5">SHA-256</div>
+                  <div className="font-bold text-midnight-navy ltr-isolate break-all max-w-[100px] sm:max-w-[160px]">
+                    {verificationHash}
                   </div>
                 </div>
               </div>
