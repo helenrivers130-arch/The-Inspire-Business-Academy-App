@@ -189,6 +189,7 @@ interface AcademyContextValue {
     reference: string;
     installmentId?: string;
     installmentLabel?: string;
+    installmentId?: string;
     notes?: string;
   }) => Promise<FeePayment>;
   updateFeePaymentRecord: (
