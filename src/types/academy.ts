@@ -164,7 +164,6 @@ export interface FeePayment {
   verificationHash?: string;
   installmentId?: string;
   installmentLabel?: string;
-  installmentId?: string;
   recordedBy: string;
   notes?: string;
   reversedAt?: string;
