@@ -1699,13 +1699,17 @@ export const AdminStudentsPage: React.FC = () => {
                                 </div>
                               </div>
                               <div className="flex gap-1.5 pt-1 border-t border-light-outline-variant">
-                                {(['pending', 'paid', 'waived'] as const).map((st) => (
+                                {(['pending', 'waived'] as const).map((st) => (
                                   <button
                                     key={st}
                                     type="button"
-                                    onClick={() => {
-                                      updateInstallmentRowStatus(selectedStudent.id, row.id, st);
-                                      setActionBanner(`${row.label} status updated to ${st.toUpperCase()}.`);
+                                    onClick={async () => {
+                                      const updated = await updateInstallmentRowStatus(selectedStudent.id, row.id, st);
+                                      setActionBanner(
+                                        updated
+                                          ? `${row.label} status updated to ${st.toUpperCase()}.`
+                                          : 'Installment status update nahi ho saka. Paid status receipt se hi update hota hai.'
+                                      );
                                     }}
                                     className={`flex-1 min-h-[28px] rounded font-label text-[10.5px] capitalize border transition-colors ${
                                       row.status === st
