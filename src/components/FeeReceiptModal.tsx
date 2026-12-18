@@ -24,6 +24,9 @@ export const FeeReceiptModal: React.FC<FeeReceiptModalProps> = ({
 }) => {
   const nonce = receipt.verificationNonce || `nv-${receipt.receiptNumber}`;
   const verificationHash = receipt.verificationHash || 'Verification hash unavailable';
+  const verificationUrl = typeof window !== 'undefined' && receipt.verificationHash
+    ? `${window.location.origin}/verify-receipt?${new URLSearchParams({ receipt: receipt.receiptNumber, nonce, hash: receipt.verificationHash }).toString()}`
+    : '';
   const isSettled = remainingBalance <= 0;
   const paidPercent = totalFee > 0 ? Math.min(100, Math.round((paidTotal / totalFee) * 100)) : 100;
 
@@ -310,6 +313,11 @@ export const FeeReceiptModal: React.FC<FeeReceiptModalProps> = ({
                   <div className="font-bold text-midnight-navy ltr-isolate break-all max-w-[100px] sm:max-w-[160px]">
                     {verificationHash}
                   </div>
+                  {verificationUrl && (
+                    <a href={verificationUrl} target="_blank" rel="noreferrer" className="mt-1 inline-block font-sans text-[8px] font-bold text-light-primary underline">
+                      Verify online
+                    </a>
+                  )}
                 </div>
               </div>
             </div>
