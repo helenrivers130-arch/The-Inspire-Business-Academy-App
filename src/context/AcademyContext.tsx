@@ -1942,7 +1942,7 @@ const setLanguage = (lang: LanguageCode) => setLanguageState(lang);
       external_url: resource.objectId ? null : resource.url.trim(),
       visibility: resource.batchScope === 'all' ? 'student' : 'batch',
       batch_id: batchId,
-      published_at: resource.publishedAt ? `${resource.publishedAt}T12:00:00+05:00` : new Date().toISOString(),
+      published_at: new Date().toISOString(),
       created_by: session.userId,
     }).select('id,title,description,resource_type,object_id,external_url,visibility,published_at,course_modules(name),batches(batch_number)').single();
     if (error || !data) throw new Error(error?.message ?? 'Resource could not be saved.');
@@ -1987,7 +1987,7 @@ const setLanguage = (lang: LanguageCode) => setLanguageState(lang);
       scope: ann.scope,
       batch_id: batchId,
       status: 'published',
-      publish_at: `${ann.publishAt}T12:00:00+05:00`,
+      publish_at: new Date().toISOString(),
       category: ann.category ?? 'General',
       pinned: Boolean(ann.pinned),
       created_by: session.userId,
