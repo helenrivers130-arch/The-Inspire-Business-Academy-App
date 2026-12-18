@@ -298,6 +298,7 @@ export interface AdmissionInquiry {
   fatherName: string;
   phone: string;
   fatherPhone: string;
+  gender: 'female' | 'male';
   email?: string;
   preferredBatch: BatchNumber;
   courseTrack: string;
