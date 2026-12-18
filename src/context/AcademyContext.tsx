@@ -2278,6 +2278,7 @@ const setLanguage = (lang: LanguageCode) => setLanguageState(lang);
         saveInstallmentPlan,
         updateInstallmentRowStatus,
         recordExpense,
+        voidExpense,
         addDailyTest,
         updateDailyTestStatus,
         deleteDailyTest,
