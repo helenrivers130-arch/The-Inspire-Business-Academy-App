@@ -54,7 +54,7 @@ export const AdminExpensesPage: React.FC = () => {
       amount,
       date,
       method,
-      vendor: vendor.trim() || 'Local Vendor',
+      vendor: vendor.trim(),
       description: description.trim() || undefined,
       receiptAttached: false,
       });
