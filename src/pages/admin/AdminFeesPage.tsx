@@ -3,7 +3,7 @@ import { AdminShell } from '../../components/AdminShell';
 import { ColorfulStatCard } from '../../components/ColorfulStatCard';
 import { FeeReceiptModal } from '../../components/FeeReceiptModal';
 import { useAcademy } from '../../context/AcademyContext';
-import { buildWhatsAppReportDraftUrl, formatPKR } from '../../lib/domain';
+import { buildWhatsAppReportDraftUrl, formatPKR, getAcademyToday } from '../../lib/domain';
 import { buildInstallmentSchedule, validateInstallmentPlanSum } from '../../lib/intelligence';
 import type { FeePayment, InstallmentRow } from '../../types/academy';
 
@@ -22,7 +22,7 @@ export const AdminFeesPage: React.FC = () => {
   const [search, setSearch] = useState('');
   const [selectedStudentId, setSelectedStudentId] = useState(visibleStudents[0]?.id ?? '');
   const [amount, setAmount] = useState(5000);
-  const [paidAt, setPaidAt] = useState('2026-12-18');
+  const [paidAt, setPaidAt] = useState(getAcademyToday());
   const [method, setMethod] = useState<FeePayment['method']>('cash');
   const [reference, setReference] = useState('');
   const [notes, setNotes] = useState('');
