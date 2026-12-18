@@ -2,7 +2,7 @@ import React, { useMemo } from 'react';
 import { ColorfulStatCard } from '../../components/ColorfulStatCard';
 import { StudentShell } from '../../components/StudentShell';
 import { useAcademy } from '../../context/AcademyContext';
-import { BATCHES, getClassTimelineForBatch } from '../../lib/domain';
+import { BATCHES, getAcademyToday, getClassTimelineForBatch } from '../../lib/domain';
 
 export const StudentAttendancePage: React.FC = () => {
   const { activeStudent, students, attendance, holidays } = useAcademy();
@@ -22,20 +22,28 @@ export const StudentAttendancePage: React.FC = () => {
   const absentDays = myRecords.filter((r) => r.status === 'absent').length;
   const leaveDays = myRecords.filter((r) => r.status === 'leave').length;
   const totalLateMins = myRecords.reduce((acc, r) => acc + (r.lateMinutes || 0), 0);
-  const attendanceRate =
-    myRecords.length > 0 ? Math.round((presentDays / myRecords.length) * 100) : 100;
-  const punctualityScore = Math.max(0, 100 - totalLateMins * 2);
+  const attendanceRate = myRecords.length > 0 ? Math.round((presentDays / myRecords.length) * 100) : null;
+  const punctualityScore = myRecords.length > 0 ? Math.max(0, 100 - totalLateMins * 2) : null;
 
-  // Build Dec 2026 calendar grid (Dec 1, 2026 is Tuesday => offset 1 Mon-first)
-  const decDays = Array.from({ length: 31 }, (_, i) => {
-    const day = i + 1;
-    const dateStr = `2026-12-${String(day).padStart(2, '0')}`;
-    const d = new Date(2026, 11, day);
-    const dow = d.getDay(); // 0=Sun, 6=Sat
-    const isWeekend = dow === 0 || dow === 6;
-    const holiday = holidays.find((h) => h.date === dateStr);
-    const record = myRecords.find((r) => r.date === dateStr);
-    return { day, dateStr, isWeekend, holiday, record };
+  const academyToday = getAcademyToday();
+  const [calendarYear, calendarMonth] = academyToday.split('-').map(Number);
+  const monthDate = new Date(`${academyToday.slice(0, 7)}-01T12:00:00+05:00`);
+  const monthLabel = new Intl.DateTimeFormat('en-PK', {
+    timeZone: 'Asia/Karachi',
+    month: 'long',
+    year: 'numeric',
+  }).format(monthDate);
+  const firstWeekdayOffset = (monthDate.getDay() + 6) % 7;
+  const daysInMonth = new Date(calendarYear, calendarMonth, 0).getDate();
+  const calendarCells = Array.from({ length: firstWeekdayOffset + daysInMonth }, (_, index) => {
+    if (index < firstWeekdayOffset) return { key: `blank-${index}`, day: null, dateStr: null, isWeekend: false, holiday: undefined, record: undefined };
+    const day = index - firstWeekdayOffset + 1;
+    const dateStr = `${academyToday.slice(0, 7)}-${String(day).padStart(2, '0')}`;
+    const weekday = new Date(`${dateStr}T12:00:00+05:00`).getDay();
+    const isWeekend = weekday === 0 || weekday === 6;
+    const holiday = holidays.find((item) => item.date === dateStr);
+    const record = myRecords.find((item) => item.date === dateStr);
+    return { key: dateStr, day, dateStr, isWeekend, holiday, record };
   });
 
   const statusTone = (status?: string) => {
@@ -69,14 +77,14 @@ export const StudentAttendancePage: React.FC = () => {
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3.5">
           <ColorfulStatCard
             label="Attendance Rate"
-            value={`${attendanceRate}%`}
-            subtext={`${presentDays} Hazir · ${absentDays} Ghair Hazir · ${leaveDays} Chutti`}
+            value={attendanceRate === null ? '—' : `${attendanceRate}%`}
+            subtext={myRecords.length ? `${presentDays} Hazir · ${absentDays} Ghair Hazir · ${leaveDays} Chutti` : 'Abhi attendance record mojood nahi'}
             icon="fact_check"
             tone="teal"
           />
           <ColorfulStatCard
             label="Punctuality Score"
-            value={`${punctualityScore}%`}
+            value={punctualityScore === null ? '—' : `${punctualityScore}%`}
             subtext={`Kul ${totalLateMins} min late darj hua`}
             icon="schedule"
             tone="indigo"
@@ -102,7 +110,7 @@ export const StudentAttendancePage: React.FC = () => {
           <div className="lg:col-span-8 flex flex-col gap-3.5">
             <section className="bg-light-surface border border-light-outline-variant rounded-md p-3.5">
               <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-                <h2 className="font-headline text-title-md text-midnight-navy">December 2026 Attendance Calendar</h2>
+                <h2 className="font-headline text-title-md text-midnight-navy">{monthLabel} Attendance Calendar</h2>
                 <div className="flex flex-wrap items-center gap-2 font-label text-[11px] text-light-on-surface-variant">
                   <span>Hazir</span>
                   <span>•</span>
@@ -120,8 +128,8 @@ export const StudentAttendancePage: React.FC = () => {
                 ))}
               </div>
               <div className="grid grid-cols-7 gap-1.5">
-                <div aria-hidden="true" />
-                {decDays.map((cell) => {
+                {calendarCells.map((cell) => {
+                  if (!cell.day || !cell.dateStr) return <div key={cell.key} aria-hidden="true" />;
                   const tone = cell.holiday
                     ? 'bg-warm-amber/25 border-warm-amber text-midnight-navy'
                     : cell.record
@@ -131,7 +139,7 @@ export const StudentAttendancePage: React.FC = () => {
                     : 'bg-light-surface border-light-outline-variant text-midnight-navy';
                   return (
                     <div
-                      key={cell.dateStr}
+                      key={cell.key}
                       className={`min-h-[48px] rounded-sm border p-1.5 flex flex-col justify-between text-left ${tone}`}
                     >
                       <span className="font-label text-[11px] tabular-nums">{cell.day}</span>
