@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAcademy } from '../../context/AcademyContext';
-remove client-side role selector import
 export const AdminLoginPage: React.FC = () => {
   const { loginAsAdmin } = useAcademy();
   const navigate = useNavigate();
