@@ -2562,8 +2562,6 @@ export const AdminStudentsPage: React.FC = () => {
             credentialTitle={previewCert.credentialTitle}
             certificateNumber={previewCert.certificateNumber}
             verificationNonce={previewCert.verificationNonce}
-            compositeScore={studentSummary.evalMetrics.compositeScore}
-            tier={studentSummary.mastery.tier}
             metricsSummary={previewCert.metricsSummary}
             issuedAt={previewCert.issuedAt}
             onClose={() => setPreviewCert(null)}
