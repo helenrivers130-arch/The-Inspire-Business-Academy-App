@@ -84,6 +84,7 @@ interface AcademyContextValue {
   t: (key: string) => string;
   session: AuthUserSession | null;
   authLoading: boolean;
+  studentsLoading: boolean;
   loginAsStudent: (email: string, password: string) => Promise<{ ok: boolean; error?: string }>;
   loginAsAdmin: (email: string, password: string) => Promise<{ ok: boolean; error?: string }>;
   completeStudentActivation: (password: string) => Promise<{ ok: boolean; error?: string }>;
@@ -276,6 +277,7 @@ export const AcademyProvider: React.FC<{ children: React.ReactNode }> = ({ child
 
   const [session, setSession] = useState<AuthUserSession | null>(null);
   const [authLoading, setAuthLoading] = useState(true);
+  const [studentsLoading, setStudentsLoading] = useState(true);
 
   const [students, setStudents] = useState<StudentRecord[]>([]);
   const [attendance, setAttendance] = useState<AttendanceRecord[]>([]);
@@ -422,6 +424,110 @@ export const AcademyProvider: React.FC<{ children: React.ReactNode }> = ({ child
       subscription.unsubscribe();
     };
   }, []);
+
+  useEffect(() => {
+    const client = supabase;
+    if (!client || !session) {
+      setStudents([]);
+      setStudentsLoading(false);
+      return;
+    }
+
+    let active = true;
+    setStudentsLoading(true);
+    const loadStudents = async () => {
+      try {
+        let query = client
+          .from('students')
+          .select('id,user_id,student_code,full_name,father_name,date_of_birth,cnic,phone,guardian_phone,address,gender,qualification,batch_id,admission_date,status,left_at,left_reason')
+          .order('admission_date', { ascending: false });
+        if (session.role === 'student') query = query.eq('user_id', session.userId);
+        if (session.role === 'batch_admin' && session.assignedBatchId) query = query.eq('batch_id', session.assignedBatchId);
+
+        const { data: rows, error } = await query;
+        if (error) throw error;
+        const studentRows = rows ?? [];
+        if (!studentRows.length) {
+          if (active) setStudents([]);
+          return;
+        }
+
+        const studentIds = studentRows.map((row) => row.id);
+        const userIds = [...new Set(studentRows.map((row) => row.user_id).filter(Boolean))];
+        const batchIds = [...new Set(studentRows.map((row) => row.batch_id))];
+
+        let profileRows: any[] = [];
+        let feeRows: any[] = [];
+        let batchRows: any[] = [];
+        if (userIds.length) {
+          const result = await client.from('profiles').select('id,email').in('id', userIds);
+          if (result.error) throw result.error;
+          profileRows = result.data ?? [];
+        }
+        const feeResult = await client
+          .from('student_fee_accounts')
+          .select('student_id,total_fee,admission_fee,fee_includes_admission,duration_months,installment_amount,discount_total')
+          .in('student_id', studentIds);
+        if (feeResult.error) throw feeResult.error;
+        feeRows = feeResult.data ?? [];
+
+        if (batchIds.length) {
+          const result = await client.from('batches').select('id,batch_number').in('id', batchIds);
+          if (result.error) throw result.error;
+          batchRows = result.data ?? [];
+        }
+
+        const mapped: StudentRecord[] = studentRows.map((row) => {
+          const profile = profileRows.find((item) => item.id === row.user_id);
+          const fee = feeRows.find((item) => item.student_id === row.id);
+          const batch = batchRows.find((item) => item.id === row.batch_id);
+          return {
+            id: row.id,
+            studentCode: row.student_code,
+            fullName: row.full_name,
+            fatherName: row.father_name,
+            dateOfBirth: row.date_of_birth,
+            cnic: row.cnic,
+            phone: row.phone,
+            guardianPhone: row.guardian_phone,
+            address: row.address,
+            gender: row.gender,
+            qualification: row.qualification,
+            email: profile?.email ?? '',
+            batchNumber: Number(batch?.batch_number ?? session.assignedBatchNumber ?? 1) as BatchNumber,
+            batchId: row.batch_id,
+            admissionDate: row.admission_date,
+            courseTrack: 'All-in-One Program',
+            enrolledCourses: ['All-in-One Program'],
+            status: row.status,
+            leftAt: row.left_at ?? undefined,
+            leftReason: row.left_reason ?? undefined,
+            photoUrl: ACADEMY_ASSETS.avatarPortrait,
+            durationMonths: Number(fee?.duration_months ?? 6),
+            totalFee: Number(fee?.total_fee ?? 0),
+            admissionFee: Number(fee?.admission_fee ?? 0),
+            feeIncludesAdmission: Boolean(fee?.fee_includes_admission ?? true),
+            monthlyInstallment: Number(fee?.installment_amount ?? 0),
+            discountAmount: Number(fee?.discount_total ?? 0),
+            activationStatus: session.role === 'student' && row.user_id === session.userId ? 'activated' : 'pending',
+            publicShowcaseConsent: false,
+            parentDigestEnabled: false,
+            isDemo: false,
+            origin: 'admin_manual',
+          };
+        });
+
+        if (active) setStudents(mapped);
+      } catch {
+        if (active) setStudents([]);
+      } finally {
+        if (active) setStudentsLoading(false);
+      }
+    };
+
+    void loadStudents();
+    return () => { active = false; };
+  }, [session?.userId, session?.role, session?.assignedBatchId]);
 
   useEffect(() => {
     document.documentElement.lang = language;
@@ -1406,6 +1512,7 @@ const setLanguage = (lang: LanguageCode) => setLanguageState(lang);
         t,
         session,
         authLoading,
+        studentsLoading,
         loginAsStudent,
         loginAsAdmin,
         completeStudentActivation,
