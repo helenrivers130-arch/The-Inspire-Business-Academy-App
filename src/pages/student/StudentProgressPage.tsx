@@ -63,9 +63,12 @@ export const StudentProgressPage: React.FC = () => {
 
   const filterByTimeframe = <T extends { date?: string; submittedAt?: string }>(items: T[]): T[] => {
     if (timeframe === 'all') return items;
-    const cutoff = timeframe === 'weekly' ? '2026-12-14' : '2026-12-01';
+    const today = getAcademyToday();
+    const cutoffDate = new Date(today + 'T12:00:00+05:00');
+    cutoffDate.setDate(cutoffDate.getDate() - (timeframe === 'weekly' ? 6 : 29));
+    const cutoff = cutoffDate.toISOString().slice(0, 10);
     return items.filter((item) => {
-      const d = item.date ?? (item.submittedAt ? item.submittedAt.slice(0, 10) : '2026-12-18');
+      const d = item.date ?? (item.submittedAt ? item.submittedAt.slice(0, 10) : today);
       return d >= cutoff;
     });
   };
