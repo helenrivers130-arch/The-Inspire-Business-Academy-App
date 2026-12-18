@@ -12,7 +12,7 @@ const SERVICE_KEY =
     }
   })();
 
-const SITE_URL = "https://the-inspire-business-academy-app.pages.dev";
+const SITE_URL = "https://the-inspire-business-academy-app.pages.dev/student/login?type=invite";
 const admin = createClient(SUPABASE_URL, SERVICE_KEY ?? "", {
   auth: { autoRefreshToken: false, persistSession: false },
 });
