@@ -90,7 +90,6 @@ export const AdminStudentsPage: React.FC = () => {
     issueCertificate,
     updateCertificate,
     revokeCertificate,
-    deleteCertificate,
     signOffStudentCheckpoint,
     generateParentMagicLink,
     updateInquiryStatus,
@@ -456,12 +455,20 @@ export const AdminStudentsPage: React.FC = () => {
     setActionBanner('Manual student award badge added.');
   };
 
-  const handleIssueCert = (e: React.FormEvent) => {
+  const handleIssueCert = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedStudent || !certTitle.trim()) return;
-    const cert = issueCertificate(selectedStudent.id, certTitle);
-    if (cert) {
-      setActionBanner(`Certificate ${cert.certificateNumber} issued and ready for public verification.`);
+    try {
+      const cert = await issueCertificate(selectedStudent.id, certTitle);
+      if (!cert) {
+        setActionBanner('Certificate could not be issued for this student or your role is not permitted.');
+        return;
+      }
+      setPreviewCert(cert);
+      setActionBanner(`Certificate ${cert.certificateNumber} saved to the academy register.`);
+      setCertTitle('');
+    } catch (error) {
+      setActionBanner(error instanceof Error ? error.message : 'Certificate could not be issued.');
     }
   };
 
@@ -2318,14 +2325,18 @@ export const AdminStudentsPage: React.FC = () => {
                                   <div className="sm:col-span-4 flex justify-end gap-2">
                                     <button
                                       type="button"
-                                      onClick={() => {
-                                        updateCertificate(c.id, {
+                                      onClick={async () => {
+                                        const saved = await updateCertificate(c.id, {
                                           credentialTitle: editCertTitle,
                                           issuedAt: editCertDate,
                                           metricsSummary: editCertMetrics,
                                         });
-                                        setEditingCertId(null);
-                                        setActionBanner(`Certificate ${c.certificateNumber} updated & logged.`);
+                                        if (saved) {
+                                          setEditingCertId(null);
+                                          setActionBanner(`Certificate ${c.certificateNumber} updated in the academy register.`);
+                                        } else {
+                                          setActionBanner('Certificate update could not be saved.');
+                                        }
                                       }}
                                       className="min-h-[32px] px-4 rounded bg-midnight-navy text-pure-white font-label text-label-sm"
                                     >
@@ -2375,20 +2386,13 @@ export const AdminStudentsPage: React.FC = () => {
                                     </button>
                                     <button
                                       type="button"
-                                      onClick={() => revokeCertificate(c.id)}
+                                      onClick={async () => {
+                                        const saved = await revokeCertificate(c.id);
+                                        setActionBanner(saved ? `Certificate ${c.certificateNumber} status updated.` : 'Certificate status could not be updated.');
+                                      }}
                                       className="min-h-[32px] px-3 rounded border border-light-outline-variant font-label text-label-sm text-midnight-navy"
                                     >
                                       {c.status === 'valid' ? 'Revoke' : 'Restore'}
-                                    </button>
-                                    <button
-                                      type="button"
-                                      onClick={() => {
-                                        deleteCertificate(c.id);
-                                        setActionBanner(`Deleted certificate ${c.certificateNumber}.`);
-                                      }}
-                                      className="min-h-[32px] px-3 rounded border border-danger text-danger font-label text-label-sm"
-                                    >
-                                      Delete
                                     </button>
                                   </div>
                                 </div>
