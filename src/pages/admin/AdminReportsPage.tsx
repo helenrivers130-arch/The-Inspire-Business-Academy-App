@@ -7,6 +7,7 @@ import {
   buildWhatsAppReportDraftUrl,
   calculateNetCashPosition,
   formatPKR,
+  getAcademyToday,
 } from '../../lib/domain';
 import {
   compareEvaluationsWithTieBreaker,
@@ -25,26 +26,49 @@ export const AdminReportsPage: React.FC = () => {
     diaryEntries,
     holidays,
     wpmConfig,
+    installmentPlans,
   } = useAcademy();
 
-  const [selectedMonth, setSelectedMonth] = useState<'2026-12' | '2026-11' | '2026-10'>('2026-12');
+  const [selectedMonth, setSelectedMonth] = useState<string>(() => getAcademyToday().slice(0, 7));
+  const monthOptions = useMemo(() => {
+    const current = getAcademyToday().slice(0, 7);
+    const base = new Date(`${current}-01T00:00:00.000Z`);
+    return Array.from({ length: 12 }, (_, offset) => {
+      const date = new Date(base);
+      date.setUTCMonth(date.getUTCMonth() - offset);
+      const id = date.toISOString().slice(0, 7);
+      return {
+        id,
+        label: new Intl.DateTimeFormat('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(date),
+      };
+    });
+  }, []);
   const isSuperAdmin = session?.role === 'super_admin';
 
   const visibleIds = useMemo(() => new Set(visibleStudents.map((s) => s.id)), [visibleStudents]);
   const activeStudents = visibleStudents.filter((s) => s.status === 'active');
   const leftStudents = visibleStudents.filter((s) => s.status === 'left');
 
-  const expectedFees = activeStudents.reduce((sum, s) => sum + s.totalFee, 0);
+  const expectedFees = activeStudents.reduce((sum, student) => {
+    const rows = installmentPlans.find((plan) => plan.studentId === student.id)?.rows ?? [];
+    return sum + rows
+      .filter((row) => row.status !== 'waived' && row.dueDate.startsWith(selectedMonth))
+      .reduce((rowSum, row) => rowSum + row.amount, 0);
+  }, 0);
   const collectedTotal = payments
     .filter((p) => visibleIds.has(p.studentId) && !p.reversedAt && p.paidAt.startsWith(selectedMonth))
     .reduce((sum, p) => sum + p.amount, 0);
   const cumulativeCollected = payments
     .filter((p) => visibleIds.has(p.studentId) && !p.reversedAt)
     .reduce((sum, p) => sum + p.amount, 0);
-  const remainingFees = Math.max(0, expectedFees - cumulativeCollected);
+  const totalLiability = activeStudents.reduce((sum, student) =>
+    sum + student.totalFee
+      + (student.feeIncludesAdmission ? 0 : student.admissionFee)
+      + (student.adjustmentTotal ?? 0), 0);
+  const remainingFees = Math.max(0, totalLiability - cumulativeCollected);
   const monthExpenses = isSuperAdmin
     ? expenses
-        .filter((e) => e.date.startsWith(selectedMonth))
+        .filter((e) => e.date.startsWith(selectedMonth) && !e.voidedAt)
         .reduce((sum, e) => sum + e.amount, 0)
     : 0;
   const netCashPosition = calculateNetCashPosition(collectedTotal, monthExpenses);
@@ -85,12 +109,7 @@ export const AdminReportsPage: React.FC = () => {
       : 0;
 
   const studentOfMonth = ranked[0];
-  const monthLabel =
-    selectedMonth === '2026-12'
-      ? 'December 2026'
-      : selectedMonth === '2026-11'
-      ? 'November 2026'
-      : 'October 2026';
+  const monthLabel = monthOptions.find((month) => month.id === selectedMonth)?.label ?? selectedMonth;
 
   const whatsappSummary = `The Inspire Business Academy (${monthLabel} Report)\nActive Students: ${activeStudents.length}\nExpected Fees: ${formatPKR(expectedFees)}\nCollected (${monthLabel}): ${formatPKR(collectedTotal)}\nRemaining Fees: ${formatPKR(remainingFees)}\nExpenses: ${formatPKR(monthExpenses)}\nNet Cash Position: ${formatPKR(netCashPosition)}\nStudent of the Month: ${studentOfMonth?.student.fullName ?? 'N/A'} (${studentOfMonth?.score ?? 0}%)`;
   const whatsappUrl = buildWhatsAppReportDraftUrl('923093534289', whatsappSummary);
@@ -135,13 +154,7 @@ export const AdminReportsPage: React.FC = () => {
         {/* Archive Selector + Export Actions */}
         <section className="bg-light-surface border border-light-outline-variant rounded-xl p-5 flex flex-wrap items-center justify-between gap-4 no-print">
           <div className="flex flex-wrap items-center gap-2">
-            {(
-              [
-                { id: '2026-12', label: 'December 2026' },
-                { id: '2026-11', label: 'November 2026' },
-                { id: '2026-10', label: 'October 2026' },
-              ] as const
-            ).map((m) => (
+            {monthOptions.map((m) => (
               <button
                 key={m.id}
                 type="button"
