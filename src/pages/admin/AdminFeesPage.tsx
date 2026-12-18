@@ -82,7 +82,8 @@ export const AdminFeesPage: React.FC = () => {
       setPresetType(existingPlan.presetType);
       setPlanRows(existingPlan.rows);
     } else {
-      const gross = selectedStudent.totalFee + (selectedStudent.discountAmount ?? 0);
+      const tuitionNet = selectedStudent.totalFee - (selectedStudent.feeIncludesAdmission ? selectedStudent.admissionFee : 0);
+      const gross = tuitionNet + (selectedStudent.discountAmount ?? 0);
       setGrossFeeInput(gross);
       setDiscountInput(selectedStudent.discountAmount ?? 0);
       setDiscountNote(selectedStudent.discountNote ?? '');
@@ -189,10 +190,10 @@ export const AdminFeesPage: React.FC = () => {
         discountNote: discountNote.trim() || undefined,
         netPayable,
         presetType,
-        remindersActive: true,
+        remindersActive: false,
         rows: planRows,
       });
-      setPlanMsg('Custom installment plan Supabase mein save ho gaya.');
+      setPlanMsg('Custom installment plan Supabase mein save ho gaya. Reminder automation abhi connect nahi hai.');
     } catch (error) {
       setPlanMsg(error instanceof Error ? error.message : 'Installment plan save nahi ho saka.');
     }
