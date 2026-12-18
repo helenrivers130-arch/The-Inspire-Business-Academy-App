@@ -8,7 +8,7 @@ import {
   computeDiarySummaryStats,
   filterDiaryEntries,
 } from '../../lib/diary';
-import { BATCHES, type BatchNumber } from '../../lib/domain';
+import { BATCHES, getAcademyToday, type BatchNumber } from '../../lib/domain';
 import {
   downloadSampleDailyTestJson,
   parseDailyTestJson,
@@ -85,7 +85,7 @@ export const AdminLearningOpsPage: React.FC = () => {
 
   // Manual multi-question test builder state
   const [testTitle, setTestTitle] = useState('');
-  const [testDate, setTestDate] = useState('2026-12-18');
+  const [testDate, setTestDate] = useState(getAcademyToday());
   const [testDurationMin, setTestDurationMin] = useState(25);
   const [testBatchScope, setTestBatchScope] = useState<'all' | BatchNumber>(
     isSuperAdmin ? 'all' : defaultBatch
@@ -267,7 +267,7 @@ export const AdminLearningOpsPage: React.FC = () => {
       : defaultBatch;
 
     const created = addDailyTest({
-      date: testDate || '2026-12-18',
+      date: testDate || getAcademyToday(),
       batchNumber: targetBatch,
       batchId: `batch-${targetBatch}`,
       targetAllBatches: effectiveAll,
@@ -335,7 +335,7 @@ export const AdminLearningOpsPage: React.FC = () => {
     const effectiveAll = isSuperAdmin ? pendingJsonTest.targetAllBatches : false;
     const targetBatch = isSuperAdmin ? pendingJsonTest.batchNumber : defaultBatch;
     const created = addDailyTest({
-      date: pendingJsonTest.date || '2026-12-18',
+      date: pendingJsonTest.date || getAcademyToday(),
       batchNumber: targetBatch,
       batchId: `batch-${targetBatch}`,
       targetAllBatches: effectiveAll,
@@ -399,7 +399,7 @@ export const AdminLearningOpsPage: React.FC = () => {
       description: resDesc.trim() || '24/7 module guide',
       url: resUrl.trim(),
       batchScope: isSuperAdmin ? 'all' : defaultBatch,
-      publishedAt: '2026-12-18',
+      publishedAt: getAcademyToday(),
     });
     setResTitle('');
     setResDesc('');
@@ -415,7 +415,7 @@ export const AdminLearningOpsPage: React.FC = () => {
       batchNumber: isSuperAdmin ? undefined : defaultBatch,
       category: annCategory,
       pinned: annPinned,
-      publishAt: '2026-12-18',
+      publishAt: getAcademyToday(),
     });
     setAnnTitle('');
     setAnnBody('');
@@ -1022,7 +1022,7 @@ export const AdminLearningOpsPage: React.FC = () => {
                           rows={5}
                           value={testJsonText}
                           onChange={(e) => setTestJsonText(e.target.value)}
-                          placeholder='{"title":"Weekly Quiz","date":"2026-12-18","durationMinutes":25,"batchNumber":"all","questions":[{"prompt":"...","options":["A","B","C","D"],"correctKey":"A"}]}'
+                          placeholder='{"title":"Weekly Quiz","date":"YYYY-MM-DD","durationMinutes":25,"batchNumber":"all","questions":[{"prompt":"...","options":["A","B","C","D"],"correctKey":"A"}]}'
                           className="rounded-lg border border-light-outline-variant bg-pure-white p-3 font-mono text-[11.5px] text-midnight-navy"
                         />
                         <div className="flex flex-wrap gap-2">
