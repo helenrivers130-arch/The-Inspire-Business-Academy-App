@@ -732,7 +732,7 @@ export const AcademyProvider: React.FC<{ children: React.ReactNode }> = ({ child
             paidAt: row.paid_at ?? undefined,
           }));
         const discountAmount = Number(account.discount_total ?? 0);
-        const netPayable = Number(account.total_fee ?? 0);
+        const netPayable = Math.max(0, Number(account.total_fee ?? 0) - (account.fee_includes_admission ? Number(account.admission_fee ?? 0) : 0));
         return {
           id: account.id,
           studentId: account.student_id,
@@ -1633,7 +1633,7 @@ const setLanguage = (lang: LanguageCode) => setLanguageState(lang);
 
     const { data: account, error: reloadError } = await client
       .from('student_fee_accounts')
-      .select('id,student_id,total_fee,discount_total,discount_note,plan_type,reminders_active,updated_at,fee_installments(id,installment_number,due_date,amount_due,status,paid_amount,paid_at)')
+      .select('id,student_id,total_fee,admission_fee,fee_includes_admission,discount_total,discount_note,plan_type,reminders_active,updated_at,fee_installments(id,installment_number,due_date,amount_due,status,paid_amount,paid_at)')
       .eq('id', accountId)
       .single();
     if (reloadError || !account) throw new Error('Installment plan was saved but could not be reloaded.');
@@ -1652,10 +1652,10 @@ const setLanguage = (lang: LanguageCode) => setLanguageState(lang);
     const saved: InstallmentPlan = {
       id: account.id,
       studentId: account.student_id,
-      grossFee: Number(account.total_fee) + Number(account.discount_total ?? 0),
+      grossFee: Math.max(0, Number(account.total_fee) - (account.fee_includes_admission ? Number(account.admission_fee ?? 0) : 0)) + Number(account.discount_total ?? 0),
       discountAmount: Number(account.discount_total ?? 0),
       discountNote: account.discount_note ?? undefined,
-      netPayable: Number(account.total_fee),
+      netPayable: Math.max(0, Number(account.total_fee) - (account.fee_includes_admission ? Number(account.admission_fee ?? 0) : 0)),
       presetType: account.plan_type ?? plan.presetType,
       remindersActive: Boolean(account.reminders_active),
       rows,
@@ -1664,7 +1664,7 @@ const setLanguage = (lang: LanguageCode) => setLanguageState(lang);
     };
     setInstallmentPlans((prev) => [saved, ...prev.filter((item) => item.studentId !== plan.studentId)]);
     setStudents((prev) => prev.map((student) => student.id === plan.studentId
-      ? { ...student, totalFee: saved.netPayable, discountAmount: saved.discountAmount, discountNote: saved.discountNote }
+      ? { ...student, totalFee: saved.netPayable + (student.feeIncludesAdmission ? student.admissionFee : 0), discountAmount: saved.discountAmount, discountNote: saved.discountNote }
       : student));
     appendAudit('SAVED_CUSTOM_INSTALLMENT_PLAN', 'installment_plan', plan.studentId, `Net ${plan.netPayable}`);
     return saved;
