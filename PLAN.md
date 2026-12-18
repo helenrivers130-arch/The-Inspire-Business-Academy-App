@@ -1,180 +1,166 @@
-# The Inspire Business Academy App — Project Plan
+# The Inspire Business Academy App — Execution Plan
 
 **Last reviewed:** 2026-12-19  
-**Branch:** `main` only  
-**Status:** Database foundation and Pages/R2 runtime deployed; complete application data integration and production QA remain in progress — not production-ready.  
-**Source of truth:** GitHub `main`, live Supabase project, Cloudflare Pages/Workers/R2, and the six approved project documents.
+**Working branch:** `main` only  
+**Overall status:** Secure Supabase foundation, Cloudflare Pages/R2 runtime and several database-backed workflows are implemented. The application is **not production-ready** until the latest deployment, Auth settings and real end-to-end workflows are verified.
 
-## Verified project references
+## Project references
 
 - GitHub: https://github.com/helenrivers130-arch/The-Inspire-Business-Academy-App
-- Default branch: `main`
-- Supabase project: `The Inspire Business Academy App` (`xunmyolqmmqdroopzsnm`), region `eu-west-1`
+- Supabase project: `xunmyolqmmqdroopzsnm` (EU West)
 - Cloudflare Pages project: `the-inspire-business-academy-app`
-- Production Pages hostname: `the-inspire-business-academy-app.pages.dev`
-- Cloudflare Worker config name: `inspire-business-academy`
-- R2 buckets: `inspire-academy-private`, `inspire-academy-public` (EU jurisdiction, EEUR location)
-- Initial GitHub commit audited: `ff24f4ef28cfef31f7ce0453745d7ea5b2475872`
+- Stable hostname: `https://the-inspire-business-academy-app.pages.dev`
+- Cloudflare R2: `inspire-academy-private`, `inspire-academy-public` (both EU)
+- Owner Super Admin: `theinspirebusinessacademy@gmail.com`
 
 ## Status legend
 
-- [x] Verified complete
-- [~] Partially complete / implemented but not fully verified
+- [x] Implemented and independently verified
+- [~] Implemented; live or end-to-end verification remains
 - [ ] Pending
-- [!] Blocked or requires an explicit owner decision
+- [!] Requires owner action/decision
 
-## 1. Repository and project governance
+## 1. Repository and release engineering
 
-- [x] Confirm repository is public, default branch is `main`, and connected GitHub identity has push permission.
-- [x] Inspect root structure, frontend, Supabase migration, Worker, PWA setup, and six project documents.
-- [x] Add this root `PLAN.md` as the execution checklist.
-- [x] Create `docs/PROJECT_WORKING_RULES.md` and `docs/NEW_CHAT_HANDOFF.md`.
-- [x] Create `PROJECT_ROADMAP.md`.
-- [x] Move all 59 AI Studio/Stitch reference files out of `public/assets/aistudio` into `design-reference/aistudio`; preserve the originals in GitHub without shipping them to the public site.
-- [x] Generate and commit `package-lock.json` with GitHub Actions, remove `bun.lock`/`bun.lockb`, preserve root `.npmrc`, and verify a successful npm-based Cloudflare build.
-- [x] Add npm overrides for vulnerable transitive `glob`/`minimatch` packages; regenerated lockfile resolves patched versions (`glob 14.0.9`, `minimatch 11.0.18`); CI dependency audit reports zero vulnerabilities.
-- [x] Rename package metadata and lockfile root package name to `the-inspire-business-academy-app`.
-- [x] Add GitHub CI checks for TypeScript, unit tests, dependency audit and production build; latest verified run `50392587824` passed on commit `207576f5b07d524f33947efc67a491b1086ee9cc` (0 npm vulnerabilities).
+- [x] Audit the Google AI Studio React + TypeScript + Vite project and retain the existing Stitch-inspired UI.
+- [x] Commit the project plan, roadmap, working rules and handoff document.
+- [x] Move 59 AI Studio/Stitch reference files out of public assets into `design-reference/aistudio`.
+- [x] Use npm lockfile only; `.npmrc` contains `legacy-peer-deps=true`; remove Bun lockfiles.
+- [x] Pin patched transitive `glob` and `minimatch` dependencies through npm overrides.
+- [x] CI checks TypeScript, unit tests, dependency audit and production build.
+- [x] Last completed CI run for commit `0c8319e` passed; audit reported zero vulnerabilities.
+- [~] Newest CI run for current main commit `756447a` was queued at last check; verify completion before release.
+- [x] Keep changes directly on `main`; do not create pull requests.
 
-## 2. Frontend / application functionality
+## 2. Live infrastructure baseline
 
-- [x] Confirm React + TypeScript + Vite frontend and existing public, student, and admin page families.
-- [x] Confirm PWA plugin, manifest generation, and service-worker configuration are present in source.
-- [!] `AcademyContext` still imports extensive demo fixtures and keeps most application data in client-side React state; this remains the largest frontend/backend gap.
-- [~] Student/admin login code now uses Supabase Auth and trusted `user_roles`; end-to-end production sign-in still needs verification after the latest Pages env update.
-- [x] Removed the fake activation success state; secure invite/activation flow remains pending implementation.
-- [~] Public admissions persistence is implemented through a Pages API proxy and `submit-admission` Edge Function; the database RPC is service-role-only with 3-per-contact/hour and 50-global/hour limits plus a honeypot. SQL function was tested inside a rollback transaction and anon/authenticated EXECUTE is false; live HTTP form verification and Turnstile remain.
-- [~] Deployed Pages Function now performs Supabase JWT/role checks and actual R2 upload/read/delete with database metadata; client-side image compression and end-to-end upload testing remain pending.
-- [~] Replace demo authentication with Supabase Auth while preserving the approved UI; code updated, production sign-in not yet manually tested.
-- [ ] Replace demo CRUD/state with typed Supabase/Worker services using the canonical schema.
-- [ ] Implement server-side role and batch authorization for all protected operations.
-- [~] Implemented public admission validation/persistence/rate limiting and honeypot; Turnstile integration and live form test remain.
-- [ ] Implement single-use student activation and password recovery.
-- [ ] Implement secure media processing: decode, resize, re-encode, compress, reject if processed file is not smaller, then upload through Worker.
-- [ ] Complete all public, student, and admin journeys with loading/empty/error/success states.
-- [ ] Remove demo-only labels, seeded records, preview toggles, and quick-login controls from production UI only after replacement flows are tested.
-- [ ] Verify Urdu RTL, responsive layouts, accessibility, and all 25 approved screen concepts.
-- [ ] Verify PWA install/update/offline behavior; never cache private data or falsely report offline submissions as successful.
+- [x] Reuse the existing Supabase project; do not create a second project.
+- [x] Confirm the specified owner Auth account exists and assign its protected `super_admin` role.
+- [x] Apply 23 forward-only Supabase migrations; matching timestamped SQL files are in `supabase/migrations/`.
+- [x] Verify 42 public base tables, 88 public RLS policies and 0 public tables without RLS.
+- [x] Confirm no demo/operational records were seeded: students 0, admissions inquiries 0, diary entries 0, fee payments 0, attendance 0, holidays 0.
+- [x] Create private and public R2 buckets in EU jurisdiction.
+- [x] Configure Pages project with Supabase public URL/anon key variables and R2 bindings.
+- [~] Previous Pages deployment succeeded with Pages Functions and both R2 bindings. The newest deployment for `756447a` was queued at last check; verify final production stage and `uses_functions=true`.
+- [!] Supabase Auth leaked-password protection is still disabled; owner must enable it in the Dashboard.
+- [!] Supabase Auth Site URL and invite redirect allowlist require manual Dashboard verification:
+  `https://the-inspire-business-academy-app.pages.dev/student/login?type=invite`.
 
-## 3. Supabase
+## 3. Authentication and student provisioning
 
-### Live baseline
+- [x] Replace demo login shortcuts with Supabase Auth and trusted role loading from protected `user_roles`.
+- [x] Add owner profile and `super_admin` role for `theinspirebusinessacademy@gmail.com`.
+- [x] Add secure invite/activation UI; student sets password through the Supabase invite flow.
+- [x] Deploy `create-student` Supabase Edge Function with JWT verification enabled.
+- [x] Admin Add Student calls Pages `POST /api/v1/students`, which validates JWT/role and proxies to `create-student`.
+- [x] Provisioning creates Auth invite, profile, role, student record, fee account, enrollment and scheduled installments.
+- [~] Student provisioning code and activation link are implemented; real invitation email, activation and first login have not been live-tested.
+- [ ] Verify Super Admin can access all batches and Batch Admin is limited to exactly one assigned batch.
+- [ ] Verify students can access only their own records and cannot call privileged operations.
 
-- [x] Confirm the existing Supabase project is `ACTIVE_HEALTHY`; reuse it (do not create another project).
-- [x] Confirm the specified owner email exists in `auth.users` and is email-verified.
-- [x] Confirm no application tables currently exist in `public` or `private`.
-- [x] Confirm migration history is empty.
-- [x] Identify the existing `ensure_rls` event trigger and public `rls_auto_enable()` SECURITY DEFINER function.
-- [x] Revoke direct EXECUTE from `PUBLIC`, `anon`, and `authenticated` on `public.rls_auto_enable()`; verify both client roles can no longer execute it and `ensure_rls` remains present.
-- [x] Re-run Supabase security/performance checks after schema implementation; no remaining security warning except leaked-password protection.
-- [x] Review, harden and apply 14 forward-only schema/RLS/helper/media/admissions/diary migrations; applied versions are represented by matching timestamped files in GitHub.
-- [x] Apply forward-only schema migrations; no existing tables/data were dropped or reset.
-- [x] Seed four batches, the All-in-One program with 12 modules, five weekday activity blocks per batch, Asia/Karachi timezone and PKR currency; no fake students, payments, attendance or inquiries were seeded.
-- [x] Create the owner profile and assign `super_admin` in protected `user_roles` for the verified existing Auth account.
-- [x] Authorization uses the protected `user_roles` table and private-schema helper functions; user-editable metadata is not trusted.
-- [x] Verify RLS enabled on all 42 public tables; 86 policies are present. Basic Super Admin and unassigned-identity access checks passed.
-- [x] Add diary composer fields, private R2 attachment join table and student-own-draft RLS policies.
-- [ ] Ensure Batch Admin is isolated to exactly one assigned batch and students can only access their own records.
-- [ ] Keep answer keys, financial mutations, authoritative typing/test scoring, and privileged operations server-side.
-- [x] Frontend and Pages use only the public Supabase anon key; no service-role key was added to source or frontend.
-- [!] Leaked-password protection is the remaining Supabase security warning; Auth URL/redirect, password, session and email settings still need final configuration.
-- [ ] Generate and commit TypeScript database types after schema is stable.
-- [ ] Verify backups/recovery options before production data operations.
+## 4. Public admissions
 
-## 4. Cloudflare Pages, Worker, and R2
+- [x] Public admissions form uses Pages `POST /api/v1/admissions` and Supabase Edge Function `submit-admission`.
+- [x] Server-side validation and a honeypot are implemented.
+- [x] The Edge Function computes a contact fingerprint; database limits are 3 submissions per contact/hour and 50 total/hour.
+- [x] `public.submit_admission_inquiry` is executable only by `service_role`; `anon` and `authenticated` cannot execute it.
+- [x] Super Admin inquiry list loads persisted records and status updates write to Supabase.
+- [x] SQL submission function was tested inside a rolled-back transaction; no test inquiry was persisted.
+- [~] Live browser/HTTP submission and admin follow-up workflow still need verification.
+- [ ] Add Cloudflare Turnstile if the owner wants CAPTCHA protection; the consent checkbox is not CAPTCHA.
 
-- [x] Confirm Cloudflare account connection and account access.
-- [x] Confirm Pages project is linked to this GitHub repository, production branch `main`, build command `npm run build`, output `dist`.
-- [x] Confirm Pages Functions deployment succeeded; R2 bindings include both EU-jurisdiction buckets.
-- [x] Configure production and preview Supabase URL/anon-key variables in Pages project settings; production deployment must be triggered and re-verified after the latest settings update.
-- [x] Confirm Pages Functions are enabled (`uses_functions: true`) and deployed from GitHub `main`.
-- [x] Create `inspire-academy-private` R2 bucket in EU jurisdiction.
-- [x] Create `inspire-academy-public` R2 bucket in EU jurisdiction.
-- [x] Verify both R2 buckets by listing them in the EU jurisdiction.
-- [x] Browser-to-R2 direct CORS is not enabled; media flows through same-origin Pages Functions, so buckets remain private to the Worker binding.
-- [ ] Configure a verified custom domain for public media (owner/domain approval required); keep private bucket inaccessible publicly.
-- [~] Implemented and deployed Pages media routes with Supabase JWT/role/scope checks, MIME/size checks, random object keys and media metadata. Client-side image compression and end-to-end upload/read/delete verification remain pending.
-- [x] Bind `PRIVATE_BUCKET` and `PUBLIC_BUCKET` in Wrangler and Pages production/preview configurations with EU jurisdiction.
-- [x] Current Pages media function uses the public Supabase anon key plus each user's JWT and RLS; no service-role or R2 secret is stored in code.
-- [x] Configure `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `SUPABASE_URL`, and `SUPABASE_ANON_KEY` in production and preview Pages settings; trigger and verify a new production deployment.
-- [ ] Verify exact production deployment after code and environment changes.
+## 5. Attendance, holidays and diary
 
-## 5. Authentication and Super Admin bootstrap
+- [x] Attendance loads from Supabase; scoped mark, bulk mark, edit and delete operations are database-backed.
+- [x] Academy holidays load from and save to Supabase; only Super Admin can create them.
+- [x] Attendance calendar uses the academy-local date/month and does not show misleading 100% values when there is no attendance data.
+- [x] Diary composer fields are represented in `diary_entries`.
+- [x] Student RLS permits only own draft creation/edit/deletion and submission for review.
+- [x] `diary_entry_media` links diary entries to up to four private R2 media objects.
+- [x] Diary image helper validates, resizes/compresses and uploads through Pages Worker; private reads/deletes are permission-checked.
+- [x] Admin diary feedback/review and moderation deletion persist to Supabase; moderation attempts R2 cleanup.
+- [~] Attendance, holiday, diary and private R2 flows have not yet been live-tested with real signed-in student/admin sessions.
 
-- [x] Confirm `theinspirebusinessacademy@gmail.com` exists in Supabase Auth and is email-verified.
-- [x] Create corresponding protected `profiles` row after schema migration; verified for owner.
-- [x] Assign `super_admin` role using trusted database operation; verified in `public.user_roles`.
-- [x] Verify role is loaded from protected `user_roles`, not user-editable metadata.
-- [ ] Verify Admin login accepts only real Supabase Auth credentials and actual server-side role.
-- [ ] Verify owner can access all four batches and unauthorized users cannot access admin routes/APIs.
+## 6. Fees, installment plans and receipts
 
-## 6. Deployment configuration and release QA
+- [x] Fee payments load from Supabase and are inserted through the authenticated database path.
+- [x] Database triggers validate student/fee account, batch scope and remaining balance.
+- [x] Database generates receipt number, verification nonce and verification hash; browser does not generate authoritative receipt identity.
+- [x] Payments can be linked to an installment; payment triggers update installment paid amount/status.
+- [x] Receipts are immutable; corrections use Super Admin-only reversal with actor bound to the authenticated user.
+- [x] `save_student_fee_plan` atomically validates and persists plan rows/settings; plan replacement is blocked once payments exist.
+- [x] Installment guard prevents manual financial-value/paid-status tampering; unpaid rows may be waived/reopened.
+- [x] Admin Fees and student-management quick-payment forms await database success before showing receipt confirmation.
+- [~] Fee plan, payment, reversal and receipt display have not yet been live-tested with a real student account.
+- [ ] Add a public receipt-verification page/endpoint using the stored nonce/hash.
+- [ ] Verify partial payments, installment allocation, reversal and balance recalculation end to end.
 
-- [x] Confirm Cloudflare Pages build and latest deployment success at initial commit.
-- [x] Align `wrangler.jsonc` with Pages Functions (`pages_build_output_dir`) and EU R2 bindings; Pages deployment reports `uses_functions: true`.
-- [x] Verify npm lockfile generation, Bun lock removal, `.npmrc`, and successful npm Cloudflare build.
-- [ ] Confirm SPA deep-link refresh works.
-- [ ] Confirm environment variable names and placement for Pages vs Worker.
-- [~] TypeScript, unit tests, dependency audit and production build passed in CI run `50392587824`; secret scan and full production security/E2E checks remain pending.
-- [ ] Test public admission, student login/activation, admin login, batch isolation, fees, attendance, tests, typing, diary, learning resources, and R2 upload/download.
-- [ ] Test desktop/mobile, Urdu RTL, PWA install/update, offline restrictions, and accessibility.
-- [ ] Verify deployment corresponds to exact `main` commit and production behavior.
-- [ ] Obtain owner manual acceptance; do not mark manual acceptance complete before confirmation.
+## 7. Cloudflare Pages Functions and R2
 
-## 7. Safety and working rules
+- [x] Pages Functions are configured in `functions/api/v1/[[path]].ts`.
+- [x] `GET /api/v1/health`.
+- [x] `POST /api/v1/media` — authenticated upload, role/batch scope, MIME/signature and size validation.
+- [x] `GET /api/v1/media/:id` — permission-checked private/public read.
+- [x] `DELETE /api/v1/media/:id` — permission-checked delete/soft-delete.
+- [x] `POST /api/v1/students` — authenticated admin proxy to student provisioning.
+- [x] `POST /api/v1/admissions` — public proxy to admissions Edge Function.
+- [x] R2 media bytes stay in Cloudflare R2; Supabase stores metadata/object keys only.
+- [x] Pages environment has public Supabase URL/anon key only; no service-role key or R2 credential is in frontend/GitHub.
+- [~] Latest Pages deployment for `756447a` was queued at last check. Verify it completes and the Pages deployment reports both R2 bindings and Functions enabled.
+- [ ] Live-test upload/read/delete for private R2 objects with student, Batch Admin and Super Admin roles.
+- [!] Configure a public-media custom domain only after owner/domain approval; keep private media inaccessible publicly.
 
-- Work on `main` only; no branches or pull requests.
-- Preserve the approved Stitch UI and existing useful functionality.
-- Never delete/overwrite existing business data or perform destructive changes without explicit approval.
+## 8. PWA and UI QA
+
+- [x] `vite-plugin-pwa`, manifest, install icons, Apple touch icon, offline page and update prompt are in place.
+- [x] Large content images are excluded from precache; last verified precache was approximately 1.06 MB.
+- [x] Date defaults use the academy timezone (`Asia/Karachi`), not fixed demo dates.
+- [~] PWA install/update/offline behavior still needs Android, iPhone and desktop verification.
+- [ ] Verify mobile/tablet/desktop layouts, Urdu RTL, accessibility and every route.
+- [!] The separate Stitch UI code ZIP is not attached; the supplied planning ZIP contains the six Markdown planning documents. Pixel-level comparison to the Stitch HTML/CSS source remains blocked until the UI ZIP is provided.
+- [!] PRD says “No parent accounts” while existing code contains a parent magic-link portal. Keep it unchanged until the owner confirms whether this read-only portal is intended.
+
+## 9. Remaining Supabase integration
+
+- [~] Expenses: latest code removes a false receipt-attestation claim and uses academy-local month; verify whether expense CRUD is fully database-backed before marking complete.
+- [ ] Daily tests, test attempts, answer keys and server-side scoring.
+- [ ] Typing sessions and authoritative WPM/accuracy persistence.
+- [ ] Learning resources and resource progress.
+- [ ] Announcements and read acknowledgements.
+- [ ] Portfolio projects and profile media.
+- [ ] Certificates and public certificate verification.
+- [ ] Student notes, badges and persistent audit logs.
+- [ ] Batch Admin management and assignment workflows.
+- [ ] Parent magic links, if retained after owner decision.
+- [ ] Hall-of-fame records and any remaining dashboard aggregates.
+- [ ] Generate/commit TypeScript database types after schema stabilizes.
+
+## 10. Security and quality follow-up
+
+- [x] Security advisor no longer reports public execution on the RLS auto-enable function.
+- [x] Current security warning count: one — leaked-password protection disabled.
+- [x] Current performance warning count: 35 — multiple permissive policies. A fee-payment auth init-plan warning was fixed.
+- [ ] Review/consolidate the remaining 35 permissive-policy warnings without weakening RLS.
+- [ ] Verify Supabase backup/recovery settings before real operational data is entered.
+- [ ] Run a complete role/batch isolation review across every API and table.
+- [ ] Run a production smoke test for health, auth, student invite, admissions, diary, fees and R2.
+- [ ] Obtain owner manual acceptance; do not mark production-ready before it is received.
+
+## Immediate next actions
+
+1. Verify the latest CI run and Cloudflare Pages deployment for current `main` commit `756447a`.
+2. Manually configure Supabase Auth Site URL/redirect allowlist and enable leaked-password protection.
+3. Live-test student invite, admissions, attendance, diary/R2 and fees using authorized test accounts; do not create fake production data.
+4. Implement receipt verification and Turnstile if approved.
+5. Continue remaining modules listed above and clear RLS performance warnings.
+6. Keep this checklist, `PROJECT_ROADMAP.md` and `docs/NEW_CHAT_HANDOFF.md` synchronized.
+
+## Operating rules
+
+- Commit directly to `main`; no pull requests.
+- Preserve the existing approved UI and avoid unnecessary redesign.
 - Never use Supabase Storage; all media belongs in Cloudflare R2.
-- Never expose service-role keys, private credentials, or tokens.
-- Do not use real customer/student records for testing.
-- Do not mark a task complete based only on code written or a successful build.
-- Keep implementation, automated checks, CI, deployment, production verification, and owner manual acceptance as separate statuses.
-
-## Verified updates after initial audit
-
-- GitHub documentation commits created: `PLAN.md`, `PROJECT_ROADMAP.md`, `docs/PROJECT_WORKING_RULES.md`, and `docs/NEW_CHAT_HANDOFF.md`.
-- Both R2 buckets are confirmed present when listing the `eu` jurisdiction; a default-jurisdiction listing correctly returned none because these buckets are EU-jurisdiction buckets.
-- Supabase security advisor was rerun after the function privilege revocation: the prior public `rls_auto_enable()` EXECUTE findings are cleared. Leaked-password protection remains the outstanding Auth warning.
-- Cloudflare Pages automatically deployed commit `17bf74f71a9904ee7d45a2d5726d291c5499a612` successfully. A newer deployment for `ac0e2e6cbdc944c8a3736c98fa4b00e4272fba82` was still queued at the last check.
-
-## Current next actions
-
-1. Verify the latest Pages deployment after the npm lockfile/security override and Edge Function changes; confirm all Supabase env vars, EU R2 bindings and `uses_functions: true`.
-2. Verify `/api/v1/health`, then test authenticated R2 upload/read/delete and student provisioning with an authorized account (do not create fake production student data).
-3. Implement the client-side media helper and wire diary attachment upload/read/delete to the new `diary_entry_media` relation; then extend to portfolio and receipts.
-4. Replace remaining demo/in-memory data and CRUD with Supabase-backed services; student provisioning and public admissions code are implemented but not live-tested. Next prioritize fees, attendance, tests, typing and diary.
-5. Configure Supabase Auth Site URL/allowed redirect `https://the-inspire-business-academy-app.pages.dev/student/login?type=invite` and enable leaked-password protection (requires Dashboard access not available through connected tools).
-6. Complete PWA, mobile, security, performance and owner manual acceptance checks.
-
-
-## Verified updates — 2026-12-19
-
-- [x] Removed unused production demo/sample record exports from `src/data/seedData.ts`; curriculum and typing defaults remain. Domain test fixtures now live in `src/test/fixtures.ts` only.
-- [x] Public admissions database migration is applied and filename matches remote migration version `20261218212522`; anonymous direct execution is revoked and only `service_role` can execute the submission RPC.
-- [x] Applied admission rate-limit migrations `20261219000800` and `20261219000900`; global and per-contact limits are enforced inside PostgreSQL.
-- [x] `submit-admission` Supabase Edge Function is ACTIVE (version 2, public endpoint); Pages Worker proxies to it. Production form submission remains unverified.
-- [x] Verified owner profile: `theinspirebusinessacademy@gmail.com`, display name `Super Admin`, role `super_admin`, active.
-- [~] `create-student` source now calculates installment amounts server-side and adjusts the final installment for rounding; deployed Edge Function remains version 4, so this source correction is not yet live.
-- [~] Cloudflare production deployment for exact commit `207576f5b07d524f33947efc67a491b1086ee9cc` was still in clone/build at last check; do not mark deployed until its final stage succeeds.
-- [!] The attached `Website Building Plans Files.zip` contains the six Markdown planning documents, not the separate Stitch UI ZIP (50 desktop/mobile HTML screen variants). Pixel-level Stitch comparison cannot be completed until that UI ZIP is available.
-- [!] PRD says “No parent accounts”; the existing code includes a parent magic-link portal. Keep it unchanged until owner confirms whether that read-only portal is intended.
-- [!] Supabase leaked-password protection remains disabled; Auth security setting and invite redirect allow-list require Dashboard verification.
-
-## Verified backend slices — 2026-12-19
-
-- [x] Attendance now loads from Supabase and supports scoped admin mark, bulk mark, edit and delete operations. Batch UUIDs are sourced from the student record; unmarked students are no longer counted as present.
-- [x] Academy holidays now load from and save to Supabase; only Super Admin can create them.
-- [x] Student attendance calendar uses the current academy-local month; no-record attendance and punctuality metrics display as unavailable rather than a misleading 100%.
-- [x] Daily diary CRUD, admin review/moderation and linked private R2 attachments are database-backed. Image uploads are decoded, resized, re-encoded and compressed in the browser before R2 upload; Worker validates image signatures, size and scope.
-- [x] R2 metadata records purpose and original filename. Private image reads/deletes require authenticated access.
-- [x] Latest verified CI run `50394768377` passed TypeScript, unit tests, npm audit (0 vulnerabilities) and production build.
-- [x] Latest production Pages deployment `55be1405-01f6-4ee8-985c-ee1c3e443daa` completed successfully for commit `7185d47b3260fffe37f6f8fe0c2c01a66d1ef7cd`; Pages Functions and both R2 bindings are present.
-- [!] Fees/payments/installment plans, expenses, daily tests, typing sessions, resources, announcements, portfolio/profile media, and persistent audit logging still need Supabase-backed CRUD. Do not call the whole app production-ready.
-- [~] Pages Worker now validates fee totals/duration and batch/gender, and overwrites the client monthly-installment value before calling `create-student`. The deployed Supabase Edge Function remains version 4; its source also has the final-installment rounding correction but has not been redeployed.
-- [!] No live browser end-to-end test has been completed; database counts remain 0 for students, admissions, attendance, diary entries and fee payments. No fake production records were created.
-
-
-
-Latest release verification: commit `7185d47b3260fffe37f6f8fe0c2c01a66d1ef7cd`; CI run `50394768377` passed and Cloudflare production deployment `55be1405-01f6-4ee8-985c-ee1c3e443daa` succeeded with Pages Functions and both R2 buckets.
+- Never expose service-role keys, R2 credentials or private tokens in frontend code or GitHub.
+- Do not delete/overwrite existing data or perform destructive migrations without explicit approval.
+- Do not reintroduce demo students, payments, attendance, diary entries or inquiries.
+- Distinguish code complete, automated test pass, deployment pass, live verification and owner acceptance.
