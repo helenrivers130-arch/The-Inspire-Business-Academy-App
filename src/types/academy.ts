@@ -32,6 +32,7 @@ export interface StudentRecord {
   monthlyInstallment: number;
   discountAmount?: number;
   discountNote?: string;
+  adjustmentTotal?: number;
   activationStatus: 'pending' | 'activated';
   activationLink?: string;
   publicShowcaseConsent: boolean;
