@@ -233,7 +233,7 @@ export const StudentProgressPage: React.FC = () => {
                   credentialTitle: 'Certificate of Digital Mastery',
                   certificateNumber: myCerts[0]?.certificateNumber,
                   verificationNonce: myCerts[0]?.verificationNonce,
-                  metricsSummary: `${myMetrics.compositeScore}% Composite Score • ${mastery.tier} Tier • ${myMetrics.avgEnWpm} WPM EN / ${myMetrics.avgUrWpm} WPM UR`,
+                  metricsSummary: myCerts[0]?.metricsSummary,
                 })
               }
               className="min-h-[34px] px-3 rounded-sm bg-inspire-teal text-midnight-navy font-label text-[11px] font-bold inline-flex items-center gap-1 hover:bg-inspire-teal/90 transition-colors"
