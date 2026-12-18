@@ -66,6 +66,7 @@
 
 ## Frontend status and remaining gaps
 - Admin and student login code has been changed from local/demo sessions to Supabase Auth password sign-in.
+- Demo fixture arrays and local-storage seeded student/attendance/payment/diary/test data have been removed from active application state; the context loads real student records from Supabase and waits for that load before protected routes render.
 - Admin role is loaded from protected `user_roles`; client-side role picker and fake demo login buttons were removed.
 - Route guards wait for Supabase session hydration.
 - Fake activation success UI was removed; secure invitation/activation is still pending.
@@ -76,7 +77,8 @@
 - Most of `AcademyContext` still contains demo fixtures and client-side in-memory CRUD. Do not treat these pages as production-ready until replaced with Supabase-backed services.
 - The current R2 API requires the browser to resize/compress the image first and send `X-Original-Size`; the client compression helper and UI wiring are still pending.
 - Admissions submission still needs persistent storage, validation, rate limiting and Turnstile/bot protection.
-- Student provisioning, fee/attendance/test/typing/diary/portfolio/announcement/resource data loading and CRUD remain to be integrated.
+- Student provisioning code is implemented via `create-student` Edge Function and Pages API; profile/role/student/fee/enrollment/installments and invite link are created. The admin form and invite activation page are wired, but live test is pending.
+- Fee/attendance/test/typing/diary/portfolio/announcement/resource data loading and CRUD remain to be integrated.
 - Parent Portal appears in the code/UI but is not clearly specified in the approved App Flow; do not remove it without owner confirmation.
 - PWA exists; retest after the asset move and ensure no private/auth/API data is cached.
 
