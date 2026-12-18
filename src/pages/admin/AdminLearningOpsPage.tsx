@@ -1812,7 +1812,7 @@ export const AdminLearningOpsPage: React.FC = () => {
                 {resType === 'external_video' ? (
                   <input
                     type="url"
-                    required
+                    required={!resFile}
                     value={resUrl}
                     onChange={(e) => setResUrl(e.target.value)}
                     placeholder="Paste a real YouTube or video URL"
