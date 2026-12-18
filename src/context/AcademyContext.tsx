@@ -203,7 +203,8 @@ interface AcademyContextValue {
     rowId: string,
     status: 'pending' | 'paid' | 'waived'
   ) => Promise<boolean>;
-  recordExpense: (payload: Omit<ExpenseRecord, 'id' | 'recordedBy'>) => ExpenseRecord;
+  recordExpense: (payload: Omit<ExpenseRecord, 'id' | 'recordedBy' | 'voidedAt' | 'voidReason'>) => Promise<ExpenseRecord>;
+  voidExpense: (expenseId: string, reason: string) => Promise<void>;
   addDailyTest: (test: Omit<DailyTest, 'id'>) => DailyTest;
   updateDailyTestStatus: (testId: string, status: DailyTest['status']) => void;
   deleteDailyTest: (testId: string) => void;
@@ -749,6 +750,49 @@ export const AcademyProvider: React.FC<{ children: React.ReactNode }> = ({ child
       }));
     };
     void loadInstallmentPlans();
+    return () => { active = false; };
+  }, [session?.userId, session?.role]);
+
+  useEffect(() => {
+    const client = supabase;
+    if (!client || session?.role !== 'super_admin') {
+      setExpenses([]);
+      return;
+    }
+    let active = true;
+    const loadExpenses = async () => {
+      const { data, error } = await client
+        .from('expenses')
+        .select('id,title,amount,expense_date,payment_method,vendor,description,receipt_object_id,recorded_by,voided_at,void_reason,expense_categories(name)')
+        .order('expense_date', { ascending: false });
+      if (!active) return;
+      if (error) {
+        setExpenses([]);
+        return;
+      }
+      const validCategories: ExpenseRecord['category'][] = [
+        'Lab Utilities', 'Equipment & Maintenance', 'Instructor & Staff',
+        'Rent & Facility', 'Stationery & Print', 'Other',
+      ];
+      setExpenses((data ?? []).map((row) => {
+        const categoryName = row.expense_categories?.name as ExpenseRecord['category'] | undefined;
+        return {
+          id: row.id,
+          title: row.title,
+          category: categoryName && validCategories.includes(categoryName) ? categoryName : 'Other',
+          amount: Number(row.amount),
+          date: row.expense_date,
+          method: row.payment_method,
+          vendor: row.vendor ?? '',
+          description: row.description ?? undefined,
+          receiptAttached: Boolean(row.receipt_object_id),
+          recordedBy: row.recorded_by ?? 'Super Admin',
+          voidedAt: row.voided_at ?? undefined,
+          voidReason: row.void_reason ?? undefined,
+        };
+      }));
+    };
+    void loadExpenses();
     return () => { active = false; };
   }, [session?.userId, session?.role]);
 
@@ -1699,15 +1743,72 @@ const setLanguage = (lang: LanguageCode) => setLanguageState(lang);
   };
 
 
-  const recordExpense: AcademyContextValue['recordExpense'] = (payload) => {
+  const recordExpense: AcademyContextValue['recordExpense'] = async (payload) => {
+    const client = supabase;
+    if (!client || session?.role !== 'super_admin') throw new Error('Only the Super Admin can record operating expenses.');
+    if (!payload.title.trim() || !Number.isFinite(payload.amount) || payload.amount <= 0) {
+      throw new Error('Expense title and a positive amount are required.');
+    }
+    const { data: categoryRow, error: categoryError } = await client
+      .from('expense_categories')
+      .select('id')
+      .eq('name', payload.category)
+      .eq('is_active', true)
+      .single();
+    if (categoryError || !categoryRow) throw new Error('Selected expense category is unavailable.');
+    const { data, error } = await client.from('expenses').insert({
+      title: payload.title.trim(),
+      category_id: categoryRow.id,
+      amount: payload.amount,
+      expense_date: payload.date,
+      payment_method: payload.method,
+      vendor: payload.vendor.trim() || null,
+      description: payload.description?.trim() || null,
+      receipt_object_id: null,
+      recorded_by: session.userId,
+      updated_by: session.userId,
+    }).select('id,title,amount,expense_date,payment_method,vendor,description,receipt_object_id,recorded_by,voided_at,void_reason,expense_categories(name)').single();
+    if (error || !data) throw new Error('Expense could not be saved. Please try again.');
+    const validCategories: ExpenseRecord['category'][] = [
+      'Lab Utilities', 'Equipment & Maintenance', 'Instructor & Staff',
+      'Rent & Facility', 'Stationery & Print', 'Other',
+    ];
+    const categoryName = data.expense_categories?.name as ExpenseRecord['category'] | undefined;
     const exp: ExpenseRecord = {
-      ...payload,
-      id: `exp-${Date.now()}`,
-      recordedBy: session?.displayName ?? 'Super Admin',
+      id: data.id,
+      title: data.title,
+      category: categoryName && validCategories.includes(categoryName) ? categoryName : 'Other',
+      amount: Number(data.amount),
+      date: data.expense_date,
+      method: data.payment_method,
+      vendor: data.vendor ?? '',
+      description: data.description ?? undefined,
+      receiptAttached: Boolean(data.receipt_object_id),
+      recordedBy: session.displayName,
+      voidedAt: data.voided_at ?? undefined,
+      voidReason: data.void_reason ?? undefined,
     };
     setExpenses((prev) => [exp, ...prev]);
     appendAudit('RECORDED_EXPENSE', 'expense', exp.id, `${exp.title} (${exp.amount})`);
     return exp;
+  };
+
+  const voidExpense: AcademyContextValue['voidExpense'] = async (expenseId, reason) => {
+    const client = supabase;
+    if (!client || session?.role !== 'super_admin') throw new Error('Only the Super Admin can void expenses.');
+    if (!reason.trim()) throw new Error('A reason is required to void an expense.');
+    const { data, error } = await client.from('expenses').update({
+      voided_at: new Date().toISOString(),
+      void_reason: reason.trim(),
+      updated_by: session.userId,
+      updated_at: new Date().toISOString(),
+    }).eq('id', expenseId).is('voided_at', null)
+      .select('id').maybeSingle();
+    if (error || !data) throw new Error('Expense could not be voided. It may already be voided.');
+    setExpenses((prev) => prev.map((item) => item.id === expenseId
+      ? { ...item, voidedAt: new Date().toISOString(), voidReason: reason.trim() }
+      : item));
+    appendAudit('VOIDED_EXPENSE', 'expense', expenseId, reason.trim());
   };
 
   const addDailyTest = (test: Omit<DailyTest, 'id'>): DailyTest => {
