@@ -398,12 +398,14 @@ export const AdminLearningOpsPage: React.FC = () => {
   const handlePublishResource = async (e: React.FormEvent) => {
     e.preventDefault();
     const isExternalVideo = resType === 'external_video';
-    if (!resTitle.trim() || (isExternalVideo ? !resUrl.trim() : !resFile)) {
-      setResMsg(isExternalVideo ? 'Resource title aur valid video URL zaroori hain.' : 'Resource title aur file select karna zaroori hai.');
+    if (!resTitle.trim() || (isExternalVideo ? (!resUrl.trim() && !resFile) : !resFile)) {
+      setResMsg(isExternalVideo ? 'Resource title aur video URL ya video file zaroori hai.' : 'Resource title aur file select karna zaroori hai.');
       return;
     }
-    if (!isExternalVideo && resFile) {
-      const validFileType = resType === 'pdf'
+    if (resFile) {
+      const validFileType = resType === 'external_video'
+        ? ['video/mp4', 'video/webm'].includes(resFile.type)
+        : resType === 'pdf'
         ? resFile.type === 'application/pdf'
         : resType === 'workbook'
           ? resFile.type === 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
@@ -421,7 +423,7 @@ export const AdminLearningOpsPage: React.FC = () => {
     let uploadedMediaId: string | undefined;
     try {
       let objectId: string | undefined;
-      if (!isExternalVideo && resFile) {
+      if (resFile) {
         const uploaded = await uploadAcademyFile(resFile, isSuperAdmin ? undefined : defaultBatch);
         uploadedMediaId = uploaded.mediaId;
         objectId = uploaded.mediaId;
@@ -431,7 +433,7 @@ export const AdminLearningOpsPage: React.FC = () => {
         moduleName: resModule,
         resourceType: resType,
         description: resDesc.trim(),
-        url: isExternalVideo ? resUrl.trim() : '',
+        url: isExternalVideo && !objectId ? resUrl.trim() : '',
         objectId,
         batchScope: isSuperAdmin ? 'all' : defaultBatch,
         publishedAt: getAcademyToday(),
@@ -1820,17 +1822,19 @@ export const AdminLearningOpsPage: React.FC = () => {
                   <div className="space-y-2">
                     <input
                       type="file"
-                      required
+                      required={resType !== 'external_video'}
                       accept={resType === 'pdf'
                         ? '.pdf,application/pdf'
                         : resType === 'workbook'
                           ? '.xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
-                          : '.pdf,.docx,.pptx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.presentationml.presentation'}
+                          : resType === 'external_video'
+                            ? '.mp4,.webm,video/mp4,video/webm'
+                            : '.pdf,.docx,.pptx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.presentationml.presentation'}
                       onChange={(e) => setResFile(e.target.files?.[0] ?? null)}
                       className="min-h-[42px] w-full rounded-lg border border-light-outline-variant px-3 py-2 text-body-sm"
                     />
                     {resFile && <p className="text-body-xs text-light-on-surface-variant">{resFile.name} · {(resFile.size / (1024 * 1024)).toFixed(1)} MB</p>}
-                    <p className="text-body-xs text-light-on-surface-variant">PDF/DOCX/XLSX/PPTX files are stored privately in Cloudflare R2. Maximum 25 MB.</p>
+                    <p className="text-body-xs text-light-on-surface-variant">PDF/DOCX/XLSX/PPTX/MP4/WebM files are stored privately in Cloudflare R2. Maximum 25 MB.</p>
                   </div>
                 )}
                 <textarea
