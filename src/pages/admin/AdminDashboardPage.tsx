@@ -69,29 +69,39 @@ export const AdminDashboardPage: React.FC = () => {
     [payments, visibleIds]
   );
 
-  // 3 SEPARATE Financial Cards
-  const expectedFees = scopedActiveStudents.reduce((sum, s) => sum + s.totalFee, 0);
-  const collectedFees = allValidScopedPayments.reduce((sum, p) => sum + p.amount, 0);
-  const remainingFees = Math.max(0, expectedFees - collectedFees);
-  const periodCollected = scopedPayments.reduce((sum, p) => sum + p.amount, 0);
+  // Expected fees are scheduled installments in the selected period.
+  const expectedFees = scopedActiveStudents.reduce((sum, student) => {
+    const rows = installmentPlans.find((plan) => plan.studentId === student.id)?.rows ?? [];
+    return sum + rows
+      .filter((row) => row.status !== 'waived' && (period === 'all' || row.dueDate.startsWith(period)))
+      .reduce((rowSum, row) => rowSum + row.amount, 0);
+  }, 0);
+  const periodCollected = scopedPayments.reduce((sum, payment) => sum + payment.amount, 0);
+  const totalLiability = scopedActiveStudents.reduce((sum, student) =>
+    sum + student.totalFee
+      + (student.feeIncludesAdmission ? 0 : student.admissionFee)
+      + (student.adjustmentTotal ?? 0), 0);
+  const remainingFees = Math.max(0, totalLiability - allValidScopedPayments.reduce((sum, payment) => sum + payment.amount, 0));
 
-  // Separate Expense Totals (Never mixed into fee collection)
+  // Separate Expense Totals (voided entries are excluded from financial reporting).
   const expensesToday = expenses
-    .filter((e) => e.date === today)
-    .reduce((sum, e) => sum + e.amount, 0);
+    .filter((expense) => expense.date === today && !expense.voidedAt)
+    .reduce((sum, expense) => sum + expense.amount, 0);
   const expensesThisMonth = expenses
-    .filter((e) => e.date.startsWith(currentMonth))
-    .reduce((sum, e) => sum + e.amount, 0);
+    .filter((expense) => expense.date.startsWith(currentMonth) && !expense.voidedAt)
+    .reduce((sum, expense) => sum + expense.amount, 0);
+  const expensesForPeriod = expenses
+    .filter((expense) => !expense.voidedAt && (period === 'all' || expense.date.startsWith(period)))
+    .reduce((sum, expense) => sum + expense.amount, 0);
 
-  const netCashPosition = calculateNetCashPosition(periodCollected, expensesThisMonth);
+  const netCashPosition = calculateNetCashPosition(periodCollected, expensesForPeriod);
 
   // Operational metrics
   const todayAtt = attendance.filter(
     (a) => a.date === today && visibleIds.has(a.studentId)
   );
   const todayPresent = todayAtt.filter((a) => a.status === 'present').length;
-  const attendancePct =
-    todayAtt.length > 0 ? Math.round((todayPresent / todayAtt.length) * 100) : 95;
+  const attendancePct = todayAtt.length > 0 ? Math.round((todayPresent / todayAtt.length) * 100) : null;
 
   const pendingDiaries = diaryEntries.filter(
     (d) => d.status === 'pending' && visibleIds.has(d.studentId)
@@ -324,7 +334,7 @@ export const AdminDashboardPage: React.FC = () => {
         {/* 3 SEPARATE Colorful Financial Fee Cards */}
         <section aria-label="Fee summary cards" className="grid grid-cols-1 md:grid-cols-3 gap-3">
           <ColorfulStatCard
-            label="Expected Fees (Package Total)"
+            label="Expected Fees (Scheduled Due)"
             value={formatPKR(expectedFees)}
             subtext={`${scopedActiveStudents.length} active All-in-One students ki kul fees`}
             icon="account_balance_wallet"
@@ -332,15 +342,15 @@ export const AdminDashboardPage: React.FC = () => {
             to="/admin/fees"
           />
           <ColorfulStatCard
-            label="Collected Fees (Verified Receipts)"
-            value={formatPKR(collectedFees)}
-            subtext={`Is muddat ki wasooli: ${formatPKR(periodCollected)}`}
+            label="Collected Fees (Selected Period)"
+            value={formatPKR(periodCollected)}
+            subtext="Verified payments received in this period"
             icon="check_circle"
             tone="teal"
             to="/admin/fees"
           />
           <ColorfulStatCard
-            label="Remaining Fees (Receivable)"
+            label="Remaining Fees (Outstanding)"
             value={formatPKR(remainingFees)}
             subtext={
               remainingFeeStudents.length > 0
