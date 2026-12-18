@@ -88,7 +88,6 @@ export const AdminLearningOpsPage: React.FC = () => {
   // Manual multi-question test builder state
   const [testTitle, setTestTitle] = useState('');
   const [testDate, setTestDate] = useState(getAcademyToday());
-  const testDurationMin = 25;
   const [testBatchScope, setTestBatchScope] = useState<'all' | BatchNumber>(
     isSuperAdmin ? 'all' : defaultBatch
   );
@@ -1151,16 +1150,11 @@ export const AdminLearningOpsPage: React.FC = () => {
                                 <label className="font-label text-[11px] font-semibold text-midnight-navy">Minutes</label>
                                 <input
                                   type="number"
-                                  min={5}
-                                  max={120}
-                                  value={pendingJsonTest.durationMinutes}
-                                  onChange={(e) =>
-                                    setPendingJsonTest({
-                                      ...pendingJsonTest,
-                                      durationMinutes: Number(e.target.value) || 25,
-                                    })
-                                  }
-                                  className="min-h-[36px] rounded-lg border border-light-outline-variant bg-pure-white px-2.5 text-[12px] tabular-nums"
+                                  min={25}
+                                  max={25}
+                                  value={25}
+                                  disabled
+                                  className="min-h-[36px] rounded-lg border border-light-outline-variant bg-light-surface-container px-2.5 text-[12px] tabular-nums"
                                 />
                               </div>
                               <div className="sm:col-span-5 flex flex-col gap-1">
