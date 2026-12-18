@@ -21,6 +21,7 @@ export const AdminFeesPage: React.FC = () => {
   const isSuperAdmin = session?.role === 'super_admin';
   const [search, setSearch] = useState('');
   const [selectedStudentId, setSelectedStudentId] = useState(visibleStudents[0]?.id ?? '');
+  const [selectedInstallmentId, setSelectedInstallmentId] = useState('');
   const [amount, setAmount] = useState(5000);
   const [paidAt, setPaidAt] = useState(getAcademyToday());
   const [method, setMethod] = useState<FeePayment['method']>('cash');
@@ -60,6 +61,11 @@ export const AdminFeesPage: React.FC = () => {
   const existingPlan = useMemo(
     () => (selectedStudent ? installmentPlans.find((pl) => pl.studentId === selectedStudent.id) ?? null : null),
     [selectedStudent, installmentPlans]
+  );
+
+  const selectedInstallment = existingPlan?.rows.find((row) => row.id === selectedInstallmentId);
+  const availableInstallments = (existingPlan?.rows ?? []).filter((row) =>
+    row.status !== 'paid' && row.status !== 'waived' && (row.paidAmount ?? 0) + 0.005 < row.amount
   );
 
   useEffect(() => {
@@ -125,8 +131,9 @@ export const AdminFeesPage: React.FC = () => {
         paidAt,
         method,
         reference: reference.trim() || `IBA-${Date.now().toString().slice(-5)}`,
-        installmentLabel: notes.trim() || 'Installment Payment',
-        notes: notes.trim() || 'Installment payment',
+        installmentId: selectedInstallmentId || undefined,
+        installmentLabel: selectedInstallment?.label || notes.trim() || 'General payment',
+        notes: notes.trim() || 'Fee payment',
       });
       setLatestReceipt(payment);
       setReference('');
@@ -235,7 +242,7 @@ export const AdminFeesPage: React.FC = () => {
                 <select
                   id="fee-student"
                   value={selectedStudent?.id ?? ''}
-                  onChange={(e) => setSelectedStudentId(e.target.value)}
+                  onChange={(e) => { setSelectedStudentId(e.target.value); setSelectedInstallmentId(''); }}
                   className="min-h-[44px] rounded-lg border border-light-outline-variant bg-light-surface px-3 font-body text-body-sm text-midnight-navy"
                 >
                   {filteredStudents.map((s) => (
@@ -262,6 +269,28 @@ export const AdminFeesPage: React.FC = () => {
                   </div>
                 </div>
               )}
+
+              <div className="flex flex-col gap-1.5">
+                <label htmlFor="fee-installment" className="font-label text-label-sm text-midnight-navy">
+                  Apply Payment To
+                </label>
+                <select
+                  id="fee-installment"
+                  value={selectedInstallmentId}
+                  onChange={(e) => setSelectedInstallmentId(e.target.value)}
+                  className="min-h-[44px] rounded-lg border border-light-outline-variant bg-light-surface px-3 font-body text-body-sm text-midnight-navy"
+                >
+                  <option value="">General / Admission Fee</option>
+                  {availableInstallments.map((row) => (
+                    <option key={row.id} value={row.id}>
+                      {row.label} — {formatPKR(Math.max(0, row.amount - (row.paidAmount ?? 0)))} remaining · due {row.dueDate}
+                    </option>
+                  ))}
+                </select>
+                <p className="text-label-sm text-light-on-surface-variant">
+                  Select an installment to update its paid balance automatically; otherwise the payment is recorded as a general fee payment.
+                </p>
+              </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div className="flex flex-col gap-1.5">
@@ -327,13 +356,13 @@ export const AdminFeesPage: React.FC = () => {
 
               <div className="flex flex-col gap-1.5">
                 <label htmlFor="fee-notes" className="font-label text-label-sm text-midnight-navy">
-                  Installment / Period Covered
+                  Payment Notes
                 </label>
                 <input
                   id="fee-notes"
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
-                  placeholder="Installment #4 (December)"
+                  placeholder="Cash receipt or bank reference notes"
                   className="min-h-[44px] rounded-lg border border-light-outline-variant px-3 text-midnight-navy"
                 />
               </div>
