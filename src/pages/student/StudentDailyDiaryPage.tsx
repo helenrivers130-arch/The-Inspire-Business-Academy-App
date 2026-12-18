@@ -12,6 +12,7 @@ import {
   getDiaryAttachments,
 } from '../../lib/diary';
 import { validateDiaryImageFile } from '../../lib/domain';
+import { deleteAcademyMedia, fetchPrivateMediaObjectUrl, uploadAcademyImage } from '../../lib/mediaUpload';
 import type { DiaryAttachment, DiaryEntry, DiarySelfRating } from '../../types/academy';
 
 const MAX_DIARY_IMAGES = 4;
@@ -66,6 +67,9 @@ export const StudentDailyDiaryPage: React.FC = () => {
   const [selfRating, setSelfRating] = useState<DiarySelfRating>('confident');
   const [questionForInstructor, setQuestionForInstructor] = useState('');
   const [attachments, setAttachments] = useState<DiaryAttachment[]>([]);
+  const [savedMediaIds, setSavedMediaIds] = useState<string[]>([]);
+  const [isUploading, setIsUploading] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
   const [isDraggingFiles, setIsDraggingFiles] = useState(false);
   const [uploadError, setUploadError] = useState('');
   const [notice, setNotice] = useState('');
@@ -99,9 +103,9 @@ export const StudentDailyDiaryPage: React.FC = () => {
     [myEntries, photosOnly, searchQuery, statusFilter]
   );
 
-  const handleFilesSelected = (fileList: FileList | null) => {
+  const handleFilesSelected = async (fileList: FileList | null) => {
     setUploadError('');
-    if (!fileList || fileList.length === 0) return;
+    if (!fileList || fileList.length === 0 || isUploading) return;
 
     const remainingSlots = MAX_DIARY_IMAGES - attachments.length;
     if (remainingSlots <= 0) {
@@ -111,42 +115,48 @@ export const StudentDailyDiaryPage: React.FC = () => {
 
     const incoming = Array.from(fileList).slice(0, remainingSlots);
     const errors: string[] = [];
+    setIsUploading(true);
+    try {
+      for (const file of incoming) {
+        const validation = validateDiaryImageFile(file.size, file.type);
+        if (!validation.valid) {
+          errors.push(`${file.name}: ${validation.reason || 'Sirf JPG, PNG ya WebP image select karein.'}`);
+          continue;
+        }
 
-    incoming.forEach((file, idx) => {
-      const validation = validateDiaryImageFile(file.size, file.type);
-      if (!validation.valid) {
-        errors.push(`${file.name}: ${validation.reason || 'Sirf JPG, PNG ya WebP (max 1.5 MB) lagayein.'}`);
-        return;
-      }
-
-      const reader = new FileReader();
-      reader.onload = () => {
-        if (typeof reader.result === 'string') {
-          const uploadedAt = `${new Date().toLocaleString('en-GB', {
+        let uploadedMediaId: string | null = null;
+        try {
+          const uploaded = await uploadAcademyImage(file, 'diary');
+          uploadedMediaId = uploaded.mediaId;
+          const url = await fetchPrivateMediaObjectUrl(uploaded.mediaId);
+          const uploadedAt = `${new Date(uploaded.uploadedAt).toLocaleString('en-GB', {
             timeZone: 'Asia/Karachi',
             hour12: false,
           })} PKT`;
           setAttachments((prev) => {
-            if (prev.length >= MAX_DIARY_IMAGES) return prev;
-            return [
-              ...prev,
-              {
-                id: `att-${Date.now()}-${idx}-${Math.random().toString(36).slice(2, 6)}`,
-                url: reader.result as string,
-                fileName: file.name,
-                fileSizeBytes: file.size,
-                uploadedAt,
-              },
-            ];
+            if (prev.length >= MAX_DIARY_IMAGES) {
+              URL.revokeObjectURL(url);
+              return prev;
+            }
+            return [...prev, {
+              id: uploaded.mediaId,
+              mediaId: uploaded.mediaId,
+              url,
+              fileName: uploaded.fileName,
+              fileSizeBytes: uploaded.byteSize,
+              uploadedAt,
+            }];
           });
+        } catch (error) {
+          if (uploadedMediaId) await deleteAcademyMedia(uploadedMediaId).catch(() => undefined);
+          errors.push(`${file.name}: ${error instanceof Error ? error.message : 'Upload failed.'}`);
         }
-      };
-      reader.readAsDataURL(file);
-    });
-
-    if (errors.length > 0) {
-      setUploadError(errors.join(' '));
+      }
+    } finally {
+      setIsUploading(false);
     }
+
+    if (errors.length > 0) setUploadError(errors.join(' '));
   };
 
   const handleAddTakeaway = () => {
@@ -158,7 +168,10 @@ export const StudentDailyDiaryPage: React.FC = () => {
     setTakeawayInput('');
   };
 
-  const handleResetComposer = () => {
+  const handleResetComposer = async () => {
+    const unsavedMedia = attachments.filter((item) => item.mediaId && !savedMediaIds.includes(item.mediaId));
+    await Promise.all(unsavedMedia.map((item) => deleteAcademyMedia(item.mediaId!).catch(() => undefined)));
+    attachments.filter((item) => !savedMediaIds.includes(item.mediaId || '')).forEach((item) => URL.revokeObjectURL(item.url));
     setTopic('');
     setSummary('');
     setTakeawayInput('');
@@ -167,6 +180,7 @@ export const StudentDailyDiaryPage: React.FC = () => {
     setSelfRating('confident');
     setQuestionForInstructor('');
     setAttachments([]);
+    setSavedMediaIds([]);
     setUploadError('');
     setNotice('');
   };
@@ -180,52 +194,56 @@ export const StudentDailyDiaryPage: React.FC = () => {
     setPracticeMinutes(entry.practiceMinutes ?? 45);
     setSelfRating(entry.selfRating ?? 'confident');
     setQuestionForInstructor(entry.questionForInstructor ?? '');
-    setAttachments(getDiaryAttachments(entry));
+    const loadedAttachments = getDiaryAttachments(entry);
+    setAttachments(loadedAttachments);
+    setSavedMediaIds(loadedAttachments.map((item) => item.mediaId).filter((id): id is string => Boolean(id)));
     setUploadError('');
     setNotice(`"${entry.topic}" editor mein load ho gaya — tabdeeli kar ke Submit karein.`);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const handleSave = (status: 'draft' | 'pending') => {
+  const handleSave = async (status: 'draft' | 'pending') => {
     setUploadError('');
     setNotice('');
+    if (isUploading || isSaving) return;
     if (!topic.trim() || summary.trim().length < 15) {
-      setUploadError(
-        'Meharbani farma kar Class Topic aur kam az kam 15 haroof ka Work Summary likhein.'
-      );
+      setUploadError('Meharbani farma kar Class Topic aur kam az kam 15 haroof ka Work Summary likhein.');
       return;
     }
 
     const pendingTakeaways = takeawayInput.trim()
       ? Array.from(new Set([...keyTakeaways, takeawayInput.trim()]))
       : keyTakeaways;
-
-    saveDiaryEntry({
-      studentId: student.id,
-      batchId: student.batchId,
-      date: entryDate,
-      moduleName,
-      topic: topic.trim(),
-      summary: summary.trim(),
-      keyTakeaways: pendingTakeaways.length > 0 ? pendingTakeaways : undefined,
-      practiceMinutes,
-      selfRating,
-      questionForInstructor: questionForInstructor.trim() || undefined,
-      imageUrl: attachments[0]?.url || undefined,
-      images: attachments.length > 0 ? attachments : undefined,
-      status,
-    });
-
-    if (takeawayInput.trim()) {
-      setKeyTakeaways(pendingTakeaways);
-      setTakeawayInput('');
+    setIsSaving(true);
+    try {
+      await saveDiaryEntry({
+        studentId: student.id,
+        batchId: student.batchId,
+        date: entryDate,
+        moduleName,
+        topic: topic.trim(),
+        summary: summary.trim(),
+        keyTakeaways: pendingTakeaways.length > 0 ? pendingTakeaways : undefined,
+        practiceMinutes,
+        selfRating,
+        questionForInstructor: questionForInstructor.trim() || undefined,
+        imageUrl: attachments[0]?.url || undefined,
+        images: attachments.length > 0 ? attachments : undefined,
+        status,
+      });
+      setSavedMediaIds(attachments.map((item) => item.mediaId).filter((id): id is string => Boolean(id)));
+      if (takeawayInput.trim()) {
+        setKeyTakeaways(pendingTakeaways);
+        setTakeawayInput('');
+      }
+      setNotice(status === 'draft'
+        ? 'Diary draft database mein mehfooz ho gayi.'
+        : 'Daily Diary aur tasweerein database mein save ho kar Ustad / Admin ke review ke liye bhej di gayin!');
+    } catch (error) {
+      setUploadError(error instanceof Error ? error.message : 'Diary save nahi ho saki. Dobara koshish karein.');
+    } finally {
+      setIsSaving(false);
     }
-
-    setNotice(
-      status === 'draft'
-        ? 'Diary draft ke tor par mehfooz ho gayi.'
-        : 'Daily Diary aur tasweerein Ustad / Admin ke review ke liye bhej di gayin!'
-    );
   };
 
   return (
@@ -586,14 +604,14 @@ export const StudentDailyDiaryPage: React.FC = () => {
                       accept="image/jpeg,image/png,image/webp"
                       multiple
                       onChange={(e) => {
-                        handleFilesSelected(e.target.files);
+                        void handleFilesSelected(e.target.files);
                         e.target.value = '';
                       }}
                       className="sr-only"
                     />
                     <button
                       type="button"
-                      disabled={attachments.length >= MAX_DIARY_IMAGES}
+                      disabled={attachments.length >= MAX_DIARY_IMAGES || isUploading}
                       onClick={() => fileInputRef.current?.click()}
                       className="min-h-[38px] px-3.5 rounded-lg bg-light-surface border border-light-outline-variant font-label text-[12px] font-bold text-midnight-navy inline-flex items-center gap-1.5 hover:bg-soft-cream disabled:opacity-50"
                     >
@@ -656,9 +674,13 @@ export const StudentDailyDiaryPage: React.FC = () => {
                             </button>
                             <button
                               type="button"
-                              onClick={() =>
-                                setAttachments((prev) => prev.filter((item) => item.id !== att.id))
-                              }
+                              onClick={() => {
+                                setAttachments((prev) => prev.filter((item) => item.id !== att.id));
+                                if (att.mediaId && !savedMediaIds.includes(att.mediaId)) {
+                                  void deleteAcademyMedia(att.mediaId).catch((error) => setUploadError(error instanceof Error ? error.message : 'Image cleanup failed.'));
+                                  URL.revokeObjectURL(att.url);
+                                }
+                              }}
                               className="font-label text-[11.5px] font-semibold text-danger hover:underline"
                             >
                               Remove
@@ -675,20 +697,22 @@ export const StudentDailyDiaryPage: React.FC = () => {
               <div className="flex flex-wrap items-center justify-end gap-2.5 pt-1">
                 <button
                   type="button"
-                  onClick={() => handleSave('draft')}
+                  onClick={() => void handleSave('draft')}
+                  disabled={isSaving || isUploading}
                   className="min-h-[42px] px-4 rounded-lg border border-light-outline-variant font-label text-[13px] font-bold text-midnight-navy hover:bg-mist"
                 >
-                  Save Draft
+                  {isSaving ? 'Saving…' : 'Save Draft'}
                 </button>
                 <button
                   type="button"
-                  onClick={() => handleSave('pending')}
+                  onClick={() => void handleSave('pending')}
+                  disabled={isSaving || isUploading}
                   className="min-h-[42px] px-5 rounded-lg bg-light-primary text-light-on-primary font-label text-[13px] font-bold hover:bg-midnight-navy transition-colors inline-flex items-center gap-2"
                 >
                   <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
                     cloud_upload
                   </span>
-                  <span>Submit Diary to Ustad</span>
+                  <span>{isSaving ? 'Saving…' : 'Submit Diary to Ustad'}</span>
                 </button>
               </div>
             </div>
