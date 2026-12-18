@@ -33,13 +33,13 @@ export const StudentAttendancePage: React.FC = () => {
     month: 'long',
     year: 'numeric',
   }).format(monthDate);
-  const firstWeekdayOffset = (monthDate.getDay() + 6) % 7;
+  const firstWeekdayOffset = (monthDate.getUTCDay() + 6) % 7;
   const daysInMonth = new Date(calendarYear, calendarMonth, 0).getDate();
   const calendarCells = Array.from({ length: firstWeekdayOffset + daysInMonth }, (_, index) => {
     if (index < firstWeekdayOffset) return { key: `blank-${index}`, day: null, dateStr: null, isWeekend: false, holiday: undefined, record: undefined };
     const day = index - firstWeekdayOffset + 1;
     const dateStr = `${academyToday.slice(0, 7)}-${String(day).padStart(2, '0')}`;
-    const weekday = new Date(`${dateStr}T12:00:00+05:00`).getDay();
+    const weekday = new Date(`${dateStr}T12:00:00+05:00`).getUTCDay();
     const isWeekend = weekday === 0 || weekday === 6;
     const holiday = holidays.find((item) => item.date === dateStr);
     const record = myRecords.find((item) => item.date === dateStr);
