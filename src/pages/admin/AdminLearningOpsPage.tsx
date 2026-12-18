@@ -147,7 +147,7 @@ export const AdminLearningOpsPage: React.FC = () => {
   const [annPinned, setAnnPinned] = useState(false);
 
   // Daily Lecture Archive state
-  const [lecDate, setLecDate] = useState('2026-12-18');
+  const [lecDate, setLecDate] = useState(getAcademyToday());
   const [lecModule, setLecModule] = useState('AI_WEB_DEV');
   const [lecBatchScope, setLecBatchScope] = useState<'all' | BatchNumber>('all');
   const [lecTitle, setLecTitle] = useState('');
