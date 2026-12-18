@@ -354,8 +354,44 @@ export const onRequest = async ({ request, env }: RequestContext): Promise<Respo
     if (!auth.roles.includes('super_admin') && !auth.roles.includes('batch_admin')) {
       return fail('FORBIDDEN', 'Admin permission required.', 403);
     }
-    const body = await request.text();
-    if (body.length > 32 * 1024) return fail('PAYLOAD_TOO_LARGE', 'Student enrollment payload is too large.', 413);
+    const bodyText = await request.text();
+    if (bodyText.length > 32 * 1024) return fail('PAYLOAD_TOO_LARGE', 'Student enrollment payload is too large.', 413);
+    let payload: Record<string, unknown>;
+    try {
+      payload = JSON.parse(bodyText) as Record<string, unknown>;
+    } catch {
+      return fail('INVALID_JSON', 'Student enrollment payload must be valid JSON.', 400);
+    }
+    const totalFee = Number(payload.totalFee);
+    const admissionFee = Number(payload.admissionFee);
+    const durationMonths = Number(payload.durationMonths);
+    const feeIncludesAdmission = payload.feeIncludesAdmission === true;
+    if (!Number.isFinite(totalFee) || totalFee < 0 || !Number.isFinite(admissionFee) || admissionFee < 0 ||
+        !Number.isInteger(durationMonths) || durationMonths < 1 || durationMonths > 60 ||
+        (feeIncludesAdmission && admissionFee > totalFee)) {
+      return fail('INVALID_FEE_PLAN', 'Fee totals, admission fee or course duration are invalid.', 422);
+    }
+    const tuitionTotal = feeIncludesAdmission ? totalFee - admissionFee : totalFee;
+    payload.monthlyInstallment = Math.round((tuitionTotal / durationMonths) * 100) / 100;
+
+    const batchNumber = Number(payload.batchNumber);
+    const gender = String(payload.gender || '').toLowerCase();
+    if (!Number.isInteger(batchNumber) || batchNumber < 1 || batchNumber > 4) {
+      return fail('INVALID_BATCH', 'A valid batch must be selected.', 422);
+    }
+    const batchResponse = await fetch(
+      `${env.SUPABASE_URL}/rest/v1/batches?batch_number=eq.${encodeURIComponent(String(batchNumber))}&select=id,group_type`,
+      { headers: supabaseHeaders(env, auth.token) },
+    );
+    if (!batchResponse.ok) return fail('BATCH_LOOKUP_FAILED', 'Selected batch could not be verified.', 502);
+    const batchRows = await batchResponse.json() as Array<{ id: string; group_type: string }>;
+    const selectedBatch = batchRows[0];
+    if (!selectedBatch) return fail('INVALID_BATCH', 'Selected batch was not found.', 422);
+    if ((gender === 'female' && selectedBatch.group_type !== 'girls') ||
+        (gender === 'male' && selectedBatch.group_type !== 'boys')) {
+      return fail('BATCH_GENDER_MISMATCH', 'Selected batch does not match the student gender.', 422);
+    }
+
     const response = await fetch(`${env.SUPABASE_URL}/functions/v1/create-student`, {
       method: 'POST',
       headers: {
@@ -363,7 +399,7 @@ export const onRequest = async ({ request, env }: RequestContext): Promise<Respo
         Authorization: `Bearer ${auth.token}`,
         'Content-Type': 'application/json',
       },
-      body,
+      body: JSON.stringify(payload),
     });
     return new Response(response.body, {
       status: response.status,
