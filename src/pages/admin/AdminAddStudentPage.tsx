@@ -48,6 +48,8 @@ export const AdminAddStudentPage: React.FC = () => {
 
   const [createdStudent, setCreatedStudent] = useState<StudentRecord | null>(null);
   const [copied, setCopied] = useState(false);
+  const [errorMsg, setErrorMsg] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const calc = calculateMonthlyInstallment({
     totalFee,
@@ -56,39 +58,49 @@ export const AdminAddStudentPage: React.FC = () => {
     feeIncludesAdmission,
   });
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const record = addStudent({
-      fullName: fullName.trim(),
-      fatherName: fatherName.trim(),
-      dateOfBirth,
-      cnic: cnic.trim(),
-      phone: phone.trim(),
-      guardianPhone: guardianPhone.trim(),
-      address: address.trim(),
-      gender,
-      qualification: qualification.trim(),
-      email: email.trim(),
-      batchNumber: isBatchAdmin ? defaultBatch : batchNumber,
-      courseTrack,
-      admissionDate,
-      durationMonths,
-      totalFee,
-      admissionFee,
-      feeIncludesAdmission,
-    });
-    setCreatedStudent(record);
-    setCopied(false);
+    setErrorMsg('');
+    setIsSubmitting(true);
+    try {
+      const record = await addStudent({
+        fullName: fullName.trim(),
+        fatherName: fatherName.trim(),
+        dateOfBirth,
+        cnic: cnic.trim(),
+        phone: phone.trim(),
+        guardianPhone: guardianPhone.trim(),
+        address: address.trim(),
+        gender,
+        qualification: qualification.trim(),
+        email: email.trim(),
+        batchNumber: isBatchAdmin ? defaultBatch : batchNumber,
+        courseTrack,
+        admissionDate,
+        durationMonths,
+        totalFee,
+        admissionFee,
+        feeIncludesAdmission,
+      });
+      setCreatedStudent(record);
+      setCopied(false);
+    } catch (error) {
+      setErrorMsg(error instanceof Error ? error.message : 'Student enrollment could not be completed.');
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const copyActivationLink = async () => {
     if (!createdStudent?.activationLink) return;
-    const fullUrl = `${window.location.origin}${createdStudent.activationLink}`;
+    const fullUrl = createdStudent.activationLink.startsWith('http')
+      ? createdStudent.activationLink
+      : `${window.location.origin}${createdStudent.activationLink}`;
     try {
       await navigator.clipboard.writeText(fullUrl);
       setCopied(true);
     } catch {
-      setCopied(true);
+      setCopied(false);
     }
   };
 
@@ -312,11 +324,17 @@ export const AdminAddStudentPage: React.FC = () => {
                 </div>
               </div>
 
+              {errorMsg && (
+                <div role="alert" className="rounded-lg bg-danger-soft text-danger p-3 font-label text-label-sm">
+                  {errorMsg}
+                </div>
+              )}
               <button
                 type="submit"
-                className="min-h-[46px] mt-2 rounded-lg bg-light-primary text-light-on-primary font-label text-label-md hover:bg-midnight-navy transition-colors"
+                disabled={isSubmitting}
+                className="min-h-[46px] mt-2 rounded-lg bg-light-primary text-light-on-primary font-label text-label-md hover:bg-midnight-navy transition-colors disabled:opacity-60"
               >
-                Create Student & Activation Link
+                {isSubmitting ? 'Creating secure student account…' : 'Create Student & Activation Link'}
               </button>
             </section>
           </div>
