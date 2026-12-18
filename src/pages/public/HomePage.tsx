@@ -171,6 +171,7 @@ export const HomePage: React.FC = () => {
           monthWinners={monthWinners}
           weekNote={spotlightOverride?.weekNote}
           monthNote={spotlightOverride?.monthNote}
+          showEmptySpotlight={false}
         />
 
         {/* Hall of Fame Modal */}
