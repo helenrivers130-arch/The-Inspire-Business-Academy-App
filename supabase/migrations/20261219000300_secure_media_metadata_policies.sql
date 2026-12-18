@@ -9,9 +9,9 @@ with check (
       and bucket = 'inspire-academy-private'
       and visibility = 'private'
     )
-    or public.has_role('super_admin')
+    or private.has_role('super_admin')
     or (
-      public.has_role('batch_admin')
+      private.has_role('batch_admin')
       and bucket = 'inspire-academy-private'
       and visibility = 'private'
       and exists (
@@ -28,9 +28,9 @@ on public.media_objects for update to authenticated
 using (
   uploaded_by = (select auth.uid())
   or owner_student_id = (select private.current_student_id())
-  or public.has_role('super_admin')
+  or private.has_role('super_admin')
   or (
-    public.has_role('batch_admin')
+    private.has_role('batch_admin')
     and exists (
       select 1 from public.students s
       where s.id = media_objects.owner_student_id
@@ -43,9 +43,9 @@ with check (
   and (
     uploaded_by = (select auth.uid())
     or owner_student_id = (select private.current_student_id())
-    or public.has_role('super_admin')
+    or private.has_role('super_admin')
     or (
-      public.has_role('batch_admin')
+      private.has_role('batch_admin')
       and exists (
         select 1 from public.students s
         where s.id = media_objects.owner_student_id
