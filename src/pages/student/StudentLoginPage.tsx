@@ -4,7 +4,7 @@ import { useAcademy } from '../../context/AcademyContext';
 import { ACADEMY_ASSETS } from '../../lib/assets';
 
 export const StudentLoginPage: React.FC = () => {
-  const { loginAsStudent, completeStudentActivation, toggleLanguage, language } = useAcademy();
+  const { loginAsStudent, completeStudentActivation, authLoading, toggleLanguage, language } = useAcademy();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const activationToken = searchParams.get('token');
@@ -139,7 +139,7 @@ export const StudentLoginPage: React.FC = () => {
                 </div>
                 <button
                   type="submit"
-                  disabled={activationLoading}
+                  disabled={activationLoading || authLoading}
                   className="min-h-[42px] rounded-sm bg-light-primary text-light-on-primary font-label text-[13px] disabled:opacity-60"
                 >
                   {activationLoading ? 'Activating…' : 'Activate Account'}
