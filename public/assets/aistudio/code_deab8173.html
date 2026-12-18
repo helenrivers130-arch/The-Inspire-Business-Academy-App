@@ -1,0 +1,489 @@
+<!DOCTYPE html><html lang="en" dir="ltr"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Daily Typing — Student Portal — The Inspire Business Academy</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'midnight-navy': '#14213D',
+        'royal-indigo': '#3949AB',
+        'electric-blue': '#4F7CFF',
+        'inspire-teal': '#14B8A6',
+        'warm-amber': '#F4B544',
+        'soft-cream': '#FFF9F0',
+        'mist': '#F4F7FB',
+        'pure-white': '#FFFFFF',
+        'ink': '#172033',
+        'slate': '#64748B',
+        'border-subtle': '#E5EAF2',
+        'success': '#15803D',
+        'on-success': '#FFFFFF',
+        'success-soft': '#DCFCE7',
+        'warning': '#D97706',
+        'on-warning': '#2A2A2A',
+        'warning-soft': '#FEF3C7',
+        'danger': '#DC2626',
+        'on-danger': '#FFFFFF',
+        'danger-soft': '#FEE2E2',
+        'light-primary': '#3949AB',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#E8ECFF',
+        'light-on-primary-container': '#14213D',
+        'light-secondary': '#0F766E',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#CCFBF1',
+        'light-on-secondary-container': '#134E4A',
+        'light-tertiary': '#9A6700',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#FEF3C7',
+        'light-on-tertiary-container': '#451A03',
+        'light-error': '#DC2626',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FEE2E2',
+        'light-on-error-container': '#7F1D1D',
+        'light-background': '#FFF9F0',
+        'light-on-background': '#172033',
+        'light-surface': '#FFFFFF',
+        'light-surface-dim': '#F4F7FB',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F8FAFC',
+        'light-surface-container': '#F4F7FB',
+        'light-surface-container-high': '#E5EAF2',
+        'light-on-surface': '#172033',
+        'light-on-surface-variant': '#64748B',
+        'light-outline': '#64748B',
+        'light-outline-variant': '#E5EAF2',
+        'dark-primary': '#98A5FF',
+        'dark-on-primary': '#0E2288',
+        'dark-primary-container': '#2C3C9E',
+        'dark-on-primary-container': '#DEE0FF',
+        'dark-secondary': '#2DD4BF',
+        'dark-on-secondary': '#003731',
+        'dark-secondary-container': '#0F766E',
+        'dark-on-secondary-container': '#CCFBF1',
+        'dark-tertiary': '#F4B544',
+        'dark-on-tertiary': '#432C00',
+        'dark-background': '#0D1B36',
+        'dark-on-background': '#F4F7FB',
+        'dark-surface': '#14213D',
+        'dark-surface-container-low': '#1A2948',
+        'dark-surface-container': '#233356',
+        'dark-on-surface': '#FFFFFF',
+        'dark-on-surface-variant': '#B9C6EA',
+        'dark-outline': '#8490B2',
+        'dark-outline-variant': '#2E3F66',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '16px',
+        'lg': '20px',
+        'xl': '24px',
+        '2xl': '32px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section-sm': '48px',
+        'section-lg': '80px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'headline': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['52px', { lineHeight: '60px', letterSpacing: '-1px', fontWeight: '800' }],
+        'display-lg-mobile': ['32px', { lineHeight: '40px', letterSpacing: '-0.5px', fontWeight: '800' }],
+        'display-md': ['40px', { lineHeight: '48px', letterSpacing: '-0.75px', fontWeight: '700' }],
+        'display-md-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.4px', fontWeight: '700' }],
+        'headline-lg': ['32px', { lineHeight: '40px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-md': ['24px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-sm': ['20px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['17px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['15px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '600' }],
+        'urdu-body': ['16px', { lineHeight: '32px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '280ms',
+        'card-hover': '220ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'card-hover': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'card-hover': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700;800&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+    }
+  </style>
+</head>
+<body class="min-h-[1024px] bg-mist text-light-on-background font-body antialiased" data-stitch-vh="min-h-[1024px]===min-h-screen">
+  <div class="min-h-[1024px] flex" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Shared Student Portal Sidebar -->
+    <aside class="w-64 bg-midnight-navy text-pure-white flex flex-col justify-between p-5 shrink-0 min-h-[1024px]" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <div class="flex flex-col gap-6">
+        <div class="flex items-center gap-3 px-2">
+          <div class="w-9 h-9 rounded bg-dark-surface-container flex items-center justify-center shrink-0">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M12 3L3 8L12 13L21 8L12 3Z" stroke="#F4B544" stroke-width="2" stroke-linejoin="round"></path>
+              <path d="M6 10.5V16.5C6 18.5 8.7 20 12 20C15.3 20 18 18.5 18 16.5V10.5" stroke="#14B8A6" stroke-width="2" stroke-linecap="round"></path>
+            </svg>
+          </div>
+          <span class="font-headline text-title-md text-pure-white">Student Portal</span>
+        </div>
+
+        <nav aria-label="Student navigation" class="flex flex-col gap-1">
+          <a href="#" class="min-h-[44px] px-3.5 rounded text-dark-on-surface-variant hover:bg-dark-surface-container hover:text-pure-white font-label text-label-md flex items-center gap-3">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">dashboard</span>
+            <span>Dashboard</span>
+          </a>
+          <div class="pt-2 pb-1 px-3.5 font-label text-label-sm text-dark-on-surface-variant">Daily Class</div>
+          <a href="#" class="min-h-[44px] px-3.5 rounded bg-light-primary text-light-on-primary font-label text-label-lg flex items-center gap-3">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">keyboard</span>
+            <span>Daily Typing</span>
+          </a>
+          <a href="#" class="min-h-[44px] px-3.5 rounded text-dark-on-surface-variant hover:bg-dark-surface-container hover:text-pure-white font-label text-label-md flex items-center gap-3">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">quiz</span>
+            <span>Daily Test</span>
+          </a>
+          <a href="#" class="min-h-[44px] px-3.5 rounded text-dark-on-surface-variant hover:bg-dark-surface-container hover:text-pure-white font-label text-label-md flex items-center gap-3">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">edit_note</span>
+            <span>Daily Diary</span>
+          </a>
+          <div class="pt-2 pb-1 px-3.5 font-label text-label-sm text-dark-on-surface-variant">Academy Records</div>
+          <a href="#" class="min-h-[44px] px-3.5 rounded text-dark-on-surface-variant hover:bg-dark-surface-container hover:text-pure-white font-label text-label-md flex items-center gap-3">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">calendar_month</span>
+            <span>Attendance</span>
+          </a>
+          <a href="#" class="min-h-[44px] px-3.5 rounded text-dark-on-surface-variant hover:bg-dark-surface-container hover:text-pure-white font-label text-label-md flex items-center gap-3">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">receipt_long</span>
+            <span>Fees</span>
+          </a>
+          <a href="#" class="min-h-[44px] px-3.5 rounded text-dark-on-surface-variant hover:bg-dark-surface-container hover:text-pure-white font-label text-label-md flex items-center gap-3">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">menu_book</span>
+            <span>Learning Hub</span>
+          </a>
+          <a href="#" class="min-h-[44px] px-3.5 rounded text-dark-on-surface-variant hover:bg-dark-surface-container hover:text-pure-white font-label text-label-md flex items-center gap-3">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">emoji_events</span>
+            <span>Progress</span>
+          </a>
+          <a href="#" class="min-h-[44px] px-3.5 rounded text-dark-on-surface-variant hover:bg-dark-surface-container hover:text-pure-white font-label text-label-md flex items-center gap-3">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">person</span>
+            <span>Profile</span>
+          </a>
+        </nav>
+      </div>
+
+      <div class="p-3.5 rounded-lg bg-dark-surface-container border border-dark-outline-variant text-body-sm">
+        <div class="font-label text-label-md text-warm-amber">Batch 1 • Girls</div>
+        <div class="text-dark-on-surface-variant tabular-nums">10:00 AM–12:00 PM PKT</div>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <div class="flex-1 flex flex-col min-w-0">
+      <header class="h-16 bg-light-surface border-b border-light-outline-variant px-8 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <img src="images/image_1.png" alt="Hira Nawaz" class="w-10 h-10 rounded-full object-cover border border-light-outline-variant">
+          <div>
+            <h1 class="font-headline text-title-md text-midnight-navy">Daily Typing — Hira Nawaz (Demo)</h1>
+            <span class="font-body text-body-sm text-light-on-surface-variant tabular-nums">ID: IBA-2026-104 • Official Student Typing</span>
+          </div>
+        </div>
+        <div class="flex items-center gap-3">
+          <span class="px-3 py-1 rounded-full bg-light-secondary-container text-light-on-secondary-container font-label text-label-sm inline-flex items-center gap-1.5">
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">verified</span>
+            <span>Server-Verified Session</span>
+          </span>
+          <button type="button" class="min-h-[40px] px-3 rounded border border-light-outline-variant font-label text-label-md text-midnight-navy">اردو</button>
+        </div>
+      </header>
+
+      <main class="p-8 flex flex-col gap-6">
+        <!-- Session & Alternate-Day Banner -->
+        <section class="bg-midnight-navy text-pure-white rounded-xl p-6 flex flex-wrap items-center justify-between gap-6">
+          <div class="flex flex-col gap-2 max-w-2xl">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="px-2.5 py-1 rounded bg-warm-amber text-midnight-navy font-label text-label-sm font-semibold">Today: English QWERTY</span>
+              <span class="px-2.5 py-1 rounded bg-dark-surface-container text-dark-on-surface-variant font-label text-label-sm">Alternate-Day Cycle (Starts English: Mon/Wed/Fri EN • Tue/Thu UR)</span>
+            </div>
+            <h2 class="font-headline text-headline-md text-pure-white">Lesson 07: Home Row Speed &amp; Business Correspondence</h2>
+            <p class="font-body text-body-sm text-dark-on-surface-variant">20-minute class slot • 12-minute compulsory active typing required. Active time and official WPM are verified by the server.</p>
+          </div>
+          <div class="flex items-center gap-5 bg-dark-surface-container border border-dark-outline-variant rounded-lg px-5 py-3.5">
+            <div>
+              <div class="font-label text-label-sm text-dark-on-surface-variant">Slot Countdown</div>
+              <div class="font-display text-headline-lg text-warm-amber tabular-nums">14:22</div>
+            </div>
+            <div class="h-10 w-px bg-dark-outline-variant"></div>
+            <div>
+              <div class="font-label text-label-sm text-dark-on-surface-variant">Compulsory Active</div>
+              <div class="font-display text-headline-lg text-pure-white tabular-nums">09:40 <span class="text-body-sm text-dark-on-surface-variant">/ 12:00</span></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 12m Compulsory Active Time Progress Bar -->
+        <section class="bg-light-surface border border-light-outline-variant rounded-xl p-5 flex flex-col gap-3">
+          <div class="flex items-center justify-between text-body-sm">
+            <span class="font-label text-label-md text-midnight-navy">Compulsory Active Typing Progress (12:00 min threshold inside 20:00 min slot)</span>
+            <span class="font-label text-label-md text-light-primary tabular-nums">80.5% toward 12m minimum • 02:20 left</span>
+          </div>
+          <div class="w-full h-3 rounded-full bg-mist overflow-hidden relative">
+            <div class="h-full bg-light-primary rounded-full transition-all" style="width: 48.3%;"></div>
+            <div class="absolute top-0 bottom-0 w-0.5 bg-warm-amber" style="left: 60%;" title="12-minute compulsory threshold"></div>
+          </div>
+          <div class="flex items-center justify-between font-label text-label-sm text-light-on-surface-variant">
+            <span>00:00 Start</span>
+            <span class="text-light-tertiary font-semibold">12:00 Compulsory Minimum</span>
+            <span>20:00 Slot End</span>
+          </div>
+        </section>
+
+        <!-- Tabs within this same screen -->
+        <div class="flex items-center justify-between flex-wrap gap-4 border-b border-light-outline-variant pb-3">
+          <div class="flex items-center gap-2" role="tablist" aria-label="Daily Typing views">
+            <button type="button" role="tab" aria-selected="true" onclick="switchTypingTab(&#39;today&#39;, this)" class="typing-tab min-h-[40px] px-4 rounded-lg bg-light-primary text-light-on-primary font-label text-label-md">Today</button>
+            <button type="button" role="tab" aria-selected="false" onclick="switchTypingTab(&#39;lessons&#39;, this)" class="typing-tab min-h-[40px] px-4 rounded-lg bg-light-surface border border-light-outline-variant text-midnight-navy font-label text-label-md hover:bg-mist">Lesson Progress</button>
+            <button type="button" role="tab" aria-selected="false" onclick="switchTypingTab(&#39;history&#39;, this)" class="typing-tab min-h-[40px] px-4 rounded-lg bg-light-surface border border-light-outline-variant text-midnight-navy font-label text-label-md hover:bg-mist">History &amp; Analytics</button>
+          </div>
+
+          <!-- Session State Preview Selector -->
+          <div class="flex items-center gap-2">
+            <label for="state-select" class="font-label text-label-sm text-midnight-navy">Session State:</label>
+            <select id="state-select" onchange="updateSessionState(this.value)" class="min-h-[40px] rounded-lg border-light-outline-variant bg-light-surface text-midnight-navy font-label text-label-sm">
+              <option value="active">Active (09:40 / 12:00)</option>
+              <option value="ready">Ready to Start</option>
+              <option value="minimum">Minimum Reached (12:05)</option>
+              <option value="under12">Under 12m Active (Incomplete)</option>
+              <option value="reconnect">Reconnecting to Server</option>
+              <option value="locked">Outside Class Hours (Locked)</option>
+              <option value="completed">Completed &amp; Verified</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Dynamic State Alert -->
+        <div id="state-banner" class="hidden rounded-xl p-4 border flex items-center justify-between gap-4"></div>
+
+        <!-- TAB 1: TODAY -->
+        <div id="tab-today" class="flex flex-col gap-6">
+          <!-- Live Metrics -->
+          <div class="grid grid-cols-4 gap-5">
+            <div class="bg-light-surface border border-light-outline-variant rounded-lg p-5">
+              <span class="font-label text-label-sm text-light-on-surface-variant">Live Speed</span>
+              <div class="font-display text-headline-lg text-light-primary tabular-nums mt-1">46 WPM</div>
+              <span class="font-body text-body-sm text-success">+3 WPM vs last EN session</span>
+            </div>
+            <div class="bg-light-surface border border-light-outline-variant rounded-lg p-5">
+              <span class="font-label text-label-sm text-light-on-surface-variant">Accuracy</span>
+              <div class="font-display text-headline-lg text-midnight-navy tabular-nums mt-1">97%</div>
+              <span class="font-body text-body-sm text-light-on-surface-variant">Target: 92%+</span>
+            </div>
+            <div class="bg-light-surface border border-light-outline-variant rounded-lg p-5">
+              <span class="font-label text-label-sm text-light-on-surface-variant">Active Time (Server)</span>
+              <div class="font-display text-headline-lg text-midnight-navy tabular-nums mt-1">09:40</div>
+              <span class="font-body text-body-sm text-light-tertiary">02:20 to 12m minimum</span>
+            </div>
+            <div class="bg-light-surface border border-light-outline-variant rounded-lg p-5">
+              <span class="font-label text-label-sm text-light-on-surface-variant">Errors</span>
+              <div class="font-display text-headline-lg text-danger tabular-nums mt-1">3</div>
+              <span class="font-body text-body-sm text-light-on-surface-variant">142 correct characters</span>
+            </div>
+          </div>
+
+          <!-- Typing Workspace -->
+          <section class="bg-light-surface border border-light-outline-variant rounded-xl p-6 flex flex-col gap-5">
+            <div class="flex items-center justify-between">
+              <span class="font-label text-label-md text-midnight-navy">Official Lesson Passage — English QWERTY</span>
+              <span class="font-label text-label-sm text-light-on-surface-variant">Auto-syncing every 15s • Client time is never trusted</span>
+            </div>
+
+            <div class="p-5 rounded-lg bg-mist border border-light-outline-variant font-body text-body-lg leading-relaxed text-midnight-navy select-none">
+              <span class="text-success font-medium">Consistent daily practice builds accuracy before speed. Keep your wrists relaxed and eyes on the screen as you type</span>
+              <span class="bg-light-primary-container text-midnight-navy px-1 rounded underline decoration-light-primary decoration-2">business</span>
+              <span class="text-midnight-navy">correspondence, invoices, and client reports for modern digital offices in Sadiqabad.</span>
+            </div>
+
+            <label for="student-typing-input" class="sr-only">Type the passage above</label>
+            <textarea id="student-typing-input" rows="4" class="w-full rounded-lg border-light-outline-variant bg-pure-white text-midnight-navy font-body text-body-lg focus:border-light-primary focus:ring-light-primary p-4" placeholder="Continue typing the highlighted word here...">Consistent daily practice builds accuracy before speed. Keep your wrists relaxed and eyes on the screen as you type </textarea>
+
+            <div class="flex items-center justify-between flex-wrap gap-3">
+              <button type="button" onclick="document.getElementById(&#39;keyboard-guide&#39;).classList.toggle(&#39;hidden&#39;)" class="min-h-[40px] px-4 rounded-lg border border-light-outline-variant text-midnight-navy font-label text-label-md inline-flex items-center gap-2 hover:bg-mist">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">keyboard_hide</span>
+                <span>Toggle Finger &amp; Keyboard Guide</span>
+              </button>
+              <div class="flex items-center gap-3">
+                <span class="font-label text-label-sm text-light-on-surface-variant">Last server checkpoint: 4s ago</span>
+                <button type="button" class="min-h-[44px] px-5 rounded-lg bg-light-primary text-light-on-primary font-label text-label-md">Save &amp; End Slot</button>
+              </div>
+            </div>
+
+            <!-- Collapsible Keyboard Guide -->
+            <div id="keyboard-guide" class="p-4 rounded-lg bg-mist border border-light-outline-variant flex flex-col gap-2">
+              <div class="flex items-center justify-between">
+                <span class="font-label text-label-md text-midnight-navy">Home Row Finger Placement (English QWERTY)</span>
+                <span class="font-label text-label-sm text-light-primary">Next key: B (Left Index)</span>
+              </div>
+              <div class="grid grid-cols-10 gap-1.5 text-center font-label text-label-sm">
+                <div class="py-2 rounded bg-light-surface border border-light-outline-variant text-midnight-navy">A</div>
+                <div class="py-2 rounded bg-light-surface border border-light-outline-variant text-midnight-navy">S</div>
+                <div class="py-2 rounded bg-light-surface border border-light-outline-variant text-midnight-navy">D</div>
+                <div class="py-2 rounded bg-light-surface border border-light-outline-variant text-midnight-navy">F</div>
+                <div class="py-2 rounded bg-light-surface border border-light-outline-variant text-midnight-navy">G</div>
+                <div class="py-2 rounded bg-light-surface border border-light-outline-variant text-midnight-navy">H</div>
+                <div class="py-2 rounded bg-light-surface border border-light-outline-variant text-midnight-navy">J</div>
+                <div class="py-2 rounded bg-light-surface border border-light-outline-variant text-midnight-navy">K</div>
+                <div class="py-2 rounded bg-light-surface border border-light-outline-variant text-midnight-navy">L</div>
+                <div class="py-2 rounded bg-light-surface border border-light-outline-variant text-midnight-navy">;</div>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <!-- TAB 2: LESSON PROGRESS -->
+        <div id="tab-lessons" class="hidden flex-col gap-5">
+          <div class="bg-light-surface border border-light-outline-variant rounded-xl p-6">
+            <div class="flex items-center justify-between mb-4">
+              <div>
+                <h3 class="font-headline text-title-lg text-midnight-navy">10-Lesson Bilingual Progression</h3>
+                <p class="font-body text-body-sm text-light-on-surface-variant">Alternating English QWERTY and Urdu Phonetic milestones.</p>
+              </div>
+              <span class="px-3 py-1 rounded-full bg-light-primary-container text-light-on-primary-container font-label text-label-sm">6 / 10 Completed</span>
+            </div>
+            <div class="grid grid-cols-2 gap-4">
+              <div class="p-4 rounded-lg border border-light-outline-variant bg-mist flex items-center justify-between">
+                <div>
+                  <span class="font-label text-label-sm text-light-secondary">Completed • English</span>
+                  <div class="font-headline text-title-md text-midnight-navy">Lesson 05: Top &amp; Bottom Rows</div>
+                </div>
+                <span class="font-label text-label-md text-success tabular-nums">43 WPM • 96%</span>
+              </div>
+              <div class="p-4 rounded-lg border border-light-outline-variant bg-mist flex items-center justify-between">
+                <div>
+                  <span class="font-label text-label-sm text-light-secondary">Completed • Urdu Phonetic</span>
+                  <div class="font-headline text-title-md text-midnight-navy">Lesson 06: ا ب پ ت ٹ ث</div>
+                </div>
+                <span class="font-label text-label-md text-success tabular-nums">31 WPM • 94%</span>
+              </div>
+              <div class="p-4 rounded-lg border-2 border-light-primary bg-light-primary-container/30 flex items-center justify-between">
+                <div>
+                  <span class="font-label text-label-sm text-light-primary">In Progress Today • English</span>
+                  <div class="font-headline text-title-md text-midnight-navy">Lesson 07: Business Correspondence</div>
+                </div>
+                <span class="font-label text-label-md text-light-primary tabular-nums">46 WPM • 97%</span>
+              </div>
+              <div class="p-4 rounded-lg border border-light-outline-variant bg-light-surface flex items-center justify-between">
+                <div>
+                  <span class="font-label text-label-sm text-light-on-surface-variant">Upcoming • Urdu Phonetic</span>
+                  <div class="font-headline text-title-md text-midnight-navy">Lesson 08: Official Urdu Applications</div>
+                </div>
+                <span class="font-label text-label-sm text-light-on-surface-variant">Locked until Lesson 07</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 3: HISTORY & ANALYTICS -->
+        <div id="tab-history" class="hidden flex-col gap-5">
+          <div class="grid grid-cols-2 gap-6">
+            <div class="bg-light-surface border border-light-outline-variant rounded-xl p-6">
+              <h3 class="font-headline text-title-md text-midnight-navy mb-3">WPM Trend (Last 7 Verified Sessions)</h3>
+              <svg viewBox="0 0 400 160" class="w-full h-40" aria-label="WPM trend chart">
+                <line x1="20" y1="130" x2="380" y2="130" stroke="#E5EAF2" stroke-width="1"></line>
+                <line x1="20" y1="80" x2="380" y2="80" stroke="#E5EAF2" stroke-dasharray="4 4" stroke-width="1"></line>
+                <line x1="20" y1="30" x2="380" y2="30" stroke="#E5EAF2" stroke-dasharray="4 4" stroke-width="1"></line>
+                <polyline fill="none" stroke="#3949AB" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" points="30,110 85,95 140,102 195,78 250,68 305,58 365,45"></polyline>
+                <circle cx="30" cy="110" r="4" fill="#3949AB"></circle><circle cx="140" cy="102" r="4" fill="#14B8A6"></circle><circle cx="250" cy="68" r="4" fill="#3949AB"></circle><circle cx="365" cy="45" r="5" fill="#F4B544"></circle>
+              </svg>
+              <div class="flex justify-between font-label text-label-sm text-light-on-surface-variant mt-2">
+                <span>10 Dec (34 WPM)</span>
+                <span>14 Dec (41 WPM)</span>
+                <span class="text-midnight-navy font-semibold">Today (46 WPM)</span>
+              </div>
+            </div>
+            <div class="bg-light-surface border border-light-outline-variant rounded-xl p-6">
+              <h3 class="font-headline text-title-md text-midnight-navy mb-3">Recent Verified Sessions</h3>
+              <div class="divide-y divide-light-outline-variant text-body-sm">
+                <div class="py-2.5 flex justify-between"><span>17 Dec • Urdu Phonetic</span><span class="font-label text-midnight-navy tabular-nums">32 WPM • 95% • 14m active</span></div>
+                <div class="py-2.5 flex justify-between"><span>16 Dec • English QWERTY</span><span class="font-label text-midnight-navy tabular-nums">43 WPM • 96% • 16m active</span></div>
+                <div class="py-2.5 flex justify-between"><span>15 Dec • Urdu Phonetic</span><span class="font-label text-midnight-navy tabular-nums">30 WPM • 94% • 13m active</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </main>
+    </div>
+  </div>
+
+  <script>
+    function switchTypingTab(tab, btn) {
+      ['today', 'lessons', 'history'].forEach(t => {
+        document.getElementById('tab-' + t).classList.add('hidden');
+        document.getElementById('tab-' + t).classList.remove('flex');
+      });
+      document.getElementById('tab-' + tab).classList.remove('hidden');
+      document.getElementById('tab-' + tab).classList.add('flex');
+      document.querySelectorAll('.typing-tab').forEach(b => {
+        b.className = 'typing-tab min-h-[40px] px-4 rounded-lg bg-light-surface border border-light-outline-variant text-midnight-navy font-label text-label-md hover:bg-mist';
+      });
+      btn.className = 'typing-tab min-h-[40px] px-4 rounded-lg bg-light-primary text-light-on-primary font-label text-label-md';
+    }
+
+    function updateSessionState(val) {
+      const banner = document.getElementById('state-banner');
+      const messages = {
+        active: null,
+        ready: { cls: 'bg-light-primary-container border-light-primary text-midnight-navy', text: 'Ready: Click inside the typing workspace to begin your 20-minute server-timed slot.' },
+        minimum: { cls: 'bg-success-soft border-success text-midnight-navy', text: '12-Minute Minimum Reached! You may continue practicing for higher WPM until the 20m slot ends.' },
+        under12: { cls: 'bg-warning-soft border-warning text-midnight-navy', text: 'Under 12 Active Minutes: At least 12:00 active typing is required for full daily credit.' },
+        reconnect: { cls: 'bg-warning-soft border-warning text-midnight-navy', text: 'Reconnecting to server... Typing pauses until connection is verified. Never claims offline score.' },
+        locked: { cls: 'bg-danger-soft border-danger text-midnight-navy', text: 'Outside Class Hours: Daily Typing is locked. Next window: Mon 10:00 AM PKT (Batch 1).' },
+        completed: { cls: 'bg-success-soft border-success text-midnight-navy', text: 'Session Completed & Verified: 46 WPM • 97% Accuracy • 14:20 active time recorded.' }
+      };
+      const m = messages[val];
+      if (!m) { banner.classList.add('hidden'); return; }
+      banner.className = 'rounded-xl p-4 border flex items-center justify-between gap-4 font-label text-label-md ' + m.cls;
+      banner.textContent = m.text;
+    }
+  </script>
+
+
+</body></html>

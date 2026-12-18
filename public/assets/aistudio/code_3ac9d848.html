@@ -1,0 +1,354 @@
+<!DOCTYPE html><html lang="en" dir="ltr"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Executive Dashboard — The Inspire Business Academy</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'midnight-navy': '#14213D',
+        'royal-indigo': '#3949AB',
+        'electric-blue': '#4F7CFF',
+        'inspire-teal': '#14B8A6',
+        'warm-amber': '#F4B544',
+        'soft-cream': '#FFF9F0',
+        'mist': '#F4F7FB',
+        'pure-white': '#FFFFFF',
+        'ink': '#172033',
+        'slate': '#64748B',
+        'border-subtle': '#E5EAF2',
+        'success': '#15803D',
+        'on-success': '#FFFFFF',
+        'success-soft': '#DCFCE7',
+        'warning': '#D97706',
+        'on-warning': '#2A2A2A',
+        'warning-soft': '#FEF3C7',
+        'danger': '#DC2626',
+        'on-danger': '#FFFFFF',
+        'danger-soft': '#FEE2E2',
+        'light-primary': '#3949AB',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#E8ECFF',
+        'light-on-primary-container': '#14213D',
+        'light-secondary': '#0F766E',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#CCFBF1',
+        'light-on-secondary-container': '#134E4A',
+        'light-tertiary': '#9A6700',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#FEF3C7',
+        'light-on-tertiary-container': '#451A03',
+        'light-error': '#DC2626',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FEE2E2',
+        'light-on-error-container': '#7F1D1D',
+        'light-background': '#FFF9F0',
+        'light-on-background': '#172033',
+        'light-surface': '#FFFFFF',
+        'light-surface-dim': '#F4F7FB',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F8FAFC',
+        'light-surface-container': '#F4F7FB',
+        'light-surface-container-high': '#E5EAF2',
+        'light-on-surface': '#172033',
+        'light-on-surface-variant': '#64748B',
+        'light-outline': '#64748B',
+        'light-outline-variant': '#E5EAF2',
+        'dark-primary': '#98A5FF',
+        'dark-on-primary': '#0E2288',
+        'dark-primary-container': '#2C3C9E',
+        'dark-on-primary-container': '#DEE0FF',
+        'dark-secondary': '#2DD4BF',
+        'dark-on-secondary': '#003731',
+        'dark-secondary-container': '#0F766E',
+        'dark-on-secondary-container': '#CCFBF1',
+        'dark-tertiary': '#F4B544',
+        'dark-on-tertiary': '#432C00',
+        'dark-background': '#0D1B36',
+        'dark-on-background': '#F4F7FB',
+        'dark-surface': '#14213D',
+        'dark-surface-container-low': '#1A2948',
+        'dark-surface-container': '#233356',
+        'dark-on-surface': '#FFFFFF',
+        'dark-on-surface-variant': '#B9C6EA',
+        'dark-outline': '#8490B2',
+        'dark-outline-variant': '#2E3F66',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '16px',
+        'lg': '20px',
+        'xl': '24px',
+        '2xl': '32px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section-sm': '48px',
+        'section-lg': '80px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'headline': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['52px', { lineHeight: '60px', letterSpacing: '-1px', fontWeight: '800' }],
+        'display-lg-mobile': ['32px', { lineHeight: '40px', letterSpacing: '-0.5px', fontWeight: '800' }],
+        'display-md': ['40px', { lineHeight: '48px', letterSpacing: '-0.75px', fontWeight: '700' }],
+        'display-md-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.4px', fontWeight: '700' }],
+        'headline-lg': ['32px', { lineHeight: '40px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-md': ['24px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-sm': ['20px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['17px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['15px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '600' }],
+        'urdu-body': ['16px', { lineHeight: '32px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '280ms',
+        'card-hover': '220ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'card-hover': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'card-hover': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700;800&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+  </style>
+</head>
+<body class="min-h-[1024px] bg-mist text-light-on-background font-body antialiased" data-stitch-vh="min-h-[1024px]===min-h-screen">
+  <div class="min-h-[1024px] flex" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Shared Admin Sidebar -->
+    <aside class="w-64 bg-midnight-navy text-pure-white flex flex-col justify-between p-5 shrink-0 min-h-[1024px]" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <div class="flex flex-col gap-5">
+        <div class="flex items-center gap-3 px-2">
+          <div class="w-9 h-9 rounded bg-dark-surface-container flex items-center justify-center shrink-0">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M12 3L3 8L12 13L21 8L12 3Z" stroke="#F4B544" stroke-width="2" stroke-linejoin="round"></path>
+              <path d="M6 10.5V16.5C6 18.5 8.7 20 12 20C15.3 20 18 18.5 18 16.5V10.5" stroke="#14B8A6" stroke-width="2" stroke-linecap="round"></path>
+            </svg>
+          </div>
+          <div>
+            <div class="font-headline text-title-md text-pure-white">Admin Console</div>
+            <div class="font-label text-label-sm text-warm-amber">Super Admin (Demo)</div>
+          </div>
+        </div>
+
+        <nav aria-label="Admin navigation" class="flex flex-col gap-1">
+          <a href="#" class="min-h-11 px-3.5 rounded bg-light-primary text-light-on-primary font-label text-label-lg flex items-center gap-3">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">analytics</span>
+            <span>Overview</span>
+          </a>
+          <a href="#" class="min-h-11 px-3.5 rounded text-dark-on-surface-variant hover:bg-dark-surface-container hover:text-pure-white font-label text-label-md flex items-center gap-3">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">group</span>
+            <span>Students</span>
+          </a>
+          <a href="#" class="min-h-11 px-3.5 rounded text-dark-on-surface-variant hover:bg-dark-surface-container hover:text-pure-white font-label text-label-md flex items-center gap-3">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">fact_check</span>
+            <span>Attendance</span>
+          </a>
+          <a href="#" class="min-h-11 px-3.5 rounded text-dark-on-surface-variant hover:bg-dark-surface-container hover:text-pure-white font-label text-label-md flex items-center gap-3">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">payments</span>
+            <span>Fees</span>
+          </a>
+          <a href="#" class="min-h-11 px-3.5 rounded text-dark-on-surface-variant hover:bg-dark-surface-container hover:text-pure-white font-label text-label-md flex items-center gap-3">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">receipt_long</span>
+            <span>Expenses</span>
+          </a>
+          <a href="#" class="min-h-11 px-3.5 rounded text-dark-on-surface-variant hover:bg-dark-surface-container hover:text-pure-white font-label text-label-md flex items-center gap-3">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">summarize</span>
+            <span>Reports</span>
+          </a>
+          <a href="#" class="min-h-11 px-3.5 rounded text-dark-on-surface-variant hover:bg-dark-surface-container hover:text-pure-white font-label text-label-md flex items-center gap-3">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">school</span>
+            <span>Learning Operations</span>
+          </a>
+          <a href="#" class="min-h-11 px-3.5 rounded text-dark-on-surface-variant hover:bg-dark-surface-container hover:text-pure-white font-label text-label-md flex items-center gap-3">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">admin_panel_settings</span>
+            <span>Team &amp; Settings</span>
+          </a>
+        </nav>
+      </div>
+
+      <div class="p-3.5 rounded-lg bg-dark-surface-container border border-dark-outline-variant text-body-sm">
+        <div class="font-label text-label-md text-pure-white">Scope: All 4 Batches</div>
+        <div class="text-dark-on-surface-variant">Batch Admins see assigned batch only</div>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <div class="flex-1 flex flex-col min-w-0">
+      <header class="h-16 bg-light-surface border-b border-light-outline-variant px-8 flex items-center justify-between gap-4">
+        <div class="flex items-center gap-3 flex-1 max-w-md">
+          <input type="search" placeholder="Search students, receipts, batches..." class="w-full min-h-10 rounded-lg border-light-outline-variant text-midnight-navy font-body text-body-sm">
+        </div>
+        <div class="flex items-center gap-3">
+          <select aria-label="Period selector" class="min-h-10 rounded-lg border-light-outline-variant text-midnight-navy font-label text-label-sm">
+            <option>December 2026 (Demo)</option>
+            <option>November 2026</option>
+          </select>
+          <button type="button" class="min-h-10 px-3 rounded border border-light-outline-variant font-label text-label-sm text-midnight-navy">اردو</button>
+          <img src="images/image_1.png" alt="Adeel Bhatti" class="w-9 h-9 rounded-full object-cover border border-light-outline-variant">
+        </div>
+      </header>
+
+      <main class="p-8 flex flex-col gap-6">
+        <!-- Three Separate Financial KPI Cards (NEVER COMBINE) -->
+        <section aria-label="Financial KPIs" class="grid grid-cols-3 gap-5">
+          <div class="bg-midnight-navy text-pure-white rounded-xl p-5 flex flex-col gap-1">
+            <span class="font-label text-label-sm text-dark-on-surface-variant">Expected Fees (Dec 2026 • Demo)</span>
+            <div class="font-display text-headline-lg text-pure-white tabular-nums">Rs. 480,000/-</div>
+            <span class="font-body text-body-sm text-dark-on-surface-variant">Scheduled across 96 active students</span>
+          </div>
+          <div class="bg-light-surface border-l-4 border-success border border-light-outline-variant rounded-xl p-5 flex flex-col gap-1">
+            <span class="font-label text-label-sm text-light-on-surface-variant">Collected Fees (Dec 2026 • Demo)</span>
+            <div class="font-display text-headline-lg text-success tabular-nums">Rs. 395,000/-</div>
+            <span class="font-body text-body-sm text-light-on-surface-variant">82.3% collected in period</span>
+          </div>
+          <div class="bg-light-surface border-l-4 border-warning border border-light-outline-variant rounded-xl p-5 flex flex-col gap-1">
+            <span class="font-label text-label-sm text-light-on-surface-variant">Remaining Fees (Unpaid • Demo)</span>
+            <div class="font-display text-headline-lg text-light-tertiary tabular-nums">Rs. 85,000/-</div>
+            <span class="font-body text-body-sm text-light-on-surface-variant">17 students with pending balance</span>
+          </div>
+        </section>
+
+        <!-- 6 Operational Cards -->
+        <section aria-label="Operational metrics" class="grid grid-cols-6 gap-4">
+          <div class="bg-light-surface border border-light-outline-variant rounded-lg p-4">
+            <span class="font-label text-label-sm text-light-on-surface-variant">Active Students</span>
+            <div class="font-headline text-headline-md text-midnight-navy tabular-nums mt-1">96</div>
+          </div>
+          <div class="bg-light-surface border border-light-outline-variant rounded-lg p-4">
+            <span class="font-label text-label-sm text-light-on-surface-variant">Left Students</span>
+            <div class="font-headline text-headline-md text-midnight-navy tabular-nums mt-1">4</div>
+          </div>
+          <div class="bg-light-surface border border-light-outline-variant rounded-lg p-4">
+            <span class="font-label text-label-sm text-light-on-surface-variant">New Admissions</span>
+            <div class="font-headline text-headline-md text-light-primary tabular-nums mt-1">14</div>
+          </div>
+          <div class="bg-light-surface border border-light-outline-variant rounded-lg p-4">
+            <span class="font-label text-label-sm text-light-on-surface-variant">Fees Today</span>
+            <div class="font-headline text-title-lg text-success tabular-nums mt-1">Rs. 25,000/-</div>
+          </div>
+          <div class="bg-light-surface border border-light-outline-variant rounded-lg p-4">
+            <span class="font-label text-label-sm text-light-on-surface-variant">Expenses Today</span>
+            <div class="font-headline text-title-lg text-danger tabular-nums mt-1">Rs. 3,200/-</div>
+          </div>
+          <div class="bg-light-surface border border-light-outline-variant rounded-lg p-4">
+            <span class="font-label text-label-sm text-light-on-surface-variant">Month Expenses</span>
+            <div class="font-headline text-title-lg text-midnight-navy tabular-nums mt-1">Rs. 142,000/-</div>
+          </div>
+        </section>
+
+        <!-- Charts & Net Cash Position + Batch Distribution -->
+        <div class="grid grid-cols-12 gap-6">
+          <section class="col-span-7 bg-light-surface border border-light-outline-variant rounded-xl p-6 flex flex-col gap-4">
+            <div class="flex items-center justify-between">
+              <h2 class="font-headline text-title-lg text-midnight-navy">Monthly Expected vs Collected &amp; Expense Trend</h2>
+              <span class="px-3 py-1 rounded-lg bg-light-secondary-container text-light-on-secondary-container font-label text-label-sm">Net Cash Position: Rs. 253,000/-</span>
+            </div>
+            <svg viewBox="0 0 520 170" class="w-full h-44" aria-label="Expected vs Collected and Expense chart">
+              <line x1="30" y1="140" x2="500" y2="140" stroke="#E5EAF2"></line>
+              <!-- Oct -->
+              <rect x="60" y="40" width="22" height="100" rx="3" fill="#14213D"></rect><rect x="86" y="55" width="22" height="85" rx="3" fill="#15803D"></rect><rect x="112" y="105" width="22" height="35" rx="3" fill="#DC2626"></rect>
+              <!-- Nov -->
+              <rect x="210" y="30" width="22" height="110" rx="3" fill="#14213D"></rect><rect x="236" y="45" width="22" height="95" rx="3" fill="#15803D"></rect><rect x="262" y="100" width="22" height="40" rx="3" fill="#DC2626"></rect>
+              <!-- Dec -->
+              <rect x="360" y="20" width="22" height="120" rx="3" fill="#14213D"></rect><rect x="386" y="42" width="22" height="98" rx="3" fill="#15803D"></rect><rect x="412" y="104" width="22" height="36" rx="3" fill="#DC2626"></rect>
+            </svg>
+            <div class="flex items-center justify-between text-label-sm font-label text-midnight-navy">
+              <span>Net Cash Position = Collected minus Recorded Expenses (never labeled profit)</span>
+              <div class="flex gap-4"><span>■ Expected</span><span class="text-success">■ Collected</span><span class="text-danger">■ Expenses</span></div>
+            </div>
+          </section>
+
+          <section class="col-span-5 bg-light-surface border border-light-outline-variant rounded-xl p-6 flex flex-col gap-4">
+            <h2 class="font-headline text-title-lg text-midnight-navy">Batch-Wise Student Distribution (96)</h2>
+            <div class="flex flex-col gap-3 text-body-sm">
+              <div><div class="flex justify-between font-label text-midnight-navy mb-1"><span>Batch 1 • Girls (10–12 PM)</span><span>26</span></div><div class="h-2.5 rounded-full bg-mist overflow-hidden"><div class="h-full bg-light-primary" style="width:72%"></div></div></div>
+              <div><div class="flex justify-between font-label text-midnight-navy mb-1"><span>Batch 2 • Boys (12–2 PM)</span><span>24</span></div><div class="h-2.5 rounded-full bg-mist overflow-hidden"><div class="h-full bg-light-secondary" style="width:66%"></div></div></div>
+              <div><div class="flex justify-between font-label text-midnight-navy mb-1"><span>Batch 3 • Girls (2–4 PM)</span><span>25</span></div><div class="h-2.5 rounded-full bg-mist overflow-hidden"><div class="h-full bg-warm-amber" style="width:69%"></div></div></div>
+              <div><div class="flex justify-between font-label text-midnight-navy mb-1"><span>Batch 4 • Boys (5–7 PM • Maghrib)</span><span>21</span></div><div class="h-2.5 rounded-full bg-mist overflow-hidden"><div class="h-full bg-midnight-navy" style="width:58%"></div></div></div>
+            </div>
+          </section>
+        </div>
+
+        <!-- Top Performing Students + Students with Remaining Fees + Alerts -->
+        <div class="grid grid-cols-12 gap-6">
+          <section class="col-span-5 bg-light-surface border border-light-outline-variant rounded-xl p-5 flex flex-col gap-3">
+            <h2 class="font-headline text-title-md text-midnight-navy">Top Performing Students (Demo)</h2>
+            <div class="divide-y divide-light-outline-variant text-body-sm">
+              <div class="py-2.5 flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                  <img src="images/image_2.png" alt="Hira Nawaz" class="w-9 h-9 rounded-full object-cover">
+                  <div><div class="font-label text-midnight-navy">Hira Nawaz</div><div class="text-light-on-surface-variant">Batch 1 • 94.2 pts</div></div>
+                </div>
+                <span class="px-2 py-0.5 rounded bg-warning-soft text-midnight-navy font-label text-label-sm">Student of Week</span>
+              </div>
+              <div class="py-2.5 flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                  <img src="images/image_3.png" alt="Ayesha Tariq" class="w-9 h-9 rounded-full object-cover">
+                  <div><div class="font-label text-midnight-navy">Ayesha Tariq</div><div class="text-light-on-surface-variant">Batch 3 • 91.4 pts</div></div>
+                </div>
+                <span class="px-2 py-0.5 rounded bg-light-primary-container text-light-on-primary-container font-label text-label-sm">Top 3</span>
+              </div>
+            </div>
+          </section>
+
+          <section class="col-span-7 bg-light-surface border border-light-outline-variant rounded-xl p-5 flex flex-col gap-3">
+            <div class="flex items-center justify-between">
+              <h2 class="font-headline text-title-md text-midnight-navy">Students with Remaining Fees (Demo)</h2>
+              <span class="px-2.5 py-1 rounded bg-danger-soft text-midnight-navy font-label text-label-sm">3 Overdue Alerts</span>
+            </div>
+            <div class="divide-y divide-light-outline-variant text-body-sm">
+              <div class="py-2.5 flex items-center justify-between">
+                <div><div class="font-label text-midnight-navy">Hira Nawaz • Batch 1</div><div class="text-light-on-surface-variant">Due: 05 Jan 2027</div></div>
+                <div class="flex items-center gap-3"><span class="font-label text-light-tertiary tabular-nums">Rs. 5,000/-</span><button type="button" class="min-h-8 px-3 rounded border border-light-outline-variant font-label text-label-sm text-midnight-navy">Open Profile</button></div>
+              </div>
+              <div class="py-2.5 flex items-center justify-between">
+                <div><div class="font-label text-midnight-navy">Bilal Raza • Batch 2</div><div class="text-danger font-label">Overdue since 10 Dec</div></div>
+                <div class="flex items-center gap-3"><span class="font-label text-danger tabular-nums">Rs. 7,500/-</span><button type="button" class="min-h-8 px-3 rounded border border-light-outline-variant font-label text-label-sm text-midnight-navy">Open Profile</button></div>
+              </div>
+            </div>
+          </section>
+        </div>
+      </main>
+    </div>
+  </div>
+
+
+</body></html>

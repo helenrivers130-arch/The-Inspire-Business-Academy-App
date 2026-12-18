@@ -1,0 +1,333 @@
+<!DOCTYPE html><html lang="en" dir="ltr"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Progress &amp; Achievements — Student Portal — The Inspire Business Academy</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'midnight-navy': '#14213D',
+        'royal-indigo': '#3949AB',
+        'electric-blue': '#4F7CFF',
+        'inspire-teal': '#14B8A6',
+        'warm-amber': '#F4B544',
+        'soft-cream': '#FFF9F0',
+        'mist': '#F4F7FB',
+        'pure-white': '#FFFFFF',
+        'ink': '#172033',
+        'slate': '#64748B',
+        'border-subtle': '#E5EAF2',
+        'success': '#15803D',
+        'on-success': '#FFFFFF',
+        'success-soft': '#DCFCE7',
+        'warning': '#D97706',
+        'on-warning': '#2A2A2A',
+        'warning-soft': '#FEF3C7',
+        'danger': '#DC2626',
+        'on-danger': '#FFFFFF',
+        'danger-soft': '#FEE2E2',
+        'light-primary': '#3949AB',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#E8ECFF',
+        'light-on-primary-container': '#14213D',
+        'light-secondary': '#0F766E',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#CCFBF1',
+        'light-on-secondary-container': '#134E4A',
+        'light-tertiary': '#9A6700',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#FEF3C7',
+        'light-on-tertiary-container': '#451A03',
+        'light-error': '#DC2626',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FEE2E2',
+        'light-on-error-container': '#7F1D1D',
+        'light-background': '#FFF9F0',
+        'light-on-background': '#172033',
+        'light-surface': '#FFFFFF',
+        'light-surface-dim': '#F4F7FB',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F8FAFC',
+        'light-surface-container': '#F4F7FB',
+        'light-surface-container-high': '#E5EAF2',
+        'light-on-surface': '#172033',
+        'light-on-surface-variant': '#64748B',
+        'light-outline': '#64748B',
+        'light-outline-variant': '#E5EAF2',
+        'dark-primary': '#98A5FF',
+        'dark-on-primary': '#0E2288',
+        'dark-primary-container': '#2C3C9E',
+        'dark-on-primary-container': '#DEE0FF',
+        'dark-secondary': '#2DD4BF',
+        'dark-on-secondary': '#003731',
+        'dark-secondary-container': '#0F766E',
+        'dark-on-secondary-container': '#CCFBF1',
+        'dark-tertiary': '#F4B544',
+        'dark-on-tertiary': '#432C00',
+        'dark-background': '#0D1B36',
+        'dark-on-background': '#F4F7FB',
+        'dark-surface': '#14213D',
+        'dark-surface-container-low': '#1A2948',
+        'dark-surface-container': '#233356',
+        'dark-on-surface': '#FFFFFF',
+        'dark-on-surface-variant': '#B9C6EA',
+        'dark-outline': '#8490B2',
+        'dark-outline-variant': '#2E3F66',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '16px',
+        'lg': '20px',
+        'xl': '24px',
+        '2xl': '32px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section-sm': '48px',
+        'section-lg': '80px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'headline': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['52px', { lineHeight: '60px', letterSpacing: '-1px', fontWeight: '800' }],
+        'display-lg-mobile': ['32px', { lineHeight: '40px', letterSpacing: '-0.5px', fontWeight: '800' }],
+        'display-md': ['40px', { lineHeight: '48px', letterSpacing: '-0.75px', fontWeight: '700' }],
+        'display-md-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.4px', fontWeight: '700' }],
+        'headline-lg': ['32px', { lineHeight: '40px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-md': ['24px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-sm': ['20px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['17px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['15px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '600' }],
+        'urdu-body': ['16px', { lineHeight: '32px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '280ms',
+        'card-hover': '220ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'card-hover': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'card-hover': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700;800&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+  </style>
+</head>
+<body class="min-h-[1024px] bg-mist text-light-on-background font-body antialiased" data-stitch-vh="min-h-[1024px]===min-h-screen">
+  <div class="min-h-[1024px] flex" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Shared Student Portal Sidebar -->
+    <aside class="w-64 bg-midnight-navy text-pure-white flex flex-col justify-between p-5 shrink-0 min-h-[1024px]" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <div class="flex flex-col gap-6">
+        <div class="flex items-center gap-3 px-2">
+          <div class="w-9 h-9 rounded bg-dark-surface-container flex items-center justify-center shrink-0">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M12 3L3 8L12 13L21 8L12 3Z" stroke="#F4B544" stroke-width="2" stroke-linejoin="round"></path>
+              <path d="M6 10.5V16.5C6 18.5 8.7 20 12 20C15.3 20 18 18.5 18 16.5V10.5" stroke="#14B8A6" stroke-width="2" stroke-linecap="round"></path>
+            </svg>
+          </div>
+          <span class="font-headline text-title-md text-pure-white">Student Portal</span>
+        </div>
+
+        <nav aria-label="Student navigation" class="flex flex-col gap-1">
+          <a href="#" class="min-h-[44px] px-3.5 rounded text-dark-on-surface-variant hover:bg-dark-surface-container hover:text-pure-white font-label text-label-md flex items-center gap-3">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">dashboard</span>
+            <span>Dashboard</span>
+          </a>
+          <div class="pt-2 pb-1 px-3.5 font-label text-label-sm text-dark-on-surface-variant">Daily Class</div>
+          <a href="#" class="min-h-[44px] px-3.5 rounded text-dark-on-surface-variant hover:bg-dark-surface-container hover:text-pure-white font-label text-label-md flex items-center gap-3">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">keyboard</span>
+            <span>Daily Typing</span>
+          </a>
+          <a href="#" class="min-h-[44px] px-3.5 rounded text-dark-on-surface-variant hover:bg-dark-surface-container hover:text-pure-white font-label text-label-md flex items-center gap-3">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">quiz</span>
+            <span>Daily Test</span>
+          </a>
+          <a href="#" class="min-h-[44px] px-3.5 rounded text-dark-on-surface-variant hover:bg-dark-surface-container hover:text-pure-white font-label text-label-md flex items-center gap-3">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">edit_note</span>
+            <span>Daily Diary</span>
+          </a>
+          <div class="pt-2 pb-1 px-3.5 font-label text-label-sm text-dark-on-surface-variant">Academy Records</div>
+          <a href="#" class="min-h-[44px] px-3.5 rounded text-dark-on-surface-variant hover:bg-dark-surface-container hover:text-pure-white font-label text-label-md flex items-center gap-3">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">calendar_month</span>
+            <span>Attendance</span>
+          </a>
+          <a href="#" class="min-h-[44px] px-3.5 rounded text-dark-on-surface-variant hover:bg-dark-surface-container hover:text-pure-white font-label text-label-md flex items-center gap-3">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">receipt_long</span>
+            <span>Fees</span>
+          </a>
+          <a href="#" class="min-h-[44px] px-3.5 rounded text-dark-on-surface-variant hover:bg-dark-surface-container hover:text-pure-white font-label text-label-md flex items-center gap-3">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">menu_book</span>
+            <span>Learning Hub</span>
+          </a>
+          <a href="#" class="min-h-[44px] px-3.5 rounded bg-light-primary text-light-on-primary font-label text-label-lg flex items-center gap-3">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">emoji_events</span>
+            <span>Progress</span>
+          </a>
+          <a href="#" class="min-h-[44px] px-3.5 rounded text-dark-on-surface-variant hover:bg-dark-surface-container hover:text-pure-white font-label text-label-md flex items-center gap-3">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">person</span>
+            <span>Profile</span>
+          </a>
+        </nav>
+      </div>
+
+      <div class="p-3.5 rounded-lg bg-dark-surface-container border border-dark-outline-variant text-body-sm">
+        <div class="font-label text-label-md text-warm-amber">Batch 1 • Girls</div>
+        <div class="text-dark-on-surface-variant tabular-nums">10:00 AM–12:00 PM PKT</div>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <div class="flex-1 flex flex-col min-w-0">
+      <header class="h-16 bg-light-surface border-b border-light-outline-variant px-8 flex items-center justify-between">
+        <div>
+          <h1 class="font-headline text-title-md text-midnight-navy">Progress &amp; Unified Overall Ranking (Read-Only)</h1>
+          <span class="font-body text-body-sm text-light-on-surface-variant">One unified overall leaderboard • English &amp; Urdu combined inside the Typing pillar</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <button type="button" class="min-h-10 px-3.5 rounded-lg bg-light-primary text-light-on-primary font-label text-label-sm">Batch 1</button>
+          <button type="button" class="min-h-10 px-3.5 rounded-lg border border-light-outline-variant text-midnight-navy font-label text-label-sm">All Academy</button>
+          <select aria-label="Timeframe" class="min-h-10 rounded-lg border-light-outline-variant text-midnight-navy font-label text-label-sm">
+            <option>Weekly</option>
+            <option>Monthly</option>
+            <option>All-Time</option>
+          </select>
+        </div>
+      </header>
+
+      <main class="p-8 flex flex-col gap-6">
+        <!-- Top-Three Podium & Personal Rank Highlight -->
+        <section class="grid grid-cols-12 gap-6">
+          <div class="col-span-7 bg-midnight-navy text-pure-white rounded-xl p-6 flex flex-col gap-5">
+            <div class="flex items-center justify-between">
+              <h2 class="font-headline text-title-lg">Unified Overall Top 3 (Demo)</h2>
+              <span class="px-2.5 py-1 rounded bg-warm-amber text-midnight-navy font-label text-label-sm font-semibold">Your Rank: #1 in Batch 1</span>
+            </div>
+
+            <div class="grid grid-cols-3 gap-4 items-end pt-2">
+              <!-- #2 -->
+              <div class="bg-dark-surface-container border border-dark-outline-variant rounded-xl p-4 text-center flex flex-col items-center gap-2">
+                <span class="px-2 py-0.5 rounded bg-dark-surface text-dark-on-surface-variant font-label text-label-sm">#2</span>
+                <img src="images/image_1.png" alt="Ayesha Tariq" class="w-14 h-14 rounded-full object-cover">
+                <div class="font-headline text-title-md">Ayesha T.</div>
+                <div class="font-label text-label-sm text-warm-amber tabular-nums">91.4 pts</div>
+              </div>
+              <!-- #1 -->
+              <div class="bg-light-primary border-2 border-warm-amber rounded-xl p-5 text-center flex flex-col items-center gap-2">
+                <span class="px-2.5 py-0.5 rounded bg-warm-amber text-midnight-navy font-label text-label-sm font-semibold">#1 • You</span>
+                <img src="images/image_2.png" alt="Hira Nawaz" class="w-16 h-16 rounded-full object-cover border-2 border-warm-amber">
+                <div class="font-headline text-title-md">Hira Nawaz</div>
+                <div class="font-label text-label-md text-pure-white tabular-nums">94.2 pts</div>
+              </div>
+              <!-- #3 -->
+              <div class="bg-dark-surface-container border border-dark-outline-variant rounded-xl p-4 text-center flex flex-col items-center gap-2">
+                <span class="px-2 py-0.5 rounded bg-dark-surface text-dark-on-surface-variant font-label text-label-sm">#3</span>
+                <img src="images/image_3.png" alt="Sana Malik" class="w-14 h-14 rounded-full object-cover">
+                <div class="font-headline text-title-md">Sana M.</div>
+                <div class="font-label text-label-sm text-warm-amber tabular-nums">88.9 pts</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 100% Weight Breakdown -->
+          <div class="col-span-5 bg-light-surface border border-light-outline-variant rounded-xl p-6 flex flex-col gap-3.5">
+            <h2 class="font-headline text-title-lg text-midnight-navy">Overall Score Weighting (100%)</h2>
+            <div class="flex flex-col gap-2.5 text-body-sm">
+              <div>
+                <div class="flex justify-between font-label text-midnight-navy mb-1"><span>Typing (35% — EN &amp; UR combined)</span><span class="tabular-nums">33.2 / 35</span></div>
+                <div class="h-2 rounded-full bg-mist overflow-hidden"><div class="h-full bg-light-primary" style="width:95%"></div></div>
+              </div>
+              <div>
+                <div class="flex justify-between font-label text-midnight-navy mb-1"><span>Daily Tests (30%)</span><span class="tabular-nums">27.5 / 30</span></div>
+                <div class="h-2 rounded-full bg-mist overflow-hidden"><div class="h-full bg-light-secondary" style="width:91%"></div></div>
+              </div>
+              <div>
+                <div class="flex justify-between font-label text-midnight-navy mb-1"><span>Attendance (15%)</span><span class="tabular-nums">14.4 / 15</span></div>
+                <div class="h-2 rounded-full bg-mist overflow-hidden"><div class="h-full bg-success" style="width:96%"></div></div>
+              </div>
+              <div>
+                <div class="flex justify-between font-label text-midnight-navy mb-1"><span>Daily Diary (10%)</span><span class="tabular-nums">9.6 / 10</span></div>
+                <div class="h-2 rounded-full bg-mist overflow-hidden"><div class="h-full bg-warm-amber" style="width:96%"></div></div>
+              </div>
+              <div>
+                <div class="flex justify-between font-label text-midnight-navy mb-1"><span>Punctuality (10%)</span><span class="tabular-nums">9.5 / 10</span></div>
+                <div class="h-2 rounded-full bg-mist overflow-hidden"><div class="h-full bg-midnight-navy" style="width:95%"></div></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Earned & Locked Badges + 10-Lesson Milestones & Certificates -->
+        <section class="grid grid-cols-12 gap-6">
+          <div class="col-span-7 bg-light-surface border border-light-outline-variant rounded-xl p-6 flex flex-col gap-4">
+            <h2 class="font-headline text-title-lg text-midnight-navy">Badges &amp; 10-Lesson Typing Milestones</h2>
+            <div class="grid grid-cols-3 gap-4">
+              <div class="p-4 rounded-xl bg-light-primary-container/40 border border-light-primary flex flex-col gap-1.5">
+                <span class="material-symbols-outlined text-light-primary text-[28px]" aria-hidden="true">workspace_premium</span>
+                <div class="font-headline text-title-md text-midnight-navy">Student of the Week</div>
+                <span class="font-label text-label-sm text-success">Earned • Dec W2</span>
+              </div>
+              <div class="p-4 rounded-xl bg-light-secondary-container/40 border border-light-secondary flex flex-col gap-1.5">
+                <span class="material-symbols-outlined text-light-secondary text-[28px]" aria-hidden="true">keyboard</span>
+                <div class="font-headline text-title-md text-midnight-navy">40+ WPM Bilingual</div>
+                <span class="font-label text-label-sm text-success">Earned • Lesson 06</span>
+              </div>
+              <div class="p-4 rounded-xl bg-mist border border-light-outline-variant flex flex-col gap-1.5">
+                <span class="material-symbols-outlined text-midnight-navy text-[28px]" aria-hidden="true">lock</span>
+                <div class="font-headline text-title-md text-midnight-navy">10-Lesson Master</div>
+                <span class="font-label text-label-sm text-midnight-navy">Locked • 6/10 done</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="col-span-5 bg-light-surface border border-light-outline-variant rounded-xl p-6 flex items-center gap-4">
+            <img src="images/image_4.png" alt="Academy Award Trophy" class="w-24 h-24 rounded-xl object-cover shrink-0">
+            <div class="flex flex-col gap-1.5">
+              <span class="px-2 py-0.5 rounded bg-warning-soft text-midnight-navy font-label text-label-sm w-fit">Certificates</span>
+              <h3 class="font-headline text-title-md text-midnight-navy">MS Office Automation Milestone</h3>
+              <p class="font-body text-body-sm text-light-on-surface-variant">Verified credential issued upon module completion.</p>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+
+</body></html>

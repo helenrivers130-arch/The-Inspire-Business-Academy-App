@@ -1,0 +1,291 @@
+<!DOCTYPE html><html lang="en" dir="ltr"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Student Login — The Inspire Business Academy</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'midnight-navy': '#14213D',
+        'royal-indigo': '#3949AB',
+        'electric-blue': '#4F7CFF',
+        'inspire-teal': '#14B8A6',
+        'warm-amber': '#F4B544',
+        'soft-cream': '#FFF9F0',
+        'mist': '#F4F7FB',
+        'pure-white': '#FFFFFF',
+        'ink': '#172033',
+        'slate': '#64748B',
+        'border-subtle': '#E5EAF2',
+        'success': '#15803D',
+        'on-success': '#FFFFFF',
+        'success-soft': '#DCFCE7',
+        'warning': '#D97706',
+        'on-warning': '#2A2A2A',
+        'warning-soft': '#FEF3C7',
+        'danger': '#DC2626',
+        'on-danger': '#FFFFFF',
+        'danger-soft': '#FEE2E2',
+        'light-primary': '#3949AB',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#E8ECFF',
+        'light-on-primary-container': '#14213D',
+        'light-secondary': '#0F766E',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#CCFBF1',
+        'light-on-secondary-container': '#134E4A',
+        'light-tertiary': '#9A6700',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#FEF3C7',
+        'light-on-tertiary-container': '#451A03',
+        'light-error': '#DC2626',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FEE2E2',
+        'light-on-error-container': '#7F1D1D',
+        'light-background': '#FFF9F0',
+        'light-on-background': '#172033',
+        'light-surface': '#FFFFFF',
+        'light-surface-dim': '#F4F7FB',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F8FAFC',
+        'light-surface-container': '#F4F7FB',
+        'light-surface-container-high': '#E5EAF2',
+        'light-on-surface': '#172033',
+        'light-on-surface-variant': '#64748B',
+        'light-outline': '#64748B',
+        'light-outline-variant': '#E5EAF2',
+        'dark-primary': '#98A5FF',
+        'dark-on-primary': '#0E2288',
+        'dark-primary-container': '#2C3C9E',
+        'dark-on-primary-container': '#DEE0FF',
+        'dark-secondary': '#2DD4BF',
+        'dark-on-secondary': '#003731',
+        'dark-secondary-container': '#0F766E',
+        'dark-on-secondary-container': '#CCFBF1',
+        'dark-tertiary': '#F4B544',
+        'dark-on-tertiary': '#432C00',
+        'dark-background': '#0D1B36',
+        'dark-on-background': '#F4F7FB',
+        'dark-surface': '#14213D',
+        'dark-surface-container-low': '#1A2948',
+        'dark-surface-container': '#233356',
+        'dark-on-surface': '#FFFFFF',
+        'dark-on-surface-variant': '#B9C6EA',
+        'dark-outline': '#8490B2',
+        'dark-outline-variant': '#2E3F66',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '16px',
+        'lg': '20px',
+        'xl': '24px',
+        '2xl': '32px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section-sm': '48px',
+        'section-lg': '80px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'headline': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['52px', { lineHeight: '60px', letterSpacing: '-1px', fontWeight: '800' }],
+        'display-lg-mobile': ['32px', { lineHeight: '40px', letterSpacing: '-0.5px', fontWeight: '800' }],
+        'display-md': ['40px', { lineHeight: '48px', letterSpacing: '-0.75px', fontWeight: '700' }],
+        'display-md-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.4px', fontWeight: '700' }],
+        'headline-lg': ['32px', { lineHeight: '40px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-md': ['24px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-sm': ['20px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['17px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['15px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '600' }],
+        'urdu-body': ['16px', { lineHeight: '32px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '280ms',
+        'card-hover': '220ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'card-hover': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'card-hover': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700;800&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Nastaliq+Urdu:wght@400;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="min-h-[1024px] bg-mist text-light-on-background font-body antialiased" data-stitch-vh="min-h-[1024px]===min-h-screen">
+  <div class="min-h-[1024px] grid grid-cols-12" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Left Branded Split Panel -->
+    <div class="col-span-6 bg-midnight-navy text-pure-white p-12 flex flex-col justify-between">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded bg-dark-surface-container flex items-center justify-center shrink-0">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M12 3L3 8L12 13L21 8L12 3Z" stroke="#F4B544" stroke-width="2" stroke-linejoin="round"></path>
+              <path d="M6 10.5V16.5C6 18.5 8.7 20 12 20C15.3 20 18 18.5 18 16.5V10.5" stroke="#14B8A6" stroke-width="2" stroke-linecap="round"></path>
+            </svg>
+          </div>
+          <span class="font-headline text-title-md text-pure-white">The Inspire Business Academy</span>
+        </div>
+        <button type="button" onclick="toggleLoginLang()" class="min-h-[44px] px-3.5 rounded border border-dark-outline-variant bg-dark-surface-container-low text-pure-white font-label text-label-md inline-flex items-center gap-1.5">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">translate</span>
+          <span id="login-lang-lbl">اردو</span>
+        </button>
+      </div>
+
+      <div class="flex flex-col gap-6 my-8">
+        <div class="rounded-xl overflow-hidden border border-dark-outline-variant">
+          <img src="images/image_1.png" alt="Student learning at The Inspire Business Academy" class="w-full h-72 object-cover">
+        </div>
+        <h1 id="login-hero-title" class="font-display text-display-md text-pure-white text-balance">Student Learning Portal</h1>
+        <p class="font-body text-body-md text-dark-on-surface-variant max-w-md">
+          Access your Daily Typing, Daily Test, Daily Diary, attendance calendar, private fee ledger, and 24/7 Learning Hub.
+        </p>
+      </div>
+
+      <div class="text-body-sm text-dark-on-surface-variant">
+        Accounts are issued by Academy Administration only. No public signup.
+      </div>
+    </div>
+
+    <!-- Right Focused Login Card -->
+    <div class="col-span-6 flex items-center justify-center p-12 bg-light-background">
+      <div class="w-full max-w-md bg-light-surface border border-light-outline-variant rounded-2xl p-8 shadow-sm flex flex-col gap-6">
+        <div>
+          <span class="px-3 py-1 rounded-full bg-light-primary-container text-light-primary font-label text-label-sm">Private Student Access</span>
+          <h2 class="font-headline text-headline-lg text-midnight-navy mt-3">Sign in to your account</h2>
+          <p class="font-body text-body-sm text-light-on-surface-variant mt-1">Use the email or student ID activated by your admin.</p>
+        </div>
+
+        <!-- State Preview Switcher -->
+        <div class="flex flex-wrap gap-1.5 p-2 rounded-md bg-mist border border-light-outline-variant">
+          <button type="button" onclick="setLoginState(&#39;default&#39;)" class="px-2.5 py-1 rounded bg-light-surface font-label text-label-sm text-midnight-navy border border-light-outline-variant">Default</button>
+          <button type="button" onclick="setLoginState(&#39;invalid&#39;)" class="px-2.5 py-1 rounded bg-light-surface font-label text-label-sm text-danger">Invalid</button>
+          <button type="button" onclick="setLoginState(&#39;inactive&#39;)" class="px-2.5 py-1 rounded bg-light-surface font-label text-label-sm text-light-tertiary">Inactive</button>
+          <button type="button" onclick="setLoginState(&#39;expired&#39;)" class="px-2.5 py-1 rounded bg-light-surface font-label text-label-sm text-danger">Expired Link</button>
+          <button type="button" onclick="setLoginState(&#39;network&#39;)" class="px-2.5 py-1 rounded font-label text-label-sm text-midnight-navy">Network</button>
+          <button type="button" onclick="setLoginState(&#39;success&#39;)" class="px-2.5 py-1 rounded font-label text-label-sm text-success">Success</button>
+        </div>
+
+        <!-- Dynamic Alert Banner -->
+        <div id="login-alert" hidden class="p-3.5 rounded-md border flex items-start gap-2.5 text-body-sm">
+          <span id="login-alert-icon" class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">error</span>
+          <span id="login-alert-msg"></span>
+        </div>
+
+        <form onsubmit="event.preventDefault(); setLoginState(&#39;loading&#39;);" class="flex flex-col gap-4">
+          <label class="flex flex-col gap-1.5">
+            <span class="font-label text-label-md text-midnight-navy">Email or Student ID</span>
+            <input type="text" value="hira.nawaz@demo.iba" class="min-h-[44px] px-4 rounded border border-light-outline-variant text-body-md text-midnight-navy">
+          </label>
+
+          <label class="flex flex-col gap-1.5">
+            <span class="font-label text-label-md text-midnight-navy">Password</span>
+            <div class="relative flex items-center">
+              <input id="student-pwd" type="password" value="••••••••••••" class="w-full min-h-[44px] pl-4 pr-12 rounded border border-light-outline-variant text-body-md text-midnight-navy">
+              <button type="button" onclick="togglePwd()" aria-label="Show or hide password" class="absolute right-2 w-9 h-9 flex items-center justify-center rounded text-light-on-surface-variant hover:text-midnight-navy">
+                <span id="pwd-eye" class="material-symbols-outlined text-[20px]" aria-hidden="true">visibility</span>
+              </button>
+            </div>
+          </label>
+
+          <button id="login-submit-btn" type="submit" class="min-h-[48px] w-full rounded bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-midnight-navy transition-colors duration-state-change">
+            Sign In to Portal
+          </button>
+        </form>
+
+        <div class="pt-4 border-t border-light-outline-variant flex flex-col gap-2 text-body-sm">
+          <div class="font-label text-label-md text-midnight-navy">Need activation or password reset?</div>
+          <p class="text-light-on-surface-variant">Ask your Batch Admin or Super Admin for a single-use activation/reset link, or call +92 309 3534289.</p>
+          <a href="#" class="text-light-primary font-label text-label-md hover:underline mt-1">← Back to Public Website</a>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    function togglePwd() {
+      var inp = document.getElementById('student-pwd');
+      var eye = document.getElementById('pwd-eye');
+      if (inp.type === 'password') { inp.type = 'text'; eye.textContent = 'visibility_off'; }
+      else { inp.type = 'password'; eye.textContent = 'visibility'; }
+    }
+    function toggleLoginLang() {
+      var html = document.documentElement;
+      var lbl = document.getElementById('login-lang-lbl');
+      var title = document.getElementById('login-hero-title');
+      if (html.getAttribute('dir') === 'rtl') {
+        html.setAttribute('dir', 'ltr'); lbl.textContent = 'اردو'; title.textContent = 'Student Learning Portal';
+      } else {
+        html.setAttribute('dir', 'rtl'); lbl.textContent = 'English'; title.textContent = 'اسٹوڈنٹ لرننگ پورٹل';
+      }
+    }
+    function setLoginState(state) {
+      var box = document.getElementById('login-alert');
+      var icon = document.getElementById('login-alert-icon');
+      var msg = document.getElementById('login-alert-msg');
+      var btn = document.getElementById('login-submit-btn');
+      btn.textContent = state === 'loading' ? 'Signing in...' : 'Sign In to Portal';
+      if (state === 'default' || state === 'loading') { box.setAttribute('hidden', ''); return; }
+      box.removeAttribute('hidden');
+      if (state === 'invalid') {
+        box.className = 'p-3.5 rounded-md border border-danger bg-danger-soft text-midnight-navy flex items-start gap-2.5 text-body-sm';
+        icon.textContent = 'error'; msg.textContent = 'Invalid email/ID or password. Please check your credentials.';
+      } else if (state === 'inactive') {
+        box.className = 'p-3.5 rounded-md border border-warning bg-warning-soft text-midnight-navy flex items-start gap-2.5 text-body-sm';
+        icon.textContent = 'block'; msg.textContent = 'Your student account is currently inactive. Contact Academy Administration.';
+      } else if (state === 'expired') {
+        box.className = 'p-3.5 rounded-md border border-danger bg-danger-soft text-midnight-navy flex items-start gap-2.5 text-body-sm';
+        icon.textContent = 'link_off'; msg.textContent = 'This single-use activation link has expired or already been used. Request a new link from Admin.';
+      } else if (state === 'network') {
+        box.className = 'p-3.5 rounded-md border border-light-outline-variant bg-mist text-midnight-navy flex items-start gap-2.5 text-body-sm';
+        icon.textContent = 'wifi_off'; msg.textContent = 'Network error. Check your internet connection and retry.';
+      } else if (state === 'success') {
+        box.className = 'p-3.5 rounded-md border border-success bg-success-soft text-midnight-navy flex items-start gap-2.5 text-body-sm';
+        icon.textContent = 'check_circle'; msg.textContent = 'Signed in! Redirecting to Student Dashboard...';
+      }
+    }
+  </script>
+
+
+</body></html>

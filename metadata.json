@@ -1,0 +1,8 @@
+{
+  "name": "The Inspire Business Academy App",
+  "description": "Bilingual digital skills academy platform in Sadiqabad featuring a public showcase, Free Public Typing Practice, Student Learning Portal, and Role-Isolated Admin Console.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

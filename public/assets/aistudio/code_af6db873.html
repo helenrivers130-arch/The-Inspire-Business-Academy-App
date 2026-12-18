@@ -1,0 +1,343 @@
+<!DOCTYPE html><html lang="en" dir="ltr"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Free Public Typing Practice — The Inspire Business Academy</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'midnight-navy': '#14213D',
+        'royal-indigo': '#3949AB',
+        'electric-blue': '#4F7CFF',
+        'inspire-teal': '#14B8A6',
+        'warm-amber': '#F4B544',
+        'soft-cream': '#FFF9F0',
+        'mist': '#F4F7FB',
+        'pure-white': '#FFFFFF',
+        'ink': '#172033',
+        'slate': '#64748B',
+        'border-subtle': '#E5EAF2',
+        'success': '#15803D',
+        'on-success': '#FFFFFF',
+        'success-soft': '#DCFCE7',
+        'warning': '#D97706',
+        'on-warning': '#2A2A2A',
+        'warning-soft': '#FEF3C7',
+        'danger': '#DC2626',
+        'on-danger': '#FFFFFF',
+        'danger-soft': '#FEE2E2',
+        'light-primary': '#3949AB',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#E8ECFF',
+        'light-on-primary-container': '#14213D',
+        'light-secondary': '#0F766E',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#CCFBF1',
+        'light-on-secondary-container': '#134E4A',
+        'light-tertiary': '#9A6700',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#FEF3C7',
+        'light-on-tertiary-container': '#451A03',
+        'light-error': '#DC2626',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FEE2E2',
+        'light-on-error-container': '#7F1D1D',
+        'light-background': '#FFF9F0',
+        'light-on-background': '#172033',
+        'light-surface': '#FFFFFF',
+        'light-surface-dim': '#F4F7FB',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F8FAFC',
+        'light-surface-container': '#F4F7FB',
+        'light-surface-container-high': '#E5EAF2',
+        'light-on-surface': '#172033',
+        'light-on-surface-variant': '#64748B',
+        'light-outline': '#64748B',
+        'light-outline-variant': '#E5EAF2',
+        'dark-primary': '#98A5FF',
+        'dark-on-primary': '#0E2288',
+        'dark-primary-container': '#2C3C9E',
+        'dark-on-primary-container': '#DEE0FF',
+        'dark-secondary': '#2DD4BF',
+        'dark-on-secondary': '#003731',
+        'dark-secondary-container': '#0F766E',
+        'dark-on-secondary-container': '#CCFBF1',
+        'dark-tertiary': '#F4B544',
+        'dark-on-tertiary': '#432C00',
+        'dark-background': '#0D1B36',
+        'dark-on-background': '#F4F7FB',
+        'dark-surface': '#14213D',
+        'dark-surface-container-low': '#1A2948',
+        'dark-surface-container': '#233356',
+        'dark-on-surface': '#FFFFFF',
+        'dark-on-surface-variant': '#B9C6EA',
+        'dark-outline': '#8490B2',
+        'dark-outline-variant': '#2E3F66',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '16px',
+        'lg': '20px',
+        'xl': '24px',
+        '2xl': '32px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section-sm': '48px',
+        'section-lg': '80px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'headline': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['52px', { lineHeight: '60px', letterSpacing: '-1px', fontWeight: '800' }],
+        'display-lg-mobile': ['32px', { lineHeight: '40px', letterSpacing: '-0.5px', fontWeight: '800' }],
+        'display-md': ['40px', { lineHeight: '48px', letterSpacing: '-0.75px', fontWeight: '700' }],
+        'display-md-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.4px', fontWeight: '700' }],
+        'headline-lg': ['32px', { lineHeight: '40px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-md': ['24px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-sm': ['20px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['17px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['15px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '600' }],
+        'urdu-body': ['16px', { lineHeight: '32px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '280ms',
+        'card-hover': '220ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'card-hover': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'card-hover': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700;800&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Nastaliq+Urdu:wght@400;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="min-h-[1024px] bg-mist text-light-on-background font-body antialiased" data-stitch-vh="min-h-[1024px]===min-h-screen">
+  <div class="min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Shared Public Header -->
+    <header class="sticky top-0 z-40 bg-light-surface border-b border-light-outline-variant">
+      <div class="max-w-[1280px] mx-auto px-6 h-20 flex items-center justify-between gap-6">
+        <a href="#" class="flex items-center gap-3 shrink-0">
+          <div class="w-10 h-10 rounded bg-midnight-navy flex items-center justify-center text-pure-white shrink-0">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M12 3L3 8L12 13L21 8L12 3Z" stroke="#F4B544" stroke-width="2" stroke-linejoin="round"></path>
+              <path d="M6 10.5V16.5C6 18.5 8.7 20 12 20C15.3 20 18 18.5 18 16.5V10.5" stroke="#14B8A6" stroke-width="2" stroke-linecap="round"></path>
+            </svg>
+          </div>
+          <div class="flex flex-col">
+            <span data-design-text-token="title-md" class="font-headline text-title-md text-midnight-navy leading-tight">The Inspire Business Academy</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">Sadiqabad, Punjab</span>
+          </div>
+        </a>
+        <nav aria-label="Primary navigation" class="flex items-center gap-5 shrink-0">
+          <a href="#" class="font-label text-label-lg text-light-on-surface-variant hover:text-midnight-navy py-1 whitespace-nowrap">Home</a>
+          <a href="#" class="font-label text-label-lg text-light-on-surface-variant hover:text-midnight-navy py-1 whitespace-nowrap">About</a>
+          <a href="#" class="font-label text-label-lg text-light-on-surface-variant hover:text-midnight-navy py-1 whitespace-nowrap">All-in-One Program</a>
+          <a href="#" class="font-label text-label-lg text-light-primary border-b-2 border-light-primary py-1 whitespace-nowrap">Free Typing</a>
+          <a href="#" class="font-label text-label-lg text-light-on-surface-variant hover:text-midnight-navy py-1 whitespace-nowrap">Contact</a>
+        </nav>
+        <div class="flex items-center gap-3 shrink-0">
+          <button type="button" class="inline-flex items-center gap-1.5 min-h-[44px] px-3.5 py-2 rounded border border-light-outline-variant bg-light-surface-container-low text-midnight-navy font-label text-label-md">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">translate</span>
+            <span>اردو</span>
+          </button>
+          <a href="#" class="inline-flex items-center justify-center min-h-[44px] px-4 py-2 rounded text-light-primary font-label text-label-lg hover:bg-light-primary-container">Student Login</a>
+          <a href="#" class="inline-flex items-center justify-center min-h-[44px] px-5 py-2.5 rounded bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-midnight-navy">Apply for Admission</a>
+        </div>
+      </div>
+    </header>
+
+    <main class="flex-1 max-w-[1280px] w-full mx-auto px-6 py-8 flex flex-col gap-6">
+      <!-- Top Banner & Controls -->
+      <div class="flex items-center justify-between gap-6 bg-light-surface border border-light-outline-variant rounded-xl p-6">
+        <div>
+          <div class="flex items-center gap-2.5 mb-1">
+            <span class="px-3 py-1 rounded-full bg-light-secondary-container text-light-on-secondary-container font-label text-label-sm">No Login Required</span>
+            <span class="font-body text-body-sm text-light-on-surface-variant">Public practice does not save official student records or certificates.</span>
+          </div>
+          <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-midnight-navy">Free Public Typing Practice</h1>
+        </div>
+
+        <div class="flex items-center gap-4">
+          <!-- Language Selector -->
+          <div class="flex rounded border border-light-outline-variant bg-mist p-1">
+            <button id="btn-lang-en" type="button" onclick="setTypingLang(&#39;en&#39;)" class="min-h-[40px] px-4 rounded bg-light-primary text-light-on-primary font-label text-label-md">English QWERTY</button>
+            <button id="btn-lang-ur" type="button" onclick="setTypingLang(&#39;ur&#39;)" class="min-h-[40px] px-4 rounded text-midnight-navy font-label text-label-md">Urdu Phonetic</button>
+          </div>
+          <!-- Mode Selector -->
+          <div class="flex rounded border border-light-outline-variant bg-mist p-1">
+            <button type="button" onclick="setDuration(60, this)" class="mode-btn min-h-[40px] px-3.5 rounded bg-midnight-navy text-pure-white font-label text-label-md">1 min</button>
+            <button type="button" onclick="setDuration(180, this)" class="mode-btn min-h-[40px] px-3.5 rounded text-midnight-navy font-label text-label-md">3 min</button>
+            <button type="button" onclick="setDuration(300, this)" class="mode-btn min-h-[40px] px-3.5 rounded text-midnight-navy font-label text-label-md">5 min</button>
+            <button type="button" onclick="setDuration(0, this)" class="mode-btn min-h-[40px] px-3.5 rounded text-midnight-navy font-label text-label-md">Free</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Live Metrics Bar -->
+      <div class="grid grid-cols-5 gap-4">
+        <div class="bg-light-surface border border-light-outline-variant rounded-lg p-4">
+          <span class="font-label text-label-sm text-light-on-surface-variant">Speed (WPM)</span>
+          <div id="stat-wpm" class="font-display text-headline-lg text-light-primary tabular-nums mt-1">42</div>
+        </div>
+        <div class="bg-light-surface border border-light-outline-variant rounded-lg p-4">
+          <span class="font-label text-label-sm text-light-on-surface-variant">Accuracy</span>
+          <div id="stat-acc" class="font-display text-headline-lg text-inspire-teal tabular-nums mt-1">96%</div>
+        </div>
+        <div class="bg-light-surface border border-light-outline-variant rounded-lg p-4">
+          <span class="font-label text-label-sm text-light-on-surface-variant">Correct Characters</span>
+          <div id="stat-chars" class="font-display text-headline-lg text-midnight-navy tabular-nums mt-1">128</div>
+        </div>
+        <div class="bg-light-surface border border-light-outline-variant rounded-lg p-4">
+          <span class="font-label text-label-sm text-light-on-surface-variant">Errors</span>
+          <div id="stat-err" class="font-display text-headline-lg text-danger tabular-nums mt-1">3</div>
+        </div>
+        <div class="bg-midnight-navy rounded-lg p-4 text-pure-white">
+          <span class="font-label text-label-sm text-warm-amber">Timer</span>
+          <div id="stat-timer" class="font-display text-headline-lg text-pure-white tabular-nums mt-1">01:00</div>
+        </div>
+      </div>
+
+      <!-- Passage & Typing Input -->
+      <div class="bg-light-surface border border-light-outline-variant rounded-xl p-8 flex flex-col gap-5">
+        <div id="passage-box" class="p-6 rounded-lg bg-soft-cream border border-light-outline-variant text-headline-sm leading-relaxed text-midnight-navy select-none">
+          <span class="text-success">Digital skills open doors to modern careers.</span>
+          <span class="bg-light-primary-container text-light-primary px-1 rounded">Practice</span>
+          <span class="text-light-on-surface-variant">daily with focus on accuracy before speed.</span>
+        </div>
+
+        <textarea id="typing-input" rows="3" placeholder="Click here and start typing the passage above..." class="w-full p-4 rounded-lg border-2 border-light-primary bg-light-surface text-body-lg text-midnight-navy focus:ring-2 focus:ring-electric-blue/30 focus:outline-none"></textarea>
+
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-3">
+            <button type="button" class="min-h-[44px] px-5 rounded bg-light-primary text-light-on-primary font-label text-label-lg inline-flex items-center gap-2">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">play_arrow</span>
+              <span>Start</span>
+            </button>
+            <button type="button" class="min-h-[44px] px-5 rounded border border-light-outline-variant text-midnight-navy font-label text-label-lg inline-flex items-center gap-2">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">pause</span>
+              <span>Pause</span>
+            </button>
+            <button type="button" class="min-h-[44px] px-5 rounded border border-light-outline-variant text-midnight-navy font-label text-label-lg inline-flex items-center gap-2">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">refresh</span>
+              <span>Restart</span>
+            </button>
+          </div>
+          <a href="#" class="font-label text-label-lg text-light-primary hover:text-midnight-navy inline-flex items-center gap-1.5">
+            <span>Want official daily tracking? Explore All-in-One Program</span>
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_forward</span>
+          </a>
+        </div>
+      </div>
+
+      <!-- Visual On-Screen Keyboard & Finger Guide -->
+      <div class="bg-light-surface border border-light-outline-variant rounded-xl p-6">
+        <div class="flex items-center justify-between mb-4">
+          <h2 class="font-headline text-title-lg text-midnight-navy">Visual Keyboard &amp; Finger Placement Guide</h2>
+          <span class="font-body text-body-sm text-light-on-surface-variant">Home Row: A S D F — J K L ;</span>
+        </div>
+        <div class="flex flex-col gap-2 items-center">
+          <div class="flex gap-1.5">
+            <span class="w-11 h-11 rounded bg-mist border border-light-outline-variant flex items-center justify-center font-label text-label-md">Q</span>
+            <span class="w-11 h-11 rounded bg-mist border border-light-outline-variant flex items-center justify-center font-label text-label-md">W</span>
+            <span class="w-11 h-11 rounded bg-mist border border-light-outline-variant flex items-center justify-center font-label text-label-md">E</span>
+            <span class="w-11 h-11 rounded bg-mist border border-light-outline-variant flex items-center justify-center font-label text-label-md">R</span>
+            <span class="w-11 h-11 rounded bg-mist border border-light-outline-variant flex items-center justify-center font-label text-label-md">T</span>
+            <span class="w-11 h-11 rounded bg-mist border border-light-outline-variant flex items-center justify-center font-label text-label-md">Y</span>
+            <span class="w-11 h-11 rounded bg-mist border border-light-outline-variant flex items-center justify-center font-label text-label-md">U</span>
+            <span class="w-11 h-11 rounded bg-mist border border-light-outline-variant flex items-center justify-center font-label text-label-md">I</span>
+            <span class="w-11 h-11 rounded bg-mist border border-light-outline-variant flex items-center justify-center font-label text-label-md">O</span>
+            <span class="w-11 h-11 rounded bg-mist border border-light-outline-variant flex items-center justify-center font-label text-label-md">P</span>
+          </div>
+          <div class="flex gap-1.5">
+            <span class="w-11 h-11 rounded bg-light-primary-container border border-light-primary flex items-center justify-center font-label text-label-md text-light-primary">A</span>
+            <span class="w-11 h-11 rounded bg-light-primary-container border border-light-primary flex items-center justify-center font-label text-label-md text-light-primary">S</span>
+            <span class="w-11 h-11 rounded bg-light-primary-container border border-light-primary flex items-center justify-center font-label text-label-md text-light-primary">D</span>
+            <span class="w-11 h-11 rounded bg-light-primary-container border border-light-primary flex items-center justify-center font-label text-label-md text-light-primary">F</span>
+            <span class="w-11 h-11 rounded bg-mist border border-light-outline-variant flex items-center justify-center font-label text-label-md">G</span>
+            <span class="w-11 h-11 rounded bg-mist border border-light-outline-variant flex items-center justify-center font-label text-label-md">H</span>
+            <span class="w-11 h-11 rounded bg-light-secondary-container border border-inspire-teal flex items-center justify-center font-label text-label-md text-light-secondary">J</span>
+            <span class="w-11 h-11 rounded bg-light-secondary-container border border-inspire-teal flex items-center justify-center font-label text-label-md text-light-secondary">K</span>
+            <span class="w-11 h-11 rounded bg-light-secondary-container border border-inspire-teal flex items-center justify-center font-label text-label-md text-light-secondary">L</span>
+            <span class="w-11 h-11 rounded bg-light-secondary-container border border-inspire-teal flex items-center justify-center font-label text-label-md text-light-secondary">;</span>
+          </div>
+          <div class="w-64 h-10 rounded bg-mist border border-light-outline-variant flex items-center justify-center font-label text-label-sm text-light-on-surface-variant">Spacebar (Thumbs)</div>
+        </div>
+      </div>
+    </main>
+
+    <footer class="bg-midnight-navy text-pure-white border-t border-dark-outline-variant mt-auto">
+      <div class="max-w-[1280px] mx-auto px-6 py-8 flex items-center justify-between text-body-sm text-dark-on-surface-variant">
+        <span>The Inspire Business Academy • Sadiqabad, Punjab</span>
+        <span>+92 309 3534289 • theinspirebusinessacademy@gmail.com</span>
+      </div>
+    </footer>
+  </div>
+  <script>
+    function setTypingLang(lang) {
+      var box = document.getElementById('passage-box');
+      var enBtn = document.getElementById('btn-lang-en');
+      var urBtn = document.getElementById('btn-lang-ur');
+      if (lang === 'ur') {
+        urBtn.className = 'min-h-[40px] px-4 rounded bg-light-primary text-light-on-primary font-label text-label-md';
+        enBtn.className = 'min-h-[40px] px-4 rounded text-midnight-navy font-label text-label-md';
+        box.setAttribute('dir', 'rtl');
+        box.textContent = 'ڈیجیٹل مہارتیں سیکھ کر آپ اپنا روشن مستقبل بنا سکتے ہیں۔ روزانہ مشق کریں۔';
+      } else {
+        enBtn.className = 'min-h-[40px] px-4 rounded bg-light-primary text-light-on-primary font-label text-label-md';
+        urBtn.className = 'min-h-[40px] px-4 rounded text-midnight-navy font-label text-label-md';
+        box.setAttribute('dir', 'ltr');
+        box.textContent = 'Digital skills open doors to modern careers. Practice daily with focus on accuracy before speed.';
+      }
+    }
+    function setDuration(sec, btn) {
+      document.querySelectorAll('.mode-btn').forEach(function(b) {
+        b.className = 'mode-btn min-h-[40px] px-3.5 rounded text-midnight-navy font-label text-label-md';
+      });
+      btn.className = 'mode-btn min-h-[40px] px-3.5 rounded bg-midnight-navy text-pure-white font-label text-label-md';
+      document.getElementById('stat-timer').textContent = sec === 0 ? 'Free' : ('0' + Math.floor(sec/60) + ':00');
+    }
+  </script>
+
+
+</body></html>

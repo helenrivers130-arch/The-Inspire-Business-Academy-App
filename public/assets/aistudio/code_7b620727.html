@@ -1,0 +1,433 @@
+<!DOCTYPE html><html lang="en" dir="ltr"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Learning Operations — Admin Console — The Inspire Business Academy</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'midnight-navy': '#14213D',
+        'royal-indigo': '#3949AB',
+        'electric-blue': '#4F7CFF',
+        'inspire-teal': '#14B8A6',
+        'warm-amber': '#F4B544',
+        'soft-cream': '#FFF9F0',
+        'mist': '#F4F7FB',
+        'pure-white': '#FFFFFF',
+        'ink': '#172033',
+        'slate': '#64748B',
+        'border-subtle': '#E5EAF2',
+        'success': '#15803D',
+        'on-success': '#FFFFFF',
+        'success-soft': '#DCFCE7',
+        'warning': '#D97706',
+        'on-warning': '#2A2A2A',
+        'warning-soft': '#FEF3C7',
+        'danger': '#DC2626',
+        'on-danger': '#FFFFFF',
+        'danger-soft': '#FEE2E2',
+        'light-primary': '#3949AB',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#E8ECFF',
+        'light-on-primary-container': '#14213D',
+        'light-secondary': '#0F766E',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#CCFBF1',
+        'light-on-secondary-container': '#134E4A',
+        'light-tertiary': '#9A6700',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#FEF3C7',
+        'light-on-tertiary-container': '#451A03',
+        'light-error': '#DC2626',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FEE2E2',
+        'light-on-error-container': '#7F1D1D',
+        'light-background': '#FFF9F0',
+        'light-on-background': '#172033',
+        'light-surface': '#FFFFFF',
+        'light-surface-dim': '#F4F7FB',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F8FAFC',
+        'light-surface-container': '#F4F7FB',
+        'light-surface-container-high': '#E5EAF2',
+        'light-on-surface': '#172033',
+        'light-on-surface-variant': '#64748B',
+        'light-outline': '#64748B',
+        'light-outline-variant': '#E5EAF2',
+        'dark-primary': '#98A5FF',
+        'dark-on-primary': '#0E2288',
+        'dark-primary-container': '#2C3C9E',
+        'dark-on-primary-container': '#DEE0FF',
+        'dark-secondary': '#2DD4BF',
+        'dark-on-secondary': '#003731',
+        'dark-secondary-container': '#0F766E',
+        'dark-on-secondary-container': '#CCFBF1',
+        'dark-tertiary': '#F4B544',
+        'dark-on-tertiary': '#432C00',
+        'dark-background': '#0D1B36',
+        'dark-on-background': '#F4F7FB',
+        'dark-surface': '#14213D',
+        'dark-surface-container-low': '#1A2948',
+        'dark-surface-container': '#233356',
+        'dark-on-surface': '#FFFFFF',
+        'dark-on-surface-variant': '#B9C6EA',
+        'dark-outline': '#8490B2',
+        'dark-outline-variant': '#2E3F66',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '16px',
+        'lg': '20px',
+        'xl': '24px',
+        '2xl': '32px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section-sm': '48px',
+        'section-lg': '80px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'headline': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['52px', { lineHeight: '60px', letterSpacing: '-1px', fontWeight: '800' }],
+        'display-lg-mobile': ['32px', { lineHeight: '40px', letterSpacing: '-0.5px', fontWeight: '800' }],
+        'display-md': ['40px', { lineHeight: '48px', letterSpacing: '-0.75px', fontWeight: '700' }],
+        'display-md-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.4px', fontWeight: '700' }],
+        'headline-lg': ['32px', { lineHeight: '40px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-md': ['24px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-sm': ['20px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['17px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['15px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '600' }],
+        'urdu-body': ['16px', { lineHeight: '32px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '280ms',
+        'card-hover': '220ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'card-hover': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'card-hover': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700;800&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Nastaliq+Urdu:wght@400;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    .urdu-font { font-family: 'Noto Nastaliq Urdu', serif; }
+  </style>
+</head>
+<body class="min-h-[1024px] bg-mist text-light-on-background font-body antialiased" data-stitch-vh="min-h-[1024px]===min-h-screen">
+  <div class="min-h-[1024px] flex" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Shared Admin Sidebar -->
+    <aside class="w-64 bg-midnight-navy text-pure-white flex flex-col justify-between p-5 shrink-0 min-h-[1024px]" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <div class="flex flex-col gap-5">
+        <div class="flex items-center gap-3 px-2">
+          <div class="w-9 h-9 rounded bg-dark-surface-container flex items-center justify-center shrink-0">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M12 3L3 8L12 13L21 8L12 3Z" stroke="#F4B544" stroke-width="2" stroke-linejoin="round"></path>
+              <path d="M6 10.5V16.5C6 18.5 8.7 20 12 20C15.3 20 18 18.5 18 16.5V10.5" stroke="#14B8A6" stroke-width="2" stroke-linecap="round"></path>
+            </svg>
+          </div>
+          <span class="font-headline text-title-md text-pure-white">Admin Console</span>
+        </div>
+
+        <nav aria-label="Admin navigation" class="flex flex-col gap-1">
+          <a href="#" class="min-h-11 px-3.5 rounded text-dark-on-surface-variant hover:bg-dark-surface-container hover:text-pure-white font-label text-label-md flex items-center gap-3">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">analytics</span>
+            <span>Overview</span>
+          </a>
+          <a href="#" class="min-h-11 px-3.5 rounded text-dark-on-surface-variant hover:bg-dark-surface-container hover:text-pure-white font-label text-label-md flex items-center gap-3">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">group</span>
+            <span>Students</span>
+          </a>
+          <a href="#" class="min-h-11 px-3.5 rounded text-dark-on-surface-variant hover:bg-dark-surface-container hover:text-pure-white font-label text-label-md flex items-center gap-3">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">fact_check</span>
+            <span>Attendance</span>
+          </a>
+          <a href="#" class="min-h-11 px-3.5 rounded text-dark-on-surface-variant hover:bg-dark-surface-container hover:text-pure-white font-label text-label-md flex items-center gap-3">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">payments</span>
+            <span>Fees</span>
+          </a>
+          <a href="#" class="min-h-11 px-3.5 rounded text-dark-on-surface-variant hover:bg-dark-surface-container hover:text-pure-white font-label text-label-md flex items-center gap-3">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">receipt_long</span>
+            <span>Expenses</span>
+          </a>
+          <a href="#" class="min-h-11 px-3.5 rounded text-dark-on-surface-variant hover:bg-dark-surface-container hover:text-pure-white font-label text-label-md flex items-center gap-3">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">summarize</span>
+            <span>Reports</span>
+          </a>
+          <a href="#" class="min-h-11 px-3.5 rounded bg-light-primary text-light-on-primary font-label text-label-lg flex items-center gap-3">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">school</span>
+            <span>Learning Operations</span>
+          </a>
+          <a href="#" class="min-h-11 px-3.5 rounded text-dark-on-surface-variant hover:bg-dark-surface-container hover:text-pure-white font-label text-label-md flex items-center gap-3">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">admin_panel_settings</span>
+            <span>Team &amp; Settings</span>
+          </a>
+        </nav>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <div class="flex-1 flex flex-col min-w-0">
+      <header class="h-16 bg-light-surface border-b border-light-outline-variant px-8 flex items-center justify-between gap-4">
+        <div class="min-w-0">
+          <h1 class="font-headline text-title-md text-midnight-navy truncate">Learning Operations</h1>
+          <span class="font-body text-body-sm text-light-on-surface-variant truncate block">Daily Tests • Typing Curriculum • Daily Diary Review • Sources • Announcements (Demo)</span>
+        </div>
+        <div class="flex items-center gap-3 shrink-0">
+          <span class="px-3 py-1 rounded-full bg-warning-soft text-midnight-navy font-label text-label-sm whitespace-nowrap">Answer Keys Lock Until 7:00 PM PKT</span>
+          <button type="button" class="min-h-10 px-4 rounded-lg bg-light-primary text-light-on-primary font-label text-label-md whitespace-nowrap">+ Create Daily Test</button>
+        </div>
+      </header>
+
+      <main class="p-8 flex flex-col gap-6">
+        <!-- Sub-navigation Tabs -->
+        <div class="bg-light-surface border border-light-outline-variant rounded-xl p-2 flex flex-wrap gap-2" role="tablist" aria-label="Learning operations sections">
+          <button type="button" role="tab" aria-selected="true" class="min-h-10 px-4 rounded-lg bg-light-primary text-light-on-primary font-label text-label-md">Daily Tests (20–40 MCQs)</button>
+          <button type="button" role="tab" aria-selected="false" class="min-h-10 px-4 rounded-lg text-midnight-navy hover:bg-mist font-label text-label-md">Typing Curriculum</button>
+          <button type="button" role="tab" aria-selected="false" class="min-h-10 px-4 rounded-lg text-midnight-navy hover:bg-mist font-label text-label-md">Daily Diary Review</button>
+          <button type="button" role="tab" aria-selected="false" class="min-h-10 px-4 rounded-lg text-midnight-navy hover:bg-mist font-label text-label-md">Sources &amp; Media</button>
+          <button type="button" role="tab" aria-selected="false" class="min-h-10 px-4 rounded-lg text-midnight-navy hover:bg-mist font-label text-label-md">Announcements</button>
+        </div>
+
+        <!-- 1. Daily Tests Management + 7 PM PKT Lock -->
+        <section class="grid grid-cols-12 gap-6">
+          <div class="col-span-7 bg-light-surface border border-light-outline-variant rounded-xl p-6 flex flex-col gap-4">
+            <div class="flex items-center justify-between gap-3">
+              <div>
+                <h2 class="font-headline text-title-lg text-midnight-navy">Daily Tests (20–40 MCQs)</h2>
+                <p class="font-body text-body-sm text-light-on-surface-variant">Answer keys release automatically only after the final batch closes at 7:00 PM PKT.</p>
+              </div>
+              <select aria-label="Filter tests by batch" class="min-h-10 rounded-lg border-light-outline-variant text-midnight-navy font-label text-label-sm">
+                <option>All 4 Batches</option>
+                <option>Batch 1 (8–11 AM)</option>
+                <option>Batch 2 (11–2 PM)</option>
+                <option>Batch 3 (2–4 PM)</option>
+                <option>Batch 4 (4–7 PM)</option>
+              </select>
+            </div>
+
+            <div class="divide-y divide-light-outline-variant text-body-sm">
+              <div class="py-3.5 flex items-center justify-between gap-4">
+                <div>
+                  <div class="font-label text-midnight-navy">18 Dec 2026 • MS Excel Formulas &amp; Lookup (30 MCQs)</div>
+                  <div class="text-light-on-surface-variant">Batches 1–4 • Key locked until 19:00 PKT</div>
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                  <span class="px-2.5 py-1 rounded bg-light-secondary-container text-light-on-secondary-container font-label text-label-sm">Active</span>
+                  <button type="button" class="min-h-10 px-3 rounded border border-light-outline-variant font-label text-label-sm text-midnight-navy">Preview</button>
+                </div>
+              </div>
+              <div class="py-3.5 flex items-center justify-between gap-4">
+                <div>
+                  <div class="font-label text-midnight-navy">19 Dec 2026 • HTML5 Semantic Tags &amp; CSS Grid (25 MCQs)</div>
+                  <div class="text-light-on-surface-variant">Scheduled for tomorrow 08:00 AM PKT</div>
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                  <span class="px-2.5 py-1 rounded bg-light-primary-container text-light-on-primary-container font-label text-label-sm">Scheduled</span>
+                  <button type="button" class="min-h-10 px-3 rounded border border-light-outline-variant font-label text-label-sm text-midnight-navy">Edit</button>
+                </div>
+              </div>
+              <div class="py-3.5 flex items-center justify-between gap-4">
+                <div>
+                  <div class="font-label text-midnight-navy">17 Dec 2026 • Graphic Design &amp; Color Contrast (40 MCQs)</div>
+                  <div class="text-light-on-surface-variant">Completed • Answer key released after 7:00 PM PKT</div>
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                  <span class="px-2.5 py-1 rounded bg-success-soft text-midnight-navy font-label text-label-sm">Released</span>
+                  <button type="button" class="min-h-10 px-3 rounded border border-light-outline-variant font-label text-label-sm text-midnight-navy">Results</button>
+                </div>
+              </div>
+              <div class="py-3.5 flex items-center justify-between gap-4">
+                <div>
+                  <div class="font-label text-midnight-navy">20 Dec 2026 • AI Prompting &amp; Office Productivity (20 MCQs)</div>
+                  <div class="text-light-on-surface-variant">Draft • Missing 3 MCQ answer keys</div>
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                  <span class="px-2.5 py-1 rounded bg-warning-soft text-midnight-navy font-label text-label-sm">Draft</span>
+                  <button type="button" class="min-h-10 px-3 rounded border border-light-outline-variant font-label text-label-sm text-midnight-navy">Complete</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Quick MCQ Builder -->
+          <div class="col-span-5 bg-light-surface border border-light-outline-variant rounded-xl p-6 flex flex-col gap-3.5">
+            <div class="flex items-center justify-between">
+              <h2 class="font-headline text-title-lg text-midnight-navy">MCQ Editor</h2>
+              <span class="px-2.5 py-0.5 rounded bg-mist text-midnight-navy font-label text-label-sm">20–40 MCQs</span>
+            </div>
+            <div>
+              <label for="test-title" class="block font-label text-label-sm text-midnight-navy mb-1">Test Title</label>
+              <input id="test-title" type="text" value="MS Excel Formulas &amp; Lookup" class="w-full min-h-10 rounded-lg border-light-outline-variant text-midnight-navy text-body-sm">
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label for="test-count" class="block font-label text-label-sm text-midnight-navy mb-1">Question Count</label>
+                <input id="test-count" type="number" min="20" max="40" value="30" class="w-full min-h-10 rounded-lg border-light-outline-variant text-midnight-navy text-body-sm tabular-nums">
+              </div>
+              <div>
+                <label for="test-status" class="block font-label text-label-sm text-midnight-navy mb-1">Lifecycle State</label>
+                <select id="test-status" class="w-full min-h-10 rounded-lg border-light-outline-variant text-midnight-navy text-body-sm">
+                  <option>Active (Key Locked)</option>
+                  <option>Draft</option>
+                  <option>Scheduled</option>
+                  <option>Completed</option>
+                  <option>Locked</option>
+                  <option>Released (Post 7 PM)</option>
+                </select>
+              </div>
+            </div>
+            <div class="p-3.5 rounded-lg bg-mist border border-light-outline-variant text-body-sm">
+              <div class="font-label text-midnight-navy mb-1">Sample Question #14</div>
+              <p class="text-midnight-navy mb-2">Which Excel function returns the position of an item in a range?</p>
+              <div class="grid grid-cols-2 gap-2 text-label-sm">
+                <span class="px-2.5 py-1.5 rounded bg-light-surface border border-light-outline-variant text-midnight-navy">A) VLOOKUP</span>
+                <span class="px-2.5 py-1.5 rounded bg-success-soft border border-success text-midnight-navy font-label">B) MATCH ✓</span>
+                <span class="px-2.5 py-1.5 rounded bg-light-surface border border-light-outline-variant text-midnight-navy">C) INDEX</span>
+                <span class="px-2.5 py-1.5 rounded bg-light-surface border border-light-outline-variant text-midnight-navy">D) COUNTIF</span>
+              </div>
+            </div>
+            <button type="button" class="min-h-11 rounded-lg bg-light-primary text-light-on-primary font-label text-label-md">Save &amp; Schedule (Key Locks Till 7 PM PKT)</button>
+          </div>
+        </section>
+
+        <!-- 2. Typing Curriculum (Administers Single Student Daily Typing) & 3. Daily Diary Review -->
+        <section class="grid grid-cols-12 gap-6">
+          <div class="col-span-6 bg-light-surface border border-light-outline-variant rounded-xl p-6 flex flex-col gap-4">
+            <div class="flex items-center justify-between">
+              <div>
+                <h2 class="font-headline text-title-lg text-midnight-navy">Typing Curriculum (10-Lesson Progression)</h2>
+                <p class="font-body text-body-sm text-light-on-surface-variant">Administers the single Student Daily Typing experience (English &amp; Urdu).</p>
+              </div>
+              <span class="px-2.5 py-1 rounded bg-light-secondary-container text-light-on-secondary-container font-label text-label-sm">Single Typing Engine</span>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div class="p-4 rounded-xl bg-mist border border-light-outline-variant">
+                <div class="font-label text-label-sm text-midnight-navy">English Track • 10 Lessons</div>
+                <div class="font-headline text-title-md text-midnight-navy mt-1">Target: 40 WPM / 95% Acc</div>
+                <p class="text-body-sm text-midnight-navy mt-1">Lesson 07 active: Home + Top Row Numbers</p>
+              </div>
+              <div class="p-4 rounded-xl bg-mist border border-light-outline-variant" dir="rtl">
+                <div class="font-label text-label-sm text-midnight-navy urdu-font">اردو ٹائپنگ نصاب (۱۰ اسباق)</div>
+                <div class="font-headline text-title-md text-midnight-navy mt-1" dir="ltr">Target: 28 WPM / 92% Acc</div>
+                <p class="text-body-sm text-midnight-navy mt-1 urdu-font">سبق ۰۶: ان پیج فونیٹک کی بورڈ</p>
+              </div>
+            </div>
+            <div class="flex items-center justify-between pt-1">
+              <span class="text-body-sm text-light-on-surface-variant">Student history synced automatically from Daily Class</span>
+              <button type="button" class="min-h-10 px-3.5 rounded-lg border border-light-outline-variant font-label text-label-sm text-midnight-navy">Edit Thresholds</button>
+            </div>
+          </div>
+
+          <!-- Daily Diary Review Gallery -->
+          <div class="col-span-6 bg-light-surface border border-light-outline-variant rounded-xl p-6 flex flex-col gap-4">
+            <div class="flex items-center justify-between">
+              <h2 class="font-headline text-title-lg text-midnight-navy">Daily Diary Review Queue</h2>
+              <span class="px-2.5 py-1 rounded bg-warning-soft text-midnight-navy font-label text-label-sm">12 Pending Review</span>
+            </div>
+            <div class="divide-y divide-light-outline-variant text-body-sm">
+              <div class="py-3 flex items-center justify-between gap-3">
+                <div>
+                  <div class="font-label text-midnight-navy">Ayesha Tariq (Batch 1) • Practical Sheet #18</div>
+                  <div class="text-light-on-surface-variant">Uploaded 18 Dec 2026 • Excel Invoice Formula PDF</div>
+                </div>
+                <div class="flex gap-2 shrink-0">
+                  <button type="button" class="min-h-10 px-3 rounded-lg bg-light-secondary text-light-on-secondary font-label text-label-sm">Approve</button>
+                  <button type="button" class="min-h-10 px-3 rounded-lg border border-danger text-danger font-label text-label-sm">Flag</button>
+                </div>
+              </div>
+              <div class="py-3 flex items-center justify-between gap-3">
+                <div>
+                  <div class="font-label text-midnight-navy">Usman Ghani (Batch 2) • CorelDraw Poster Draft</div>
+                  <div class="text-light-on-surface-variant">Uploaded 18 Dec 2026 • Needs margin feedback</div>
+                </div>
+                <div class="flex gap-2 shrink-0">
+                  <button type="button" class="min-h-10 px-3 rounded-lg bg-light-secondary text-light-on-secondary font-label text-label-sm">Approve</button>
+                  <button type="button" class="min-h-10 px-3 rounded-lg border border-danger text-danger font-label text-label-sm">Flag</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 4. Sources & 5. Announcements -->
+        <section class="grid grid-cols-12 gap-6">
+          <div class="col-span-6 bg-light-surface border border-light-outline-variant rounded-xl p-6 flex flex-col gap-3">
+            <div class="flex items-center justify-between">
+              <h2 class="font-headline text-title-lg text-midnight-navy">Learning Sources (Read-Only for Students)</h2>
+              <button type="button" class="min-h-10 px-3.5 rounded-lg bg-light-primary text-light-on-primary font-label text-label-sm">+ Upload Source</button>
+            </div>
+            <p class="text-body-sm text-light-on-surface-variant">Allowed: PDF, DOC/DOCX, TXT, MD, JSON &amp; External Video URLs. Categorized by module &amp; batch.</p>
+            <div class="divide-y divide-light-outline-variant text-body-sm">
+              <div class="py-2.5 flex items-center justify-between">
+                <div><span class="font-label text-midnight-navy">Office Automation Shortcuts.pdf</span> <span class="text-light-on-surface-variant">• Module 1 • Published</span></div>
+                <button type="button" class="min-h-10 px-3 rounded border border-light-outline-variant font-label text-label-sm text-midnight-navy">Archive</button>
+              </div>
+              <div class="py-2.5 flex items-center justify-between">
+                <div><span class="font-label text-midnight-navy">AI Prompt Templates.json</span> <span class="text-light-on-surface-variant">• Module 4 • Batches 1–4</span></div>
+                <button type="button" class="min-h-10 px-3 rounded border border-light-outline-variant font-label text-label-sm text-midnight-navy">Archive</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="col-span-6 bg-light-surface border border-light-outline-variant rounded-xl p-6 flex flex-col gap-3">
+            <div class="flex items-center justify-between">
+              <h2 class="font-headline text-title-lg text-midnight-navy">Announcements Publisher</h2>
+              <button type="button" class="min-h-10 px-3.5 rounded-lg bg-warm-amber text-midnight-navy font-label text-label-sm">+ New Notice</button>
+            </div>
+            <div class="p-3.5 rounded-lg bg-mist border border-light-outline-variant flex items-start justify-between gap-3">
+              <div>
+                <div class="flex items-center gap-2">
+                  <span class="px-2 py-0.5 rounded bg-light-primary/10 text-light-primary font-label text-label-sm">Pinned</span>
+                  <span class="font-label text-midnight-navy">Monthly Typing &amp; MCQ Grand Test — 28 Dec</span>
+                </div>
+                <p class="text-body-sm text-midnight-navy mt-1">Academy-wide • All 4 Batches • Published</p>
+              </div>
+              <button type="button" class="min-h-10 px-3 rounded border border-light-outline-variant font-label text-label-sm text-midnight-navy">Edit</button>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+
+</body></html>

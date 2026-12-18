@@ -1,0 +1,1485 @@
+import React, { createContext, useContext, useEffect, useState } from 'react';
+import {
+  BATCHES,
+  calculateLateMinutes,
+  calculateMonthlyInstallment,
+  canAdminModifyStudentSubrecord,
+  type BatchNumber,
+  type LanguageCode,
+} from '../lib/domain';
+import { TRANSLATIONS } from '../lib/i18n';
+import { ACADEMY_ASSETS } from '../lib/assets';
+import {
+  createParentMagicToken,
+  evaluateTestIntegrity,
+  evaluateTypingMilestones,
+  generateVerificationNonce,
+} from '../lib/intelligence';
+import {
+  DEMO_STUDENTS,
+  INITIAL_ANNOUNCEMENTS,
+  INITIAL_ATTENDANCE,
+  INITIAL_AUDIT_LOGS,
+  INITIAL_BATCH_ADMINS,
+  INITIAL_CERTIFICATES,
+  INITIAL_DAILY_TESTS,
+  INITIAL_DIARY_ENTRIES,
+  INITIAL_EXPENSES,
+  INITIAL_HALL_OF_FAME,
+  INITIAL_HOLIDAYS,
+  INITIAL_INQUIRIES,
+  INITIAL_INSTALLMENT_PLANS,
+  INITIAL_LECTURE_ARCHIVE,
+  INITIAL_PARENT_TOKENS,
+  INITIAL_PAYMENTS,
+  INITIAL_PORTFOLIO_PROJECTS,
+  INITIAL_RESOURCES,
+  INITIAL_SPOTLIGHT_OVERRIDE,
+  INITIAL_STUDENT_BADGES,
+  INITIAL_STUDENT_NOTES,
+  INITIAL_SYLLABUS_NODES,
+  INITIAL_TEST_ATTEMPTS,
+  INITIAL_TYPING_LESSONS,
+  INITIAL_TYPING_SESSIONS,
+  INITIAL_WPM_CONFIG,
+} from '../data/seedData';
+import type {
+  AdmissionInquiry,
+  AnnouncementItem,
+  AttendanceRecord,
+  AuditLogEvent,
+  AuthUserSession,
+  BatchAdminAssignment,
+  CertificateRecord,
+  CheckpointRule,
+  DailyTest,
+  DailyTestAttempt,
+  DiaryEntry,
+  ExpenseRecord,
+  FeePayment,
+  HallOfFameEntry,
+  HolidayRecord,
+  InstallmentPlan,
+  LearningResource,
+  LectureArchiveEntry,
+  MinimumWpmConfig,
+  ParentMagicToken,
+  PortfolioProject,
+  SpotlightOverride,
+  StudentAdminNote,
+  StudentAwardBadge,
+  StudentRecord,
+  SyllabusNode,
+  TypingLesson,
+  TypingSessionRecord,
+} from '../types/academy';
+
+interface AcademyContextValue {
+  language: LanguageCode;
+  setLanguage: (lang: LanguageCode) => void;
+  toggleLanguage: () => void;
+  t: (key: string) => string;
+  session: AuthUserSession | null;
+  loginAsStudent: (emailOrCode: string) => { ok: boolean; error?: string };
+  loginAsAdmin: (role: 'super_admin' | 'batch_admin', batchNumber?: BatchNumber) => void;
+  logout: () => void;
+  // Entities
+  students: StudentRecord[];
+  attendance: AttendanceRecord[];
+  typingLessons: TypingLesson[];
+  typingSessions: TypingSessionRecord[];
+  dailyTests: DailyTest[];
+  testAttempts: DailyTestAttempt[];
+  diaryEntries: DiaryEntry[];
+  payments: FeePayment[];
+  expenses: ExpenseRecord[];
+  resources: LearningResource[];
+  announcements: AnnouncementItem[];
+  portfolioProjects: PortfolioProject[];
+  inquiries: AdmissionInquiry[];
+  batchAdmins: BatchAdminAssignment[];
+  holidays: HolidayRecord[];
+  auditLogs: AuditLogEvent[];
+  studentNotes: StudentAdminNote[];
+  studentBadges: StudentAwardBadge[];
+  certificates: CertificateRecord[];
+  installmentPlans: InstallmentPlan[];
+  lectureArchive: LectureArchiveEntry[];
+  syllabusNodes: SyllabusNode[];
+  parentMagicTokens: ParentMagicToken[];
+  hallOfFame: HallOfFameEntry[];
+  spotlightOverride: SpotlightOverride;
+  wpmConfig: MinimumWpmConfig;
+  // Actions
+  submitAdmissionInquiry: (payload: Omit<AdmissionInquiry, 'id' | 'referenceCode' | 'createdAt' | 'status'>) => AdmissionInquiry;
+  updateInquiryStatus: (inquiryId: string, status: NonNullable<AdmissionInquiry['status']>) => void;
+  recordTypingSession: (session: Omit<TypingSessionRecord, 'id'>) => TypingSessionRecord;
+  submitDailyTestAttempt: (
+    testId: string,
+    answers: Record<string, 'A' | 'B' | 'C' | 'D'>,
+    integrity?: { tabSwitchCount?: number; offlineSeconds?: number; offlineDropCount?: number }
+  ) => DailyTestAttempt;
+  saveDiaryEntry: (entry: Omit<DiaryEntry, 'id'>) => DiaryEntry;
+  deleteDraftDiaryEntry: (entryId: string) => void;
+  reviewDiaryEntry: (entryId: string, feedback: string) => void;
+  moderateDeleteDiaryEntry: (entryId: string, reason: string) => boolean;
+  addPortfolioProject: (project: Omit<PortfolioProject, 'id'>) => void;
+  updatePortfolioProject: (
+    projectId: string,
+    updates: Partial<Omit<PortfolioProject, 'id' | 'studentId'>>
+  ) => void;
+  deletePortfolioProject: (projectId: string) => void;
+  moderatePortfolioVisibility: (projectId: string, visibility: 'private' | 'public') => void;
+  toggleStudentShowcaseConsent: (studentId: string, consent: boolean) => void;
+  updateStudentPhotoUrl: (studentId: string, photoUrl: string) => void;
+  updateStudentProfileMedia: (
+    studentId: string,
+    payload: { photoUrl?: string; coverPhotoUrl?: string; bio?: string; headline?: string }
+  ) => void;
+  addStudent: (payload: {
+    fullName: string;
+    fatherName: string;
+    dateOfBirth: string;
+    cnic: string;
+    phone: string;
+    guardianPhone: string;
+    address: string;
+    gender: 'female' | 'male' | 'other';
+    qualification: string;
+    email: string;
+    batchNumber: BatchNumber;
+    admissionDate: string;
+    courseTrack?: string;
+    durationMonths: number;
+    totalFee: number;
+    admissionFee: number;
+    feeIncludesAdmission: boolean;
+  }) => StudentRecord;
+  updateStudentDetails: (
+    studentId: string,
+    updates: Partial<
+      Pick<
+        StudentRecord,
+        | 'fullName'
+        | 'fatherName'
+        | 'dateOfBirth'
+        | 'cnic'
+        | 'phone'
+        | 'guardianPhone'
+        | 'address'
+        | 'gender'
+        | 'qualification'
+        | 'email'
+        | 'batchNumber'
+        | 'durationMonths'
+        | 'totalFee'
+        | 'admissionFee'
+        | 'feeIncludesAdmission'
+        | 'courseTrack'
+      >
+    >
+  ) => void;
+  updateStudentStatus: (studentId: string, status: 'active' | 'left' | 'inactive', reason: string) => void;
+  markAttendance: (payload: {
+    studentId: string;
+    batchId: string;
+    date: string;
+    status: AttendanceRecord['status'];
+    checkIn?: string;
+    checkOut?: string;
+    reason?: string;
+  }) => void;
+  updateAttendanceRecord: (
+    attendanceId: string,
+    updates: Partial<Pick<AttendanceRecord, 'date' | 'status' | 'checkIn' | 'checkOut' | 'reason'>>
+  ) => boolean;
+  deleteAttendanceRecord: (attendanceId: string) => boolean;
+  bulkMarkBatchPresent: (batchId: string, date: string) => void;
+  addHoliday: (date: string, title: string, description: string) => void;
+  recordFeePayment: (payload: {
+    studentId: string;
+    amount: number;
+    paidAt: string;
+    method: FeePayment['method'];
+    reference: string;
+    installmentLabel?: string;
+    notes?: string;
+  }) => FeePayment;
+  updateFeePaymentRecord: (
+    paymentId: string,
+    updates: Partial<Pick<FeePayment, 'paidAt' | 'method' | 'reference' | 'installmentLabel' | 'notes'>>
+  ) => boolean;
+  reverseFeePayment: (paymentId: string, reason: string) => void;
+  saveInstallmentPlan: (plan: Omit<InstallmentPlan, 'id' | 'updatedAt' | 'updatedBy'>) => InstallmentPlan;
+  updateInstallmentRowStatus: (
+    studentId: string,
+    rowId: string,
+    status: 'pending' | 'paid' | 'waived'
+  ) => boolean;
+  recordExpense: (payload: Omit<ExpenseRecord, 'id' | 'recordedBy'>) => ExpenseRecord;
+  addDailyTest: (test: Omit<DailyTest, 'id'>) => DailyTest;
+  updateDailyTestStatus: (testId: string, status: DailyTest['status']) => void;
+  deleteDailyTest: (testId: string) => void;
+  importTypingLessons: (lessons: TypingLesson[]) => void;
+  addResource: (resource: Omit<LearningResource, 'id'>) => void;
+  addAnnouncement: (ann: Omit<AnnouncementItem, 'id'>) => void;
+  addLectureArchiveEntry: (entry: Omit<LectureArchiveEntry, 'id' | 'watchedByStudentIds' | 'publishedAt'>) => LectureArchiveEntry;
+  toggleLectureWatched: (lectureId: string, studentId: string) => void;
+  toggleSyllabusBatchCompletion: (nodeId: string, batchId: string) => void;
+  signOffStudentCheckpoint: (nodeId: string, studentId: string) => void;
+  reorderSyllabusNode: (nodeId: string, direction: 'up' | 'down') => void;
+  updateSyllabusCheckpointRule: (nodeId: string, rule: CheckpointRule) => void;
+  generateParentMagicLink: (studentId: string) => ParentMagicToken;
+  setSpotlightOverride: (override: SpotlightOverride, auditReason?: string) => void;
+  archiveSpotlightToHallOfFame: (entry: Omit<HallOfFameEntry, 'id' | 'archivedAt'>) => void;
+  updateWpmConfig: (cfg: MinimumWpmConfig) => void;
+  issueBatchAdminResetToken: (batchAdminId: string) => string | null;
+  exportBackupJson: () => string;
+  importBackupJson: (jsonText: string) => { ok: boolean; message: string };
+  // Admin-manual Student Profile sub-records
+  addStudentNote: (studentId: string, title: string, content: string) => StudentAdminNote;
+  updateStudentNote: (noteId: string, title: string, content: string) => boolean;
+  deleteStudentNote: (noteId: string) => boolean;
+  addStudentBadge: (
+    studentId: string,
+    payload: Pick<StudentAwardBadge, 'title' | 'badgeType' | 'description'>
+  ) => StudentAwardBadge;
+  updateStudentBadge: (
+    badgeId: string,
+    payload: Pick<StudentAwardBadge, 'title' | 'description'>
+  ) => boolean;
+  deleteStudentBadge: (badgeId: string) => boolean;
+  issueCertificate: (studentId: string, credentialTitle: string) => CertificateRecord | null;
+  updateCertificate: (
+    certId: string,
+    updates: Partial<Pick<CertificateRecord, 'credentialTitle' | 'issuedAt' | 'metricsSummary'>>
+  ) => boolean;
+  revokeCertificate: (certId: string) => boolean;
+  deleteCertificate: (certId: string) => boolean;
+  // Scoped helpers
+  visibleStudents: StudentRecord[];
+  activeStudent: StudentRecord | null;
+}
+
+const AcademyContext = createContext<AcademyContextValue | null>(null);
+
+export const AcademyProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const [language, setLanguageState] = useState<LanguageCode>(() => {
+    const saved = typeof window !== 'undefined' ? localStorage.getItem('iba_lang') : null;
+    return saved === 'ur' ? 'ur' : 'en';
+  });
+
+  const [session, setSession] = useState<AuthUserSession | null>(() => {
+    const saved = typeof window !== 'undefined' ? localStorage.getItem('iba_session') : null;
+    if (!saved) return null;
+    try {
+      return JSON.parse(saved) as AuthUserSession;
+    } catch {
+      return null;
+    }
+  });
+
+  const [students, setStudents] = useState<StudentRecord[]>(
+    DEMO_STUDENTS.map((s) => ({ ...s, origin: 'admin_manual' }))
+  );
+  const [attendance, setAttendance] = useState<AttendanceRecord[]>(
+    INITIAL_ATTENDANCE.map((a) => ({ ...a, origin: 'admin_manual' }))
+  );
+  const [typingLessons, setTypingLessons] = useState<TypingLesson[]>(INITIAL_TYPING_LESSONS);
+  const [typingSessions, setTypingSessions] = useState<TypingSessionRecord[]>(
+    INITIAL_TYPING_SESSIONS.map((t) => ({ ...t, origin: 'system_generated' }))
+  );
+  const [dailyTests, setDailyTests] = useState<DailyTest[]>(() => {
+    try {
+      const saved = typeof window !== 'undefined' ? localStorage.getItem('iba_daily_tests_v1') : null;
+      if (saved) {
+        const parsed = JSON.parse(saved) as DailyTest[];
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      }
+    } catch {
+      // fallback to initial seed tests
+    }
+    return INITIAL_DAILY_TESTS;
+  });
+  const [testAttempts, setTestAttempts] = useState<DailyTestAttempt[]>(
+    INITIAL_TEST_ATTEMPTS.map((a) => ({ ...a, origin: 'system_generated' }))
+  );
+  const [diaryEntries, setDiaryEntries] = useState<DiaryEntry[]>(() => {
+    try {
+      const saved =
+        typeof window !== 'undefined' ? localStorage.getItem('iba_diary_entries_v1') : null;
+      if (saved) {
+        const parsed = JSON.parse(saved) as DiaryEntry[];
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      }
+    } catch {
+      // fallback to seeded entries
+    }
+    return INITIAL_DIARY_ENTRIES.map((d) => ({ ...d, origin: 'student_authored' }));
+  });
+  const [payments, setPayments] = useState<FeePayment[]>(
+    INITIAL_PAYMENTS.map((p) => ({ ...p, origin: 'admin_manual' }))
+  );
+  const [expenses, setExpenses] = useState<ExpenseRecord[]>(INITIAL_EXPENSES);
+  const [resources, setResources] = useState<LearningResource[]>(INITIAL_RESOURCES);
+  const [announcements, setAnnouncements] = useState<AnnouncementItem[]>(INITIAL_ANNOUNCEMENTS);
+  const [portfolioProjects, setPortfolioProjects] = useState<PortfolioProject[]>(
+    INITIAL_PORTFOLIO_PROJECTS.map((p) => ({ ...p, origin: 'student_authored' }))
+  );
+  const [inquiries, setInquiries] = useState<AdmissionInquiry[]>(INITIAL_INQUIRIES);
+  const [batchAdmins, setBatchAdmins] = useState<BatchAdminAssignment[]>(INITIAL_BATCH_ADMINS);
+  const [holidays, setHolidays] = useState<HolidayRecord[]>(INITIAL_HOLIDAYS);
+  const [auditLogs, setAuditLogs] = useState<AuditLogEvent[]>(INITIAL_AUDIT_LOGS);
+  const [studentNotes, setStudentNotes] = useState<StudentAdminNote[]>(INITIAL_STUDENT_NOTES);
+  const [studentBadges, setStudentBadges] = useState<StudentAwardBadge[]>(INITIAL_STUDENT_BADGES);
+  const [certificates, setCertificates] = useState<CertificateRecord[]>(INITIAL_CERTIFICATES);
+  const [installmentPlans, setInstallmentPlans] = useState<InstallmentPlan[]>(INITIAL_INSTALLMENT_PLANS);
+  const [lectureArchive, setLectureArchive] = useState<LectureArchiveEntry[]>(INITIAL_LECTURE_ARCHIVE);
+  const [syllabusNodes, setSyllabusNodes] = useState<SyllabusNode[]>(INITIAL_SYLLABUS_NODES);
+  const [parentMagicTokens, setParentMagicTokens] = useState<ParentMagicToken[]>(INITIAL_PARENT_TOKENS);
+  const [hallOfFame, setHallOfFame] = useState<HallOfFameEntry[]>(INITIAL_HALL_OF_FAME);
+  const [spotlightOverride, setSpotlightOverrideState] = useState<SpotlightOverride>(() => {
+    try {
+      const saved =
+        typeof window !== 'undefined' ? localStorage.getItem('iba_spotlight_override_v1') : null;
+      if (saved) {
+        return JSON.parse(saved) as SpotlightOverride;
+      }
+    } catch {
+      // ignore storage parse failure
+    }
+    return INITIAL_SPOTLIGHT_OVERRIDE;
+  });
+  const [wpmConfig, setWpmConfig] = useState<MinimumWpmConfig>(INITIAL_WPM_CONFIG);
+
+  useEffect(() => {
+    document.documentElement.lang = language;
+    document.documentElement.dir = language === 'ur' ? 'rtl' : 'ltr';
+    localStorage.setItem('iba_lang', language);
+  }, [language]);
+
+  useEffect(() => {
+    if (session) {
+      localStorage.setItem('iba_session', JSON.stringify(session));
+    } else {
+      localStorage.removeItem('iba_session');
+    }
+  }, [session]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('iba_daily_tests_v1', JSON.stringify(dailyTests));
+    } catch {
+      // ignore storage quota errors
+    }
+  }, [dailyTests]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('iba_spotlight_override_v1', JSON.stringify(spotlightOverride));
+    } catch {
+      // ignore storage quota errors
+    }
+  }, [spotlightOverride]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('iba_diary_entries_v1', JSON.stringify(diaryEntries));
+    } catch {
+      // ignore storage quota errors
+    }
+  }, [diaryEntries]);
+
+  const setLanguage = (lang: LanguageCode) => setLanguageState(lang);
+  const toggleLanguage = () => setLanguageState((prev) => (prev === 'en' ? 'ur' : 'en'));
+  const t = (key: string) => TRANSLATIONS[language][key] ?? TRANSLATIONS.en[key] ?? key;
+
+  const appendAudit = (action: string, entityType: string, entityId: string, reason?: string) => {
+    setAuditLogs((prev) => [
+      {
+        id: `aud-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        timestamp: new Date().toLocaleString('en-GB', { timeZone: 'Asia/Karachi', hour12: false }) + ' PKT',
+        actorName: session?.displayName ?? 'System',
+        actorRole: session?.role ?? 'public',
+        action,
+        entityType,
+        entityId,
+        reason,
+      },
+      ...prev,
+    ]);
+  };
+
+  const loginAsStudent = (emailOrCode: string) => {
+    const query = emailOrCode.trim().toLowerCase();
+    const found =
+      students.find(
+        (s) => s.email.toLowerCase() === query || s.studentCode.toLowerCase() === query
+      ) || students[0];
+
+    if (!found) {
+      return { ok: false, error: 'Student account not found.' };
+    }
+    if (found.status !== 'active') {
+      return { ok: false, error: 'This student account is inactive or left. Contact academy administration.' };
+    }
+    setSession({
+      role: 'student',
+      userId: found.id,
+      displayName: found.fullName,
+      email: found.email,
+      studentId: found.id,
+      assignedBatchId: found.batchId,
+      assignedBatchNumber: found.batchNumber,
+    });
+    return { ok: true };
+  };
+
+  const loginAsAdmin = (role: 'super_admin' | 'batch_admin', batchNumber: BatchNumber = 1) => {
+    if (role === 'super_admin') {
+      setSession({
+        role: 'super_admin',
+        userId: 'admin-super',
+        displayName: 'Mr Adeel Bhatti',
+        email: 'theinspirebusinessacademy@gmail.com',
+        assignedBatchId: null,
+        assignedBatchNumber: null,
+      });
+    } else {
+      const assigned = batchAdmins.find((ba) => ba.batchNumber === batchNumber) ?? batchAdmins[0];
+      setSession({
+        role: 'batch_admin',
+        userId: assigned.id,
+        displayName: assigned.name,
+        email: assigned.email,
+        assignedBatchId: assigned.batchId,
+        assignedBatchNumber: assigned.batchNumber,
+      });
+    }
+  };
+
+  const logout = () => setSession(null);
+
+  const submitAdmissionInquiry = (
+    payload: Omit<AdmissionInquiry, 'id' | 'referenceCode' | 'createdAt' | 'status'>
+  ): AdmissionInquiry => {
+    const created: AdmissionInquiry = {
+      ...payload,
+      id: `inq-${Date.now()}`,
+      referenceCode: `IBA-INQ-${Math.floor(100000 + Math.random() * 900000)}`,
+      createdAt: new Date().toISOString(),
+      status: 'new',
+    };
+    setInquiries((prev) => [created, ...prev]);
+    return created;
+  };
+
+  const updateInquiryStatus = (inquiryId: string, status: NonNullable<AdmissionInquiry['status']>) => {
+    setInquiries((prev) => prev.map((i) => (i.id === inquiryId ? { ...i, status } : i)));
+    appendAudit('UPDATED_INQUIRY_STATUS', 'admission_inquiry', inquiryId, status);
+  };
+
+  const recordTypingSession = (payload: Omit<TypingSessionRecord, 'id'>): TypingSessionRecord => {
+    const created: TypingSessionRecord = {
+      ...payload,
+      id: `ts-${Date.now()}`,
+      origin: 'system_generated',
+    };
+    const nextSessions = [
+      created,
+      ...typingSessions.filter((s) => !(s.studentId === payload.studentId && s.date === payload.date)),
+    ];
+    setTypingSessions(nextSessions);
+
+    // Check 10-lesson milestone completion trigger
+    const validCompletedCount = nextSessions.filter(
+      (s) => s.studentId === payload.studentId && s.status === 'completed' && s.activeSeconds >= 720
+    ).length;
+    const milestoneEval = evaluateTypingMilestones(validCompletedCount);
+    const stu = students.find((s) => s.id === payload.studentId);
+    if (stu && milestoneEval.currentLevel > 0) {
+      const topUnlocked = milestoneEval.milestones.filter((m) => m.unlocked).slice(-1)[0];
+      if (topUnlocked) {
+        const badgeTitle = `${topUnlocked.title} Badge`;
+        const alreadyHasBadge = studentBadges.some(
+          (b) => b.studentId === stu.id && b.title === badgeTitle
+        );
+        if (!alreadyHasBadge) {
+          setStudentBadges((prev) => [
+            {
+              id: `badge-auto-${Date.now()}`,
+              studentId: stu.id,
+              title: badgeTitle,
+              badgeType: 'milestone_level',
+              description: `Auto-awarded upon completing ${topUnlocked.requiredLessons} valid 12m+ typing lessons.`,
+              awardedAt: new Date().toISOString().slice(0, 10),
+              awardedBy: 'System Milestone Engine',
+              origin: 'system_generated',
+            },
+            ...prev,
+          ]);
+          const certTitle = `Digital Certificate of Typing Mastery — ${topUnlocked.title}`;
+          const batchDef = BATCHES.find((b) => b.batchNumber === stu.batchNumber) ?? BATCHES[0];
+          setCertificates((prev) => [
+            {
+              id: `cert-auto-${Date.now()}`,
+              studentId: stu.id,
+              studentName: stu.fullName,
+              fatherName: stu.fatherName,
+              studentCode: stu.studentCode,
+              certificateNumber: `IBA-TYP-L${topUnlocked.level}-${stu.studentCode.slice(-3)}`,
+              verificationNonce: `nv-${generateVerificationNonce()}`,
+              credentialTitle: certTitle,
+              batchLabel: batchDef.label,
+              issuedAt: new Date().toISOString().slice(0, 10),
+              issuedBy: 'Automated Milestone Engine',
+              metricsSummary: `${created.wpm} WPM · ${created.accuracy}% Accuracy · ${topUnlocked.requiredLessons} Lessons`,
+              status: 'valid',
+              origin: 'system_generated',
+            },
+            ...prev,
+          ]);
+        }
+      }
+    }
+    return created;
+  };
+
+  const submitDailyTestAttempt = (
+    testId: string,
+    answers: Record<string, 'A' | 'B' | 'C' | 'D'>,
+    integrity?: { tabSwitchCount?: number; offlineSeconds?: number; offlineDropCount?: number }
+  ): DailyTestAttempt => {
+    const test = dailyTests.find((dt) => dt.id === testId);
+    const studentId = session?.studentId ?? 'stu-104';
+    let correctCount = 0;
+    if (test) {
+      for (const q of test.questions) {
+        if (answers[q.id] === q.correctKey) correctCount += 1;
+      }
+    }
+    const scorePercent = test && test.questions.length > 0 ? Math.round((correctCount / test.questions.length) * 100) : 0;
+    const integrityCheck = evaluateTestIntegrity({
+      tabSwitchCount: integrity?.tabSwitchCount ?? 0,
+      offlineSeconds: integrity?.offlineSeconds ?? 0,
+      offlineDropCount: integrity?.offlineDropCount ?? 0,
+    });
+    const attempt: DailyTestAttempt = {
+      id: `tatt-${Date.now()}`,
+      testId,
+      studentId,
+      answers,
+      submittedAt: new Date().toISOString(),
+      scorePercent,
+      status: 'submitted',
+      integrityFlagged: integrityCheck.integrityFlagged,
+      integrityReason: integrityCheck.integrityReason,
+      tabSwitchCount: integrity?.tabSwitchCount ?? 0,
+      offlineSeconds: integrity?.offlineSeconds ?? 0,
+      offlineDropCount: integrity?.offlineDropCount ?? 0,
+      origin: 'system_generated',
+    };
+    setTestAttempts((prev) => [attempt, ...prev.filter((a) => !(a.testId === testId && a.studentId === studentId))]);
+    return attempt;
+  };
+
+  const saveDiaryEntry = (entry: Omit<DiaryEntry, 'id'>): DiaryEntry => {
+    const pktNow = `${new Date().toLocaleString('en-GB', { timeZone: 'Asia/Karachi', hour12: false })} PKT`;
+    const primaryUrl = entry.images?.[0]?.url || entry.imageUrl || '';
+    const created: DiaryEntry = {
+      ...entry,
+      imageUrl: primaryUrl || undefined,
+      submittedAt: entry.submittedAt || pktNow,
+      id: `diary-${Date.now()}`,
+      origin: 'student_authored',
+    };
+    setDiaryEntries((prev) => [
+      created,
+      ...prev.filter((d) => !(d.studentId === entry.studentId && d.date === entry.date)),
+    ]);
+    return created;
+  };
+
+  const deleteDraftDiaryEntry = (entryId: string) => {
+    setDiaryEntries((prev) => prev.filter((d) => !(d.id === entryId && d.status === 'draft')));
+  };
+
+  const reviewDiaryEntry = (entryId: string, feedback: string) => {
+    const pktNow = `${new Date().toLocaleString('en-GB', { timeZone: 'Asia/Karachi', hour12: false })} PKT`;
+    setDiaryEntries((prev) =>
+      prev.map((d) =>
+        d.id === entryId
+          ? {
+              ...d,
+              status: 'reviewed',
+              feedback,
+              reviewedBy: session?.displayName ?? 'Admin',
+              reviewedAt: pktNow,
+            }
+          : d
+      )
+    );
+    appendAudit('REVIEWED_DIARY', 'diary_entry', entryId, feedback);
+  };
+
+  const moderateDeleteDiaryEntry = (entryId: string, reason: string): boolean => {
+    if (session?.role !== 'super_admin' && session?.role !== 'batch_admin') return false;
+    const target = diaryEntries.find((d) => d.id === entryId);
+    if (!target) return false;
+    setDiaryEntries((prev) => prev.filter((d) => d.id !== entryId));
+    appendAudit('MODERATED_REMOVED_INVALID_DIARY', 'diary_entry', entryId, reason || 'Invalid or blank entry');
+    return true;
+  };
+
+  const addPortfolioProject = (project: Omit<PortfolioProject, 'id'>) => {
+    setPortfolioProjects((prev) => [
+      {
+        ...project,
+        id: `port-${Date.now()}`,
+        createdAt: project.createdAt || new Date().toISOString().slice(0, 10),
+        origin: 'student_authored',
+      },
+      ...prev,
+    ]);
+  };
+
+  const updatePortfolioProject = (
+    projectId: string,
+    updates: Partial<Omit<PortfolioProject, 'id' | 'studentId'>>
+  ) => {
+    setPortfolioProjects((prev) =>
+      prev.map((p) => (p.id === projectId ? { ...p, ...updates } : p))
+    );
+  };
+
+  const deletePortfolioProject = (projectId: string) => {
+    setPortfolioProjects((prev) => prev.filter((p) => p.id !== projectId));
+  };
+
+  const moderatePortfolioVisibility = (projectId: string, visibility: 'private' | 'public') => {
+    setPortfolioProjects((prev) =>
+      prev.map((p) => (p.id === projectId ? { ...p, visibility } : p))
+    );
+    appendAudit('MODERATED_PORTFOLIO_VISIBILITY', 'portfolio_project', projectId, visibility);
+  };
+
+  const toggleStudentShowcaseConsent = (studentId: string, consent: boolean) => {
+    setStudents((prev) =>
+      prev.map((s) => (s.id === studentId ? { ...s, publicShowcaseConsent: consent } : s))
+    );
+    appendAudit(consent ? 'GRANTED_SHOWCASE_CONSENT' : 'REVOKED_SHOWCASE_CONSENT', 'student', studentId);
+  };
+
+  const updateStudentPhotoUrl = (studentId: string, photoUrl: string) => {
+    if (session?.role !== 'super_admin' && session?.role !== 'batch_admin') return;
+    const cleanUrl = photoUrl.trim();
+    if (!cleanUrl) return;
+    setStudents((prev) => prev.map((s) => (s.id === studentId ? { ...s, photoUrl: cleanUrl } : s)));
+    appendAudit('UPDATED_ADMIN_MANAGED_STUDENT_PHOTO', 'student', studentId, 'Admin updated showcase & ID photo URL');
+  };
+
+  const updateStudentProfileMedia = (
+    studentId: string,
+    payload: { photoUrl?: string; coverPhotoUrl?: string; bio?: string; headline?: string }
+  ) => {
+    setStudents((prev) =>
+      prev.map((s) => {
+        if (s.id !== studentId) return s;
+        return {
+          ...s,
+          ...(payload.photoUrl !== undefined ? { photoUrl: payload.photoUrl } : {}),
+          ...(payload.coverPhotoUrl !== undefined ? { coverPhotoUrl: payload.coverPhotoUrl } : {}),
+          ...(payload.bio !== undefined ? { bio: payload.bio } : {}),
+          ...(payload.headline !== undefined ? { headline: payload.headline } : {}),
+        };
+      })
+    );
+  };
+
+  const addStudent: AcademyContextValue['addStudent'] = (payload) => {
+    const calc = calculateMonthlyInstallment({
+      totalFee: payload.totalFee,
+      admissionFee: payload.admissionFee,
+      durationMonths: payload.durationMonths,
+      feeIncludesAdmission: payload.feeIncludesAdmission,
+    });
+    const nextCodeNum = 120 + students.length;
+    const studentCode = `IBA-2026-${nextCodeNum}`;
+    const token = `act-${Math.random().toString(36).slice(2, 10)}`;
+    const newStudent: StudentRecord = {
+      id: `stu-${Date.now()}`,
+      studentCode,
+      fullName: payload.fullName,
+      fatherName: payload.fatherName,
+      dateOfBirth: payload.dateOfBirth,
+      cnic: payload.cnic,
+      phone: payload.phone,
+      guardianPhone: payload.guardianPhone,
+      address: payload.address,
+      gender: payload.gender,
+      qualification: payload.qualification,
+      email: payload.email,
+      batchNumber: payload.batchNumber,
+      batchId: `batch-${payload.batchNumber}`,
+      admissionDate: payload.admissionDate,
+      courseTrack: payload.courseTrack || '6-Month All-in-One Business & Digital Skills',
+      status: 'active',
+      photoUrl: ACADEMY_ASSETS.avatarPortrait,
+      durationMonths: payload.durationMonths,
+      totalFee: payload.totalFee,
+      admissionFee: payload.admissionFee,
+      feeIncludesAdmission: payload.feeIncludesAdmission,
+      monthlyInstallment: calc.monthlyInstallment,
+      activationStatus: 'pending',
+      activationLink: `/student/login?token=${token}`,
+      publicShowcaseConsent: false,
+      parentDigestEnabled: true,
+      isDemo: false,
+      origin: 'admin_manual',
+    };
+    setStudents((prev) => [newStudent, ...prev]);
+    appendAudit('CREATED_STUDENT_ALL_IN_ONE', 'student', studentCode, 'Single-use activation link generated');
+    return newStudent;
+  };
+
+  const updateStudentDetails: AcademyContextValue['updateStudentDetails'] = (studentId, updates) => {
+    const target = students.find((s) => s.id === studentId);
+    if (!target) return;
+    const check = canAdminModifyStudentSubrecord(target.origin ?? 'admin_manual', 'edit', session?.role ?? 'public');
+    if (!check.allowed) return;
+
+    setStudents((prev) =>
+      prev.map((s) => {
+        if (s.id !== studentId) return s;
+        const merged = { ...s, ...updates };
+        if (updates.batchNumber) {
+          merged.batchId = `batch-${updates.batchNumber}`;
+        }
+        const calc = calculateMonthlyInstallment({
+          totalFee: merged.totalFee,
+          admissionFee: merged.admissionFee,
+          durationMonths: merged.durationMonths,
+          feeIncludesAdmission: merged.feeIncludesAdmission,
+        });
+        merged.monthlyInstallment = calc.monthlyInstallment;
+        return merged;
+      })
+    );
+    appendAudit('EDITED_STUDENT_PROFILE', 'student', target.studentCode, 'Admin updated personal/fee profile fields');
+  };
+
+  const updateStudentStatus = (studentId: string, status: 'active' | 'left' | 'inactive', reason: string) => {
+    setStudents((prev) =>
+      prev.map((s) =>
+        s.id === studentId
+          ? {
+              ...s,
+              status,
+              leftAt: status === 'left' ? new Date().toISOString().slice(0, 10) : undefined,
+              leftReason: status !== 'active' ? reason : undefined,
+            }
+          : s
+      )
+    );
+    appendAudit(`SET_STUDENT_STATUS_${status.toUpperCase()}`, 'student', studentId, reason);
+  };
+
+  const markAttendance: AcademyContextValue['markAttendance'] = (payload) => {
+    const batch = BATCHES.find((b) => b.id === payload.batchId) ?? BATCHES[0];
+    const lateMinutes =
+      payload.status === 'present' && payload.checkIn
+        ? calculateLateMinutes(batch.startTime, payload.checkIn)
+        : 0;
+    const record: AttendanceRecord = {
+      id: `att-${Date.now()}-${payload.studentId}`,
+      studentId: payload.studentId,
+      batchId: payload.batchId,
+      date: payload.date,
+      status: payload.status,
+      checkIn: payload.checkIn,
+      checkOut: payload.checkOut,
+      lateMinutes,
+      reason: payload.reason,
+      origin: 'admin_manual',
+    };
+    setAttendance((prev) => [
+      record,
+      ...prev.filter((a) => !(a.studentId === payload.studentId && a.date === payload.date)),
+    ]);
+    appendAudit('MARKED_ATTENDANCE', 'attendance', `${payload.studentId}:${payload.date}`, payload.reason);
+  };
+
+  const updateAttendanceRecord: AcademyContextValue['updateAttendanceRecord'] = (attendanceId, updates) => {
+    const target = attendance.find((a) => a.id === attendanceId);
+    if (!target) return false;
+    const guard = canAdminModifyStudentSubrecord(
+      target.origin ?? 'admin_manual',
+      'edit',
+      session?.role ?? 'public'
+    );
+    if (!guard.allowed) return false;
+    const batch = BATCHES.find((b) => b.id === target.batchId) ?? BATCHES[0];
+    setAttendance((prev) =>
+      prev.map((a) => {
+        if (a.id !== attendanceId) return a;
+        const merged = { ...a, ...updates };
+        const lateMinutes =
+          merged.status === 'present' && merged.checkIn
+            ? calculateLateMinutes(batch.startTime, merged.checkIn)
+            : 0;
+        return { ...merged, lateMinutes };
+      })
+    );
+    appendAudit('EDITED_MANUAL_ATTENDANCE', 'attendance', `${target.studentId}:${updates.date ?? target.date}`, updates.reason);
+    return true;
+  };
+
+  const deleteAttendanceRecord = (attendanceId: string): boolean => {
+    const target = attendance.find((a) => a.id === attendanceId);
+    if (!target) return false;
+    const guard = canAdminModifyStudentSubrecord(
+      target.origin ?? 'admin_manual',
+      'delete',
+      session?.role ?? 'public'
+    );
+    if (!guard.allowed) return false;
+    setAttendance((prev) => prev.filter((a) => a.id !== attendanceId));
+    appendAudit('DELETED_MANUAL_ATTENDANCE', 'attendance', `${target.studentId}:${target.date}`);
+    return true;
+  };
+
+  const bulkMarkBatchPresent = (batchId: string, date: string) => {
+    const batch = BATCHES.find((b) => b.id === batchId) ?? BATCHES[0];
+    const targetStudents = students.filter((s) => s.batchId === batchId && s.status === 'active');
+    setAttendance((prev) => {
+      const filtered = prev.filter((a) => !(a.batchId === batchId && a.date === date));
+      const added: AttendanceRecord[] = targetStudents.map((s) => ({
+        id: `att-bulk-${date}-${s.id}`,
+        studentId: s.id,
+        batchId,
+        date,
+        status: 'present',
+        checkIn: batch.startTime,
+        checkOut: batch.endTime,
+        lateMinutes: 0,
+        origin: 'admin_manual',
+      }));
+      return [...added, ...filtered];
+    });
+    appendAudit('BULK_MARKED_PRESENT', 'batch', batchId, date);
+  };
+
+  const addHoliday = (date: string, title: string, description: string) => {
+    setHolidays((prev) => [{ id: `hol-${Date.now()}`, date, title, description }, ...prev]);
+    appendAudit('ADDED_HOLIDAY', 'holiday', date, title);
+  };
+
+  const recordFeePayment: AcademyContextValue['recordFeePayment'] = (payload) => {
+    const receiptNumber = `IBA-RCP-2026-${Math.floor(1000 + Math.random() * 8999)}`;
+    const verificationNonce = `nv-${generateVerificationNonce()}`;
+    const payment: FeePayment = {
+      id: `pay-${Date.now()}`,
+      studentId: payload.studentId,
+      amount: payload.amount,
+      paidAt: payload.paidAt,
+      method: payload.method,
+      reference: payload.reference,
+      receiptNumber,
+      verificationNonce,
+      installmentLabel: payload.installmentLabel,
+      recordedBy: session?.displayName ?? 'Admin',
+      notes: payload.notes,
+      origin: 'admin_manual',
+    };
+    setPayments((prev) => [payment, ...prev]);
+    appendAudit('RECORDED_FEE_PAYMENT', 'fee_payment', receiptNumber, `Amount Rs. ${payload.amount}/-`);
+    return payment;
+  };
+
+  const updateFeePaymentRecord: AcademyContextValue['updateFeePaymentRecord'] = (paymentId, updates) => {
+    const existing = payments.find((p) => p.id === paymentId);
+    if (!existing || existing.reversedAt) return false;
+    const guard = canAdminModifyStudentSubrecord(
+      existing.origin ?? 'admin_manual',
+      'edit',
+      session?.role ?? 'public'
+    );
+    if (!guard.allowed) return false;
+    setPayments((prev) =>
+      prev.map((p) => (p.id === paymentId ? { ...p, ...updates } : p))
+    );
+    appendAudit('EDITED_FEE_RECEIPT', 'fee_payment', `${existing.studentId}:${existing.receiptNumber}`, updates.notes || 'Receipt details updated');
+    return true;
+  };
+
+  const reverseFeePayment = (paymentId: string, reason: string) => {
+    if (session?.role !== 'super_admin') return;
+    setPayments((prev) =>
+      prev.map((p) =>
+        p.id === paymentId
+          ? { ...p, reversedAt: new Date().toISOString().slice(0, 10), reversalReason: reason }
+          : p
+      )
+    );
+    appendAudit('REVERSED_FEE_PAYMENT', 'fee_payment', paymentId, reason);
+  };
+
+  const saveInstallmentPlan: AcademyContextValue['saveInstallmentPlan'] = (plan) => {
+    const saved: InstallmentPlan = {
+      ...plan,
+      id: `plan-${plan.studentId}`,
+      updatedAt: new Date().toISOString().slice(0, 10),
+      updatedBy: session?.displayName ?? 'Admin',
+    };
+    setInstallmentPlans((prev) => [saved, ...prev.filter((p) => p.studentId !== plan.studentId)]);
+    setStudents((prev) =>
+      prev.map((s) =>
+        s.id === plan.studentId
+          ? { ...s, totalFee: plan.netPayable, discountAmount: plan.discountAmount, discountNote: plan.discountNote }
+          : s
+      )
+    );
+    appendAudit('SAVED_CUSTOM_INSTALLMENT_PLAN', 'installment_plan', plan.studentId, `Net ${plan.netPayable}`);
+    return saved;
+  };
+
+  const updateInstallmentRowStatus: AcademyContextValue['updateInstallmentRowStatus'] = (
+    studentId,
+    rowId,
+    status
+  ) => {
+    if (session?.role !== 'super_admin' && session?.role !== 'batch_admin') return false;
+    setInstallmentPlans((prev) =>
+      prev.map((plan) => {
+        if (plan.studentId !== studentId) return plan;
+        return {
+          ...plan,
+          updatedAt: new Date().toISOString().slice(0, 10),
+          updatedBy: session?.displayName ?? 'Admin',
+          rows: plan.rows.map((r) => (r.id === rowId ? { ...r, status } : r)),
+        };
+      })
+    );
+    appendAudit('UPDATED_INSTALLMENT_STATUS', 'installment_plan', studentId, `${rowId} → ${status}`);
+    return true;
+  };
+
+  const recordExpense: AcademyContextValue['recordExpense'] = (payload) => {
+    const exp: ExpenseRecord = {
+      ...payload,
+      id: `exp-${Date.now()}`,
+      recordedBy: session?.displayName ?? 'Super Admin',
+    };
+    setExpenses((prev) => [exp, ...prev]);
+    appendAudit('RECORDED_EXPENSE', 'expense', exp.id, `${exp.title} (${exp.amount})`);
+    return exp;
+  };
+
+  const addDailyTest = (test: Omit<DailyTest, 'id'>): DailyTest => {
+    const created: DailyTest = { ...test, id: `test-${Date.now()}` };
+    setDailyTests((prev) => [created, ...prev]);
+    appendAudit(
+      created.status === 'published' ? 'PUBLISHED_DAILY_TEST' : 'SAVED_DAILY_TEST_DRAFT',
+      'daily_test',
+      created.id,
+      created.title
+    );
+    return created;
+  };
+
+  const updateDailyTestStatus = (testId: string, status: DailyTest['status']) => {
+    setDailyTests((prev) =>
+      prev.map((t) => (t.id === testId ? { ...t, status } : t))
+    );
+    appendAudit('UPDATED_DAILY_TEST_STATUS', 'daily_test', testId, `Status → ${status}`);
+  };
+
+  const deleteDailyTest = (testId: string) => {
+    const target = dailyTests.find((t) => t.id === testId);
+    setDailyTests((prev) => prev.filter((t) => t.id !== testId));
+    appendAudit('DELETED_DAILY_TEST', 'daily_test', testId, target?.title);
+  };
+
+  const importTypingLessons = (lessons: TypingLesson[]) => {
+    setTypingLessons(lessons);
+    appendAudit('IMPORTED_TYPING_CURRICULUM', 'typing_lessons', `${lessons.length}-lessons`);
+  };
+
+  const addResource = (resource: Omit<LearningResource, 'id'>) => {
+    setResources((prev) => [{ ...resource, id: `res-${Date.now()}` }, ...prev]);
+    appendAudit('PUBLISHED_RESOURCE', 'resource', resource.title);
+  };
+
+  const addAnnouncement = (ann: Omit<AnnouncementItem, 'id'>) => {
+    setAnnouncements((prev) => [{ ...ann, id: `ann-${Date.now()}` }, ...prev]);
+    appendAudit('PUBLISHED_ANNOUNCEMENT', 'announcement', ann.title);
+  };
+
+  const addLectureArchiveEntry: AcademyContextValue['addLectureArchiveEntry'] = (entry) => {
+    const created: LectureArchiveEntry = {
+      ...entry,
+      id: `lec-${Date.now()}`,
+      watchedByStudentIds: [],
+      publishedAt: new Date().toISOString().slice(0, 10),
+    };
+    setLectureArchive((prev) => [created, ...prev]);
+    appendAudit('PUBLISHED_DAILY_LECTURE', 'lecture_archive', created.id, created.title);
+    return created;
+  };
+
+  const toggleLectureWatched = (lectureId: string, studentId: string) => {
+    setLectureArchive((prev) =>
+      prev.map((l) => {
+        if (l.id !== lectureId) return l;
+        const exists = l.watchedByStudentIds.includes(studentId);
+        return {
+          ...l,
+          watchedByStudentIds: exists
+            ? l.watchedByStudentIds.filter((id) => id !== studentId)
+            : [...l.watchedByStudentIds, studentId],
+        };
+      })
+    );
+  };
+
+  const toggleSyllabusBatchCompletion = (nodeId: string, batchId: string) => {
+    setSyllabusNodes((prev) =>
+      prev.map((n) => {
+        if (n.id !== nodeId) return n;
+        const done = n.completedBatchIds.includes(batchId);
+        return {
+          ...n,
+          completedBatchIds: done
+            ? n.completedBatchIds.filter((id) => id !== batchId)
+            : [...n.completedBatchIds, batchId],
+        };
+      })
+    );
+    appendAudit('TOGGLED_SYLLABUS_BATCH_PACING', 'syllabus_node', `${nodeId}:${batchId}`);
+  };
+
+  const signOffStudentCheckpoint = (nodeId: string, studentId: string) => {
+    setSyllabusNodes((prev) =>
+      prev.map((n) => {
+        if (n.id !== nodeId) return n;
+        const signed = n.signedOffStudentIds.includes(studentId);
+        return {
+          ...n,
+          signedOffStudentIds: signed
+            ? n.signedOffStudentIds.filter((id) => id !== studentId)
+            : [...n.signedOffStudentIds, studentId],
+        };
+      })
+    );
+    appendAudit('SIGNED_OFF_SYLLABUS_CHECKPOINT', 'syllabus_checkpoint', `${nodeId}:${studentId}`);
+  };
+
+  const reorderSyllabusNode = (nodeId: string, direction: 'up' | 'down') => {
+    setSyllabusNodes((prev) => {
+      const sorted = [...prev].sort((a, b) => a.order - b.order);
+      const idx = sorted.findIndex((n) => n.id === nodeId);
+      if (idx < 0) return prev;
+      const swapIdx = direction === 'up' ? idx - 1 : idx + 1;
+      if (swapIdx < 0 || swapIdx >= sorted.length) return prev;
+      const copy = [...sorted];
+      const tempOrder = copy[idx].order;
+      copy[idx] = { ...copy[idx], order: copy[swapIdx].order };
+      copy[swapIdx] = { ...copy[swapIdx], order: tempOrder };
+      return copy.sort((a, b) => a.order - b.order);
+    });
+    appendAudit('REORDERED_SYLLABUS_NODE', 'syllabus_node', nodeId, direction);
+  };
+
+  const updateSyllabusCheckpointRule = (nodeId: string, rule: CheckpointRule) => {
+    setSyllabusNodes((prev) =>
+      prev.map((n) => (n.id === nodeId ? { ...n, checkpointRule: rule } : n))
+    );
+    appendAudit('UPDATED_CHECKPOINT_RULE', 'syllabus_node', nodeId);
+  };
+
+  const generateParentMagicLink = (studentId: string): ParentMagicToken => {
+    const tok = createParentMagicToken(studentId, session?.displayName ?? 'Admin');
+    setParentMagicTokens((prev) => [tok, ...prev]);
+    appendAudit('GENERATED_PARENT_MAGIC_LINK', 'parent_token', studentId, '24-hour TTL');
+    return tok;
+  };
+
+  const setSpotlightOverride = (override: SpotlightOverride, auditReason?: string) => {
+    const weekIds = Array.from(
+      new Set([
+        ...(override.weekStudentIds ?? []),
+        ...(override.weekStudentId ? [override.weekStudentId] : []),
+      ].filter(Boolean))
+    );
+    const monthIds = Array.from(
+      new Set([
+        ...(override.monthStudentIds ?? []),
+        ...(override.monthStudentId ? [override.monthStudentId] : []),
+      ].filter(Boolean))
+    );
+    setSpotlightOverrideState({
+      ...override,
+      weekStudentIds: weekIds.length > 0 ? weekIds : undefined,
+      weekStudentId: weekIds[0],
+      monthStudentIds: monthIds.length > 0 ? monthIds : undefined,
+      monthStudentId: monthIds[0],
+      updatedAt: new Date().toISOString().slice(0, 10),
+      updatedBy: session?.displayName ?? 'Super Admin',
+    });
+    appendAudit('UPDATED_SPOTLIGHT_OVERRIDE', 'home_spotlight', 'override', auditReason || 'Admin showcase override');
+  };
+
+  const archiveSpotlightToHallOfFame = (entry: Omit<HallOfFameEntry, 'id' | 'archivedAt'>) => {
+    const created: HallOfFameEntry = {
+      ...entry,
+      id: `hof-${Date.now()}`,
+      archivedAt: new Date().toISOString().slice(0, 10),
+    };
+    setHallOfFame((prev) => [created, ...prev]);
+    appendAudit('ARCHIVED_HALL_OF_FAME', 'hall_of_fame', created.studentId, created.cycleLabel);
+  };
+
+  const updateWpmConfig = (cfg: MinimumWpmConfig) => {
+    setWpmConfig(cfg);
+    appendAudit('UPDATED_WPM_AND_SPOTLIGHT_THRESHOLDS', 'settings', 'wpm_config', `EN ${cfg.enMinWpm} / UR ${cfg.urMinWpm}`);
+  };
+
+  const issueBatchAdminResetToken = (batchAdminId: string): string | null => {
+    if (session?.role !== 'super_admin') return null;
+    const token = `rst-${generateVerificationNonce().slice(0, 16)}`;
+    const expiresAt = new Date(Date.now() + 2 * 60 * 60 * 1000).toISOString();
+    setBatchAdmins((prev) =>
+      prev.map((ba) =>
+        ba.id === batchAdminId ? { ...ba, lastResetToken: token, lastResetExpiresAt: expiresAt } : ba
+      )
+    );
+    appendAudit('ISSUED_BATCH_ADMIN_RESET_TOKEN', 'batch_admin', batchAdminId, '2-hour single-use token (Argon2id/bcrypt flow)');
+    return token;
+  };
+
+  const exportBackupJson = () => {
+    const payload = {
+      exportedAt: new Date().toISOString(),
+      academy: 'The Inspire Business Academy',
+      students,
+      attendance,
+      payments,
+      expenses,
+      installmentPlans,
+      resources,
+      lectureArchive,
+      syllabusNodes,
+      holidays,
+      wpmConfig,
+      hallOfFame,
+    };
+    appendAudit('EXPORTED_JSON_BACKUP', 'system', 'snapshot');
+    return JSON.stringify(payload, null, 2);
+  };
+
+  const importBackupJson = (jsonText: string): { ok: boolean; message: string } => {
+    try {
+      const parsed = JSON.parse(jsonText);
+      if (!parsed || !Array.isArray(parsed.students)) {
+        return { ok: false, message: 'Invalid backup JSON: missing students array.' };
+      }
+      setStudents(parsed.students);
+      if (Array.isArray(parsed.attendance)) setAttendance(parsed.attendance);
+      if (Array.isArray(parsed.payments)) setPayments(parsed.payments);
+      if (Array.isArray(parsed.expenses)) setExpenses(parsed.expenses);
+      if (Array.isArray(parsed.installmentPlans)) setInstallmentPlans(parsed.installmentPlans);
+      if (Array.isArray(parsed.resources)) setResources(parsed.resources);
+      if (Array.isArray(parsed.lectureArchive)) setLectureArchive(parsed.lectureArchive);
+      if (Array.isArray(parsed.syllabusNodes)) setSyllabusNodes(parsed.syllabusNodes);
+      if (Array.isArray(parsed.holidays)) setHolidays(parsed.holidays);
+      if (parsed.wpmConfig) setWpmConfig(parsed.wpmConfig);
+      appendAudit('RESTORED_JSON_BACKUP', 'system', 'snapshot', `${parsed.students.length} students restored`);
+      return { ok: true, message: `Restored backup (${parsed.students.length} students).` };
+    } catch {
+      return { ok: false, message: 'Could not parse JSON backup file.' };
+    }
+  };
+
+  const addStudentNote = (studentId: string, title: string, content: string): StudentAdminNote => {
+    const today = new Date().toISOString().slice(0, 10);
+    const created: StudentAdminNote = {
+      id: `note-${Date.now()}`,
+      studentId,
+      title: title.trim(),
+      content: content.trim(),
+      createdAt: today,
+      updatedAt: today,
+      createdBy: session?.displayName ?? 'Admin',
+      origin: 'admin_manual',
+    };
+    setStudentNotes((prev) => [created, ...prev]);
+    appendAudit('ADDED_MANUAL_ADMIN_NOTE', 'student_note', studentId, created.title);
+    return created;
+  };
+
+  const updateStudentNote = (noteId: string, title: string, content: string): boolean => {
+    const existing = studentNotes.find((n) => n.id === noteId);
+    if (!existing) return false;
+    const guard = canAdminModifyStudentSubrecord(existing.origin, 'edit', session?.role ?? 'public');
+    if (!guard.allowed) return false;
+    setStudentNotes((prev) =>
+      prev.map((n) =>
+        n.id === noteId
+          ? { ...n, title: title.trim(), content: content.trim(), updatedAt: new Date().toISOString().slice(0, 10) }
+          : n
+      )
+    );
+    appendAudit('EDITED_MANUAL_ADMIN_NOTE', 'student_note', noteId, title.trim());
+    return true;
+  };
+
+  const deleteStudentNote = (noteId: string): boolean => {
+    const existing = studentNotes.find((n) => n.id === noteId);
+    if (!existing) return false;
+    const guard = canAdminModifyStudentSubrecord(existing.origin, 'delete', session?.role ?? 'public');
+    if (!guard.allowed) return false;
+    setStudentNotes((prev) => prev.filter((n) => n.id !== noteId));
+    appendAudit('DELETED_MANUAL_ADMIN_NOTE', 'student_note', noteId, existing.title);
+    return true;
+  };
+
+  const addStudentBadge = (
+    studentId: string,
+    payload: Pick<StudentAwardBadge, 'title' | 'badgeType' | 'description'>
+  ): StudentAwardBadge => {
+    const created: StudentAwardBadge = {
+      id: `badge-${Date.now()}`,
+      studentId,
+      title: payload.title.trim(),
+      badgeType: payload.badgeType,
+      description: payload.description.trim(),
+      awardedAt: new Date().toISOString().slice(0, 10),
+      awardedBy: session?.displayName ?? 'Admin',
+      origin: 'admin_manual',
+    };
+    setStudentBadges((prev) => [created, ...prev]);
+    appendAudit('AWARDED_MANUAL_BADGE', 'student_badge', studentId, created.title);
+    return created;
+  };
+
+  const updateStudentBadge = (
+    badgeId: string,
+    payload: Pick<StudentAwardBadge, 'title' | 'description'>
+  ): boolean => {
+    const existing = studentBadges.find((b) => b.id === badgeId);
+    if (!existing) return false;
+    const guard = canAdminModifyStudentSubrecord(existing.origin, 'edit', session?.role ?? 'public');
+    if (!guard.allowed) return false;
+    setStudentBadges((prev) =>
+      prev.map((b) =>
+        b.id === badgeId
+          ? { ...b, title: payload.title.trim(), description: payload.description.trim() }
+          : b
+      )
+    );
+    appendAudit('EDITED_MANUAL_BADGE', 'student_badge', badgeId, payload.title.trim());
+    return true;
+  };
+
+  const deleteStudentBadge = (badgeId: string): boolean => {
+    const existing = studentBadges.find((b) => b.id === badgeId);
+    if (!existing) return false;
+    const guard = canAdminModifyStudentSubrecord(existing.origin, 'delete', session?.role ?? 'public');
+    if (!guard.allowed) return false;
+    setStudentBadges((prev) => prev.filter((b) => b.id !== badgeId));
+    appendAudit('DELETED_MANUAL_BADGE', 'student_badge', badgeId, existing.title);
+    return true;
+  };
+
+  const issueCertificate = (studentId: string, credentialTitle: string): CertificateRecord | null => {
+    const stu = students.find((s) => s.id === studentId);
+    if (!stu) return null;
+    const batch = BATCHES.find((b) => b.batchNumber === stu.batchNumber) ?? BATCHES[0];
+    const suffix = Math.floor(100 + Math.random() * 899);
+    const cert: CertificateRecord = {
+      id: `cert-${Date.now()}`,
+      studentId: stu.id,
+      studentName: stu.fullName,
+      fatherName: stu.fatherName,
+      studentCode: stu.studentCode,
+      certificateNumber: `IBA-CERT-2026-${suffix}`,
+      verificationNonce: `nv-${generateVerificationNonce()}`,
+      credentialTitle: credentialTitle.trim(),
+      batchLabel: batch.label,
+      issuedAt: new Date().toISOString().slice(0, 10),
+      issuedBy: session?.displayName ?? 'Mr Adeel Bhatti',
+      status: 'valid',
+      origin: 'admin_manual',
+    };
+    setCertificates((prev) => [cert, ...prev]);
+    appendAudit('ISSUED_CERTIFICATE', 'certificate', cert.certificateNumber, stu.studentCode);
+    return cert;
+  };
+
+  const updateCertificate: AcademyContextValue['updateCertificate'] = (certId, updates) => {
+    const existing = certificates.find((c) => c.id === certId);
+    if (!existing) return false;
+    const guard = canAdminModifyStudentSubrecord(existing.origin, 'edit', session?.role ?? 'public');
+    if (!guard.allowed) return false;
+    setCertificates((prev) =>
+      prev.map((c) =>
+        c.id === certId
+          ? {
+              ...c,
+              credentialTitle: updates.credentialTitle !== undefined ? updates.credentialTitle.trim() : c.credentialTitle,
+              issuedAt: updates.issuedAt !== undefined ? updates.issuedAt : c.issuedAt,
+              metricsSummary: updates.metricsSummary !== undefined ? updates.metricsSummary.trim() : c.metricsSummary,
+            }
+          : c
+      )
+    );
+    appendAudit('EDITED_CERTIFICATE', 'certificate', `${existing.studentId}:${existing.certificateNumber}`, updates.credentialTitle);
+    return true;
+  };
+
+  const revokeCertificate = (certId: string): boolean => {
+    const existing = certificates.find((c) => c.id === certId);
+    if (!existing) return false;
+    const guard = canAdminModifyStudentSubrecord(existing.origin, 'edit', session?.role ?? 'public');
+    if (!guard.allowed) return false;
+    setCertificates((prev) =>
+      prev.map((c) =>
+        c.id === certId ? { ...c, status: c.status === 'valid' ? 'revoked' : 'valid' } : c
+      )
+    );
+    appendAudit('TOGGLED_CERTIFICATE_STATUS', 'certificate', existing.certificateNumber);
+    return true;
+  };
+
+  const deleteCertificate = (certId: string): boolean => {
+    const existing = certificates.find((c) => c.id === certId);
+    if (!existing) return false;
+    const guard = canAdminModifyStudentSubrecord(existing.origin, 'delete', session?.role ?? 'public');
+    if (!guard.allowed) return false;
+    setCertificates((prev) => prev.filter((c) => c.id !== certId));
+    appendAudit('DELETED_MANUAL_CERTIFICATE', 'certificate', existing.certificateNumber);
+    return true;
+  };
+
+  const visibleStudents =
+    session?.role === 'batch_admin' && session.assignedBatchId
+      ? students.filter((s) => s.batchId === session.assignedBatchId)
+      : session?.role === 'student' && session.studentId
+      ? students.filter((s) => s.id === session.studentId)
+      : students;
+
+  const activeStudent =
+    session?.role === 'student'
+      ? students.find((s) => s.id === session.studentId) ?? students[0]
+      : null;
+
+  return (
+    <AcademyContext.Provider
+      value={{
+        language,
+        setLanguage,
+        toggleLanguage,
+        t,
+        session,
+        loginAsStudent,
+        loginAsAdmin,
+        logout,
+        students,
+        attendance,
+        typingLessons,
+        typingSessions,
+        dailyTests,
+        testAttempts,
+        diaryEntries,
+        payments,
+        expenses,
+        resources,
+        announcements,
+        portfolioProjects,
+        inquiries,
+        batchAdmins,
+        holidays,
+        auditLogs,
+        studentNotes,
+        studentBadges,
+        certificates,
+        installmentPlans,
+        lectureArchive,
+        syllabusNodes,
+        parentMagicTokens,
+        hallOfFame,
+        spotlightOverride,
+        wpmConfig,
+        submitAdmissionInquiry,
+        updateInquiryStatus,
+        recordTypingSession,
+        submitDailyTestAttempt,
+        saveDiaryEntry,
+        deleteDraftDiaryEntry,
+        reviewDiaryEntry,
+        moderateDeleteDiaryEntry,
+        addPortfolioProject,
+        updatePortfolioProject,
+        deletePortfolioProject,
+        moderatePortfolioVisibility,
+        toggleStudentShowcaseConsent,
+        updateStudentPhotoUrl,
+        updateStudentProfileMedia,
+        addStudent,
+        updateStudentDetails,
+        updateStudentStatus,
+        markAttendance,
+        updateAttendanceRecord,
+        deleteAttendanceRecord,
+        bulkMarkBatchPresent,
+        addHoliday,
+        recordFeePayment,
+        updateFeePaymentRecord,
+        reverseFeePayment,
+        saveInstallmentPlan,
+        updateInstallmentRowStatus,
+        recordExpense,
+        addDailyTest,
+        updateDailyTestStatus,
+        deleteDailyTest,
+        importTypingLessons,
+        addResource,
+        addAnnouncement,
+        addLectureArchiveEntry,
+        toggleLectureWatched,
+        toggleSyllabusBatchCompletion,
+        signOffStudentCheckpoint,
+        reorderSyllabusNode,
+        updateSyllabusCheckpointRule,
+        generateParentMagicLink,
+        setSpotlightOverride,
+        archiveSpotlightToHallOfFame,
+        updateWpmConfig,
+        issueBatchAdminResetToken,
+        exportBackupJson,
+        importBackupJson,
+        addStudentNote,
+        updateStudentNote,
+        deleteStudentNote,
+        addStudentBadge,
+        updateStudentBadge,
+        deleteStudentBadge,
+        issueCertificate,
+        updateCertificate,
+        revokeCertificate,
+        deleteCertificate,
+        visibleStudents,
+        activeStudent,
+      }}
+    >
+      {children}
+    </AcademyContext.Provider>
+  );
+};
+
+export function useAcademy() {
+  const ctx = useContext(AcademyContext);
+  if (!ctx) throw new Error('useAcademy must be used inside AcademyProvider');
+  return ctx;
+}
+

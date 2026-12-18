@@ -1,0 +1,347 @@
+<!DOCTYPE html><html lang="en" dir="ltr"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>About the Academy — The Inspire Business Academy</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'midnight-navy': '#14213D',
+        'royal-indigo': '#3949AB',
+        'electric-blue': '#4F7CFF',
+        'inspire-teal': '#14B8A6',
+        'warm-amber': '#F4B544',
+        'soft-cream': '#FFF9F0',
+        'mist': '#F4F7FB',
+        'pure-white': '#FFFFFF',
+        'ink': '#172033',
+        'slate': '#64748B',
+        'border-subtle': '#E5EAF2',
+        'success': '#15803D',
+        'on-success': '#FFFFFF',
+        'success-soft': '#DCFCE7',
+        'warning': '#D97706',
+        'on-warning': '#2A2A2A',
+        'warning-soft': '#FEF3C7',
+        'danger': '#DC2626',
+        'on-danger': '#FFFFFF',
+        'danger-soft': '#FEE2E2',
+        'light-primary': '#3949AB',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#E8ECFF',
+        'light-on-primary-container': '#14213D',
+        'light-secondary': '#0F766E',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#CCFBF1',
+        'light-on-secondary-container': '#134E4A',
+        'light-tertiary': '#9A6700',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#FEF3C7',
+        'light-on-tertiary-container': '#451A03',
+        'light-error': '#DC2626',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FEE2E2',
+        'light-on-error-container': '#7F1D1D',
+        'light-background': '#FFF9F0',
+        'light-on-background': '#172033',
+        'light-surface': '#FFFFFF',
+        'light-surface-dim': '#F4F7FB',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F8FAFC',
+        'light-surface-container': '#F4F7FB',
+        'light-surface-container-high': '#E5EAF2',
+        'light-on-surface': '#172033',
+        'light-on-surface-variant': '#64748B',
+        'light-outline': '#64748B',
+        'light-outline-variant': '#E5EAF2',
+        'dark-primary': '#98A5FF',
+        'dark-on-primary': '#0E2288',
+        'dark-primary-container': '#2C3C9E',
+        'dark-on-primary-container': '#DEE0FF',
+        'dark-secondary': '#2DD4BF',
+        'dark-on-secondary': '#003731',
+        'dark-secondary-container': '#0F766E',
+        'dark-on-secondary-container': '#CCFBF1',
+        'dark-tertiary': '#F4B544',
+        'dark-on-tertiary': '#432C00',
+        'dark-background': '#0D1B36',
+        'dark-on-background': '#F4F7FB',
+        'dark-surface': '#14213D',
+        'dark-surface-container-low': '#1A2948',
+        'dark-surface-container': '#233356',
+        'dark-on-surface': '#FFFFFF',
+        'dark-on-surface-variant': '#B9C6EA',
+        'dark-outline': '#8490B2',
+        'dark-outline-variant': '#2E3F66',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '16px',
+        'lg': '20px',
+        'xl': '24px',
+        '2xl': '32px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section-sm': '48px',
+        'section-lg': '80px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'headline': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['52px', { lineHeight: '60px', letterSpacing: '-1px', fontWeight: '800' }],
+        'display-lg-mobile': ['32px', { lineHeight: '40px', letterSpacing: '-0.5px', fontWeight: '800' }],
+        'display-md': ['40px', { lineHeight: '48px', letterSpacing: '-0.75px', fontWeight: '700' }],
+        'display-md-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.4px', fontWeight: '700' }],
+        'headline-lg': ['32px', { lineHeight: '40px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-md': ['24px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-sm': ['20px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['17px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['15px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '600' }],
+        'urdu-body': ['16px', { lineHeight: '32px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '280ms',
+        'card-hover': '220ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'card-hover': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'card-hover': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700;800&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Nastaliq+Urdu:wght@400;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+    }
+  </style>
+</head>
+<body class="min-h-[1024px] bg-light-background text-light-on-background font-body antialiased" data-stitch-vh="min-h-[1024px]===min-h-screen">
+  <div class="min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Shared Public Header -->
+    <header class="sticky top-0 z-40 bg-light-surface border-b border-light-outline-variant">
+      <div class="max-w-[1280px] mx-auto px-6 h-20 flex items-center justify-between gap-6">
+        <a href="#" class="flex items-center gap-3 shrink-0">
+          <div class="w-10 h-10 rounded bg-midnight-navy flex items-center justify-center text-pure-white shrink-0">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M12 3L3 8L12 13L21 8L12 3Z" stroke="#F4B544" stroke-width="2" stroke-linejoin="round"></path>
+              <path d="M6 10.5V16.5C6 18.5 8.7 20 12 20C15.3 20 18 18.5 18 16.5V10.5" stroke="#14B8A6" stroke-width="2" stroke-linecap="round"></path>
+            </svg>
+          </div>
+          <div class="flex flex-col">
+            <span data-design-text-token="title-md" class="font-headline text-title-md text-midnight-navy leading-tight">The Inspire Business Academy</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">Sadiqabad, Punjab</span>
+          </div>
+        </a>
+
+        <nav aria-label="Primary navigation" class="flex items-center gap-5 shrink-0">
+          <a href="#" data-design-text-token="label-lg" class="font-label text-label-lg text-light-on-surface-variant hover:text-midnight-navy py-1 whitespace-nowrap">Home</a>
+          <a href="#" data-design-text-token="label-lg" class="font-label text-label-lg text-light-primary border-b-2 border-light-primary py-1 whitespace-nowrap">About</a>
+          <a href="#" data-design-text-token="label-lg" class="font-label text-label-lg text-light-on-surface-variant hover:text-midnight-navy py-1 whitespace-nowrap">All-in-One Program</a>
+          <a href="#" data-design-text-token="label-lg" class="font-label text-label-lg text-light-on-surface-variant hover:text-midnight-navy py-1 whitespace-nowrap">Free Typing</a>
+          <a href="#" data-design-text-token="label-lg" class="font-label text-label-lg text-light-on-surface-variant hover:text-midnight-navy py-1 whitespace-nowrap">Contact</a>
+        </nav>
+
+        <div class="flex items-center gap-3 shrink-0">
+          <button type="button" class="inline-flex items-center gap-1.5 min-h-[44px] px-3.5 py-2 rounded border border-light-outline-variant bg-light-surface-container-low text-midnight-navy font-label text-label-md">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">translate</span>
+            <span data-design-text-token="label-md">اردو</span>
+          </button>
+          <a href="#" class="inline-flex items-center justify-center min-h-[44px] px-4 py-2 rounded text-light-primary font-label text-label-lg hover:bg-light-primary-container">
+            <span data-design-text-token="label-lg">Student Login</span>
+          </a>
+          <a href="#" class="inline-flex items-center justify-center min-h-[44px] px-5 py-2.5 rounded bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-midnight-navy">
+            <span data-design-text-token="label-lg">Apply for Admission</span>
+          </a>
+        </div>
+      </div>
+    </header>
+
+    <main class="flex-1">
+      <!-- Editorial Hero -->
+      <section class="max-w-[1280px] mx-auto px-6 pt-12 pb-14">
+        <div class="grid grid-cols-12 gap-10 items-center">
+          <div class="col-span-6 flex flex-col gap-5">
+            <span data-design-text-token="label-md" class="self-start px-3.5 py-1 rounded-full bg-light-primary-container text-light-primary font-label text-label-md">About The Inspire Business Academy</span>
+            <h1 data-design-text-token="display-md" class="font-display text-display-md text-midnight-navy text-balance">
+              Practical Digital Education Built for Real Careers in Sadiqabad
+            </h1>
+            <p data-design-text-token="body-lg" class="font-body text-body-lg text-light-on-surface-variant text-pretty">
+              We replace passive theory with structured, instructor-guided daily practice—combining office automation, bilingual typing, creative media, web development, AI, and mobile apps under one roof.
+            </p>
+          </div>
+          <div class="col-span-6">
+            <div class="rounded-2xl overflow-hidden border border-light-outline-variant shadow-sm">
+              <img src="images/image_1.png" alt="Modern computer lab at The Inspire Business Academy" class="w-full h-[340px] object-cover">
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Mission, Vision, Values -->
+      <section class="bg-mist border-y border-light-outline-variant py-14">
+        <div class="max-w-[1280px] mx-auto px-6 grid grid-cols-3 gap-6">
+          <article class="bg-light-surface border border-light-outline-variant rounded-lg p-7 flex flex-col gap-3">
+            <span class="material-symbols-outlined text-light-primary text-[28px]" aria-hidden="true">flag</span>
+            <h2 data-design-text-token="headline-sm" class="font-headline text-headline-sm text-midnight-navy">Our Mission</h2>
+            <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant">
+              Equip youth in Sadiqabad with job-ready digital, creative, and bilingual office skills through daily measurable practice.
+            </p>
+          </article>
+          <article class="bg-light-surface border border-light-outline-variant rounded-lg p-7 flex flex-col gap-3">
+            <span class="material-symbols-outlined text-inspire-teal text-[28px]" aria-hidden="true">visibility</span>
+            <h2 data-design-text-token="headline-sm" class="font-headline text-headline-sm text-midnight-navy">Our Vision</h2>
+            <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant">
+              To be Punjab&#39;s most trusted modern digital academy where every graduate leaves with verified skills and a real portfolio.
+            </p>
+          </article>
+          <article class="bg-light-surface border border-light-outline-variant rounded-lg p-7 flex flex-col gap-3">
+            <span class="material-symbols-outlined text-warm-amber text-[28px]" aria-hidden="true">workspace_premium</span>
+            <h2 data-design-text-token="headline-sm" class="font-headline text-headline-sm text-midnight-navy">Our Values</h2>
+            <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant">
+              Discipline, honesty, personal mentorship, respectful separate batches, and transparent progress tracking.
+            </p>
+          </article>
+        </div>
+      </section>
+
+      <!-- CEO / Lead Instructor Feature -->
+      <section class="max-w-[1280px] mx-auto px-6 py-16">
+        <div class="bg-midnight-navy rounded-2xl p-10 text-pure-white grid grid-cols-12 gap-10 items-center">
+          <div class="col-span-4">
+            <div class="rounded-xl overflow-hidden border border-dark-outline-variant bg-dark-surface-container-low">
+              <img src="images/image_2.png" alt="Mr Adeel Bhatti — CEO and Lead Instructor (Replaceable Portrait Placeholder)" class="w-full h-[360px] object-cover">
+            </div>
+          </div>
+          <div class="col-span-8 flex flex-col gap-4">
+            <span data-design-text-token="label-md" class="self-start px-3 py-1 rounded-full bg-dark-surface-container text-warm-amber font-label text-label-md">CEO &amp; Lead Instructor</span>
+            <h2 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-pure-white">Mr Adeel Bhatti</h2>
+            <p data-design-text-token="body-lg" class="font-body text-body-lg text-dark-on-surface-variant text-pretty">
+              Leading daily instruction at The Inspire Business Academy, Mr Adeel Bhatti designed the All-in-One curriculum so students do not have to pay separately for ten fragmented courses—every learner builds complete digital fluency step by step.
+            </p>
+            <div class="grid grid-cols-2 gap-4 pt-3">
+              <div class="bg-dark-surface-container rounded-md p-4 border border-dark-outline-variant">
+                <div data-design-text-token="title-md" class="font-headline text-title-md text-pure-white">Daily Lab Mentorship</div>
+                <div data-design-text-token="body-sm" class="font-body text-body-sm text-dark-on-surface-variant">35-minute focused lecture &amp; live review</div>
+              </div>
+              <div class="bg-dark-surface-container rounded-md p-4 border border-dark-outline-variant">
+                <div data-design-text-token="title-md" class="font-headline text-title-md text-pure-white">Portfolio Building</div>
+                <div data-design-text-token="body-sm" class="font-body text-body-sm text-dark-on-surface-variant">Real projects across design, web &amp; apps</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Four Fixed Batches & Daily Schedule -->
+      <section class="max-w-[1280px] mx-auto px-6 pb-16">
+        <div class="grid grid-cols-12 gap-8">
+          <div class="col-span-7 bg-light-surface border border-light-outline-variant rounded-xl p-8">
+            <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-midnight-navy mb-2">Four Fixed Daily Batches</h2>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant mb-6">Monday–Friday (Saturday &amp; Sunday Off) • Pakistan Standard Time (PKT)</p>
+            <div class="grid grid-cols-2 gap-4">
+              <div class="p-4 rounded-md bg-soft-cream border border-light-outline-variant">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-primary">Batch 1 • Girls</span>
+                <div data-design-text-token="title-lg" class="font-headline text-title-lg text-midnight-navy mt-1 tabular-nums">10:00 AM – 12:00 PM</div>
+              </div>
+              <div class="p-4 rounded-md bg-mist border border-light-outline-variant">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-secondary">Batch 2 • Boys</span>
+                <div data-design-text-token="title-lg" class="font-headline text-title-lg text-midnight-navy mt-1 tabular-nums">12:00 PM – 2:00 PM</div>
+              </div>
+              <div class="p-4 rounded-md bg-soft-cream border border-light-outline-variant">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-primary">Batch 3 • Girls</span>
+                <div data-design-text-token="title-lg" class="font-headline text-title-lg text-midnight-navy mt-1 tabular-nums">2:00 PM – 4:00 PM</div>
+              </div>
+              <div class="p-4 rounded-md bg-mist border border-light-outline-variant">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-secondary">Batch 4 • Boys</span>
+                <div data-design-text-token="title-lg" class="font-headline text-title-lg text-midnight-navy mt-1 tabular-nums">5:00 PM – 7:00 PM</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="col-span-5 bg-light-surface border border-light-outline-variant rounded-xl p-8 flex flex-col justify-between">
+            <div>
+              <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-midnight-navy mb-4">Daily 2-Hour Class Rhythm</h2>
+              <ul class="flex flex-col gap-2.5 text-body-md text-midnight-navy">
+                <li class="flex justify-between border-b border-light-outline-variant pb-2"><span>1. Daily Typing</span><span class="font-label text-light-primary tabular-nums">20 min</span></li>
+                <li class="flex justify-between border-b border-light-outline-variant pb-2"><span>2. Revision (Batch 4: Maghrib Prayer)</span><span class="font-label text-light-primary tabular-nums">25 min</span></li>
+                <li class="flex justify-between border-b border-light-outline-variant pb-2"><span>3. Daily Test</span><span class="font-label text-light-primary tabular-nums">25 min</span></li>
+                <li class="flex justify-between border-b border-light-outline-variant pb-2"><span>4. Teacher Lecture</span><span class="font-label text-light-primary tabular-nums">35 min</span></li>
+                <li class="flex justify-between"><span>5. Daily Diary</span><span class="font-label text-light-primary tabular-nums">15 min</span></li>
+              </ul>
+            </div>
+            <a href="#" class="mt-6 min-h-[44px] flex items-center justify-center rounded bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-midnight-navy">Apply for Admission</a>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Shared Public Footer -->
+    <footer class="bg-midnight-navy text-pure-white border-t border-dark-outline-variant">
+      <div class="max-w-[1280px] mx-auto px-6 py-12 grid grid-cols-12 gap-8">
+        <div class="col-span-5 flex flex-col gap-3">
+          <span data-design-text-token="title-lg" class="font-headline text-title-lg text-pure-white">The Inspire Business Academy</span>
+          <p data-design-text-token="body-sm" class="font-body text-body-sm text-dark-on-surface-variant max-w-sm">
+            Modern digital skills education in Sadiqabad, Punjab, Pakistan. Practical training led by Mr Adeel Bhatti.
+          </p>
+          <span data-design-text-token="body-sm" class="font-body text-body-sm text-inspire-teal">Monday–Friday • Saturday &amp; Sunday Off</span>
+        </div>
+        <div class="col-span-3 flex flex-col gap-2">
+          <span data-design-text-token="label-lg" class="font-label text-label-lg text-pure-white mb-1">Explore</span>
+          <a href="#" data-design-text-token="body-sm" class="font-body text-body-sm text-dark-on-surface-variant hover:text-pure-white">About the Academy</a>
+          <a href="#" data-design-text-token="body-sm" class="font-body text-body-sm text-dark-on-surface-variant hover:text-pure-white">All-in-One Program</a>
+          <a href="#" data-design-text-token="body-sm" class="font-body text-body-sm text-dark-on-surface-variant hover:text-pure-white">Free Typing Practice</a>
+          <a href="#" data-design-text-token="body-sm" class="font-body text-body-sm text-dark-on-surface-variant hover:text-pure-white">Admissions &amp; Contact</a>
+        </div>
+        <div class="col-span-4 flex flex-col gap-2">
+          <span data-design-text-token="label-lg" class="font-label text-label-lg text-pure-white mb-1">Contact</span>
+          <span data-design-text-token="body-sm" class="font-body text-body-sm text-dark-on-surface-variant">WhatsApp / Phone: +92 309 3534289</span>
+          <span data-design-text-token="body-sm" class="font-body text-body-sm text-dark-on-surface-variant">Email: theinspirebusinessacademy@gmail.com</span>
+          <span data-design-text-token="body-sm" class="font-body text-body-sm text-dark-on-surface-variant">Sadiqabad, Punjab, Pakistan (PKT)</span>
+        </div>
+      </div>
+    </footer>
+
+  </div>
+
+
+</body></html>
