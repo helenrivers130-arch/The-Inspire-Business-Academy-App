@@ -1,0 +1,52 @@
+name: Ensure npm lockfile
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "package.json"
+      - "bun.lock"
+      - "bun.lockb"
+      - ".github/workflows/ensure-npm-lockfile.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  ensure-lockfile:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Generate npm lockfile and remove Bun locks
+        id: lock
+        shell: bash
+        run: |
+          if [ ! -f package-lock.json ]; then
+            npm install --package-lock-only --ignore-scripts --legacy-peer-deps --no-audit --no-fund
+          fi
+          rm -f bun.lock bun.lockb
+          if ! git diff --quiet -- package-lock.json bun.lock bun.lockb; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Commit lockfile migration directly to main
+        if: steps.lock.outputs.changed == 'true'
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add package-lock.json bun.lock bun.lockb
+          git commit -m "chore: switch repository to npm lockfile"
+          git push origin HEAD:main
