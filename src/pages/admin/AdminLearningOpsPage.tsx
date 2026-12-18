@@ -400,6 +400,21 @@ export const AdminLearningOpsPage: React.FC = () => {
       setResMsg(isExternalVideo ? 'Resource title aur valid video URL zaroori hain.' : 'Resource title aur file select karna zaroori hai.');
       return;
     }
+    if (!isExternalVideo && resFile) {
+      const validFileType = resType === 'pdf'
+        ? resFile.type === 'application/pdf'
+        : resType === 'workbook'
+          ? resFile.type === 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+          : [
+              'application/pdf',
+              'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+              'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+            ].includes(resFile.type);
+      if (!validFileType) {
+        setResMsg('Selected file type resource category se match nahi karta.');
+        return;
+      }
+    }
     setResMsg('');
     let uploadedMediaId: string | undefined;
     try {
