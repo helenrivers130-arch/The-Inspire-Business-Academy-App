@@ -15,7 +15,7 @@
 - [x] Confirm live project had no application tables or applied migration records before setup.
 - [x] Revoke public/anon/authenticated EXECUTE on the pre-existing RLS auto-enable SECURITY DEFINER function.
 - [x] Apply schema, harden authorization helpers, move helpers to private schema, and add scoped RLS policies.
-- [x] Verify RLS enabled on all 41 public tables; 79 policies exist.
+- [x] Verify RLS enabled on all 41 public tables; 80 policies exist.
 - [x] Seed four batches, All-in-One program/12 modules, weekday schedule, timezone and currency.
 - [x] Create owner profile and assign Super Admin role.
 - [x] Verify Super Admin role and basic unassigned-identity access.
@@ -44,7 +44,9 @@
 
 ## Milestone 5 — Release readiness
 - [x] npm lockfile and Cloudflare production build verified.
-- [~] Add `glob`/`minimatch` npm overrides; regenerated lockfile has patched versions and audit rerun is pending.
+- [x] Add `glob`/`minimatch` npm overrides; regenerated lockfile has patched versions and npm audit reports zero vulnerabilities.
+- [x] CI TypeScript check, unit tests and production build pass.
+- [x] Reduce PWA precache to approximately 1.06 MB.
 - [ ] Typecheck, tests, dependency audit, secret scan and security checks.
 - [ ] Verify PWA install/update/offline behavior and no private-data caching.
 - [ ] Verify all public, student and admin workflows, R2 permissions and role isolation.
