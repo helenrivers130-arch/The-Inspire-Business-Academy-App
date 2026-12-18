@@ -363,9 +363,9 @@ export function validateDiaryImageFile(sizeBytes: number, mimeType: string): { v
   if (!allowed.includes(mimeType)) {
     return { valid: false, reason: 'Only JPG, PNG, or WebP images are supported.' };
   }
-  const maxBytes = 1.5 * 1024 * 1024;
-  if (sizeBytes > maxBytes) {
-    return { valid: false, reason: 'Diary image must be 1.5 MB or smaller.' };
+  const maxBytes = 20 * 1024 * 1024;
+  if (sizeBytes <= 0 || sizeBytes > maxBytes) {
+    return { valid: false, reason: 'Original diary image must be 20 MB or smaller before compression.' };
   }
   return { valid: true };
 }
