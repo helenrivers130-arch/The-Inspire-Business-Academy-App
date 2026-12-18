@@ -1,31 +1,29 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAcademy } from '../../context/AcademyContext';
-import { BATCHES, type BatchNumber } from '../../lib/domain';
-
+remove client-side role selector import
 export const AdminLoginPage: React.FC = () => {
-  const { loginAsAdmin, batchAdmins } = useAcademy();
+  const { loginAsAdmin } = useAcademy();
   const navigate = useNavigate();
-  const [selectedRole, setSelectedRole] = useState<'super_admin' | 'batch_admin'>('super_admin');
-  const [selectedBatch, setSelectedBatch] = useState<BatchNumber>(1);
   const [email, setEmail] = useState('theinspirebusinessacademy@gmail.com');
-  const [password, setPassword] = useState('••••••••••••');
+  const [password, setPassword] = useState('');
+  const [errorMsg, setErrorMsg] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const handleRolePick = (role: 'super_admin' | 'batch_admin', batchNum: BatchNumber = 1) => {
-    setSelectedRole(role);
-    setSelectedBatch(batchNum);
-    if (role === 'super_admin') {
-      setEmail('theinspirebusinessacademy@gmail.com');
-    } else {
-      const ba = batchAdmins.find((b) => b.batchNumber === batchNum);
-      setEmail(ba?.email || `batch${batchNum}.admin@inspireacademy.pk`);
-    }
-  };
-
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    loginAsAdmin(selectedRole, selectedBatch);
-    navigate('/admin/dashboard');
+    setErrorMsg('');
+    setIsSubmitting(true);
+    try {
+      const result = await loginAsAdmin(email, password);
+      if (!result.ok) {
+        setErrorMsg(result.error || 'Sign in nahi ho saka.');
+        return;
+      }
+      navigate('/admin/dashboard');
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -62,41 +60,12 @@ export const AdminLoginPage: React.FC = () => {
             </p>
           </div>
 
-          {/* Quick Role Preview Switcher */}
-          <div className="flex flex-col gap-2">
-            <span className="font-label text-label-sm text-light-on-surface-variant">
-              Select Staff Role Scope
-            </span>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              <button
-                type="button"
-                onClick={() => handleRolePick('super_admin')}
-                className={`min-h-[44px] px-3.5 rounded-lg border text-left font-label text-label-sm transition-colors ${
-                  selectedRole === 'super_admin'
-                    ? 'bg-midnight-navy text-pure-white border-midnight-navy'
-                    : 'bg-mist border-light-outline-variant text-midnight-navy hover:bg-soft-cream'
-                }`}
-              >
-                Super Admin (All 4 Batches)
-              </button>
-              {BATCHES.map((b) => (
-                <button
-                  key={b.id}
-                  type="button"
-                  onClick={() => handleRolePick('batch_admin', b.batchNumber)}
-                  className={`min-h-[44px] px-3.5 rounded-lg border text-left font-label text-label-sm transition-colors ${
-                    selectedRole === 'batch_admin' && selectedBatch === b.batchNumber
-                      ? 'bg-light-primary text-light-on-primary border-light-primary'
-                      : 'bg-mist border-light-outline-variant text-midnight-navy hover:bg-soft-cream'
-                  }`}
-                >
-                  Batch Admin {b.batchNumber} ({b.groupType === 'girls' ? 'Girls' : 'Boys'})
-                </button>
-              ))}
-            </div>
-          </div>
-
           <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+            {errorMsg && (
+              <div role="alert" className="p-3 rounded-lg bg-danger-soft text-danger font-label text-label-sm">
+                {errorMsg}
+              </div>
+            )}
             <div className="flex flex-col gap-1.5">
               <label htmlFor="admin-email" className="font-label text-label-md text-midnight-navy">
                 Staff Email
@@ -127,9 +96,10 @@ export const AdminLoginPage: React.FC = () => {
 
             <button
               type="submit"
+              disabled={isSubmitting}
               className="min-h-[46px] px-6 rounded-lg bg-light-primary text-light-on-primary font-label text-label-md hover:bg-midnight-navy transition-colors"
             >
-              Sign In to Admin Console
+              {isSubmitting ? 'Signing in…' : 'Sign In to Admin Console'}
             </button>
           </form>
 
