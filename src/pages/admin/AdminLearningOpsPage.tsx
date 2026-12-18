@@ -60,6 +60,7 @@ export const AdminLearningOpsPage: React.FC = () => {
     moderateDeleteDiaryEntry,
     resources,
     addResource,
+    deleteResource,
     announcements,
     addAnnouncement,
     lectureArchive,
@@ -141,6 +142,7 @@ export const AdminLearningOpsPage: React.FC = () => {
   const [resFile, setResFile] = useState<File | null>(null);
   const [resDesc, setResDesc] = useState('');
   const [resMsg, setResMsg] = useState('');
+  const [resourceDeleteBusy, setResourceDeleteBusy] = useState<string | null>(null);
 
   const [annTitle, setAnnTitle] = useState('');
   const [annBody, setAnnBody] = useState('');
@@ -1847,6 +1849,45 @@ export const AdminLearningOpsPage: React.FC = () => {
                 {resMsg && <p role="status" className="text-body-sm text-light-on-surface-variant">{resMsg}</p>}
               </div>
             </form>
+
+            <section className="bg-light-surface border border-light-outline-variant rounded-xl p-4 space-y-3">
+              <div className="flex items-center justify-between gap-3">
+                <h3 className="font-headline text-title-sm text-midnight-navy">Published Learning Resources</h3>
+                <span className="text-body-xs text-light-on-surface-variant">{resources.length} total</span>
+              </div>
+              {resources.length === 0 ? (
+                <p className="text-body-sm text-light-on-surface-variant">Abhi koi learning resource publish nahi hua.</p>
+              ) : (
+                <div className="space-y-2">
+                  {resources.slice(0, 12).map((resource) => (
+                    <div key={resource.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-light-outline-variant p-3">
+                      <div className="min-w-0">
+                        <p className="font-label text-label-md text-midnight-navy">{resource.title}</p>
+                        <p className="text-body-xs text-light-on-surface-variant">
+                          {resource.moduleName} · {resource.resourceType.replace('_', ' ')} · {resource.batchScope === 'all' ? 'All students' : `Batch ${resource.batchScope}`}
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-3">
+                        {resource.url && <a href={resource.url} target="_blank" rel="noreferrer" className="text-label-sm text-light-primary underline">Open</a>}
+                        <button
+                          type="button"
+                          disabled={resourceDeleteBusy === resource.id}
+                          onClick={async () => {
+                            setResourceDeleteBusy(resource.id);
+                            const deleted = await deleteResource(resource.id);
+                            setResourceDeleteBusy(null);
+                            setResMsg(deleted ? 'Resource delete ho gaya.' : 'Resource delete nahi ho saka.');
+                          }}
+                          className="min-h-[34px] px-3 rounded-lg border border-red-300 text-red-700 text-label-sm disabled:opacity-60"
+                        >
+                          {resourceDeleteBusy === resource.id ? 'Deleting…' : 'Delete'}
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </section>
 
             <form
               onSubmit={handlePublishAnnouncement}
