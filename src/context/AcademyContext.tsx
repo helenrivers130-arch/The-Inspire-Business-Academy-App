@@ -158,7 +158,7 @@ interface AcademyContextValue {
     totalFee: number;
     admissionFee: number;
     feeIncludesAdmission: boolean;
-  }) => StudentRecord;
+  }) => Promise<StudentRecord>;
   updateStudentDetails: (
     studentId: string,
     updates: Partial<
@@ -788,49 +788,36 @@ useEffect(() => {
     );
   };
 
-  const addStudent: AcademyContextValue['addStudent'] = (payload) => {
+  const addStudent: AcademyContextValue['addStudent'] = async (payload) => {
+    const client = supabase;
+    if (!client) throw new Error('Supabase configuration is missing.');
+    const { data: authData, error: authError } = await client.auth.getSession();
+    const accessToken = authData.session?.access_token;
+    if (authError || !accessToken) throw new Error('Admin session is not available. Please sign in again.');
+
     const calc = calculateMonthlyInstallment({
       totalFee: payload.totalFee,
       admissionFee: payload.admissionFee,
       durationMonths: payload.durationMonths,
       feeIncludesAdmission: payload.feeIncludesAdmission,
     });
-    const nextCodeNum = 120 + students.length;
-    const studentCode = `IBA-2026-${nextCodeNum}`;
-    const token = `act-${Math.random().toString(36).slice(2, 10)}`;
-    const newStudent: StudentRecord = {
-      id: `stu-${Date.now()}`,
-      studentCode,
-      fullName: payload.fullName,
-      fatherName: payload.fatherName,
-      dateOfBirth: payload.dateOfBirth,
-      cnic: payload.cnic,
-      phone: payload.phone,
-      guardianPhone: payload.guardianPhone,
-      address: payload.address,
-      gender: payload.gender,
-      qualification: payload.qualification,
-      email: payload.email,
-      batchNumber: payload.batchNumber,
-      batchId: `batch-${payload.batchNumber}`,
-      admissionDate: payload.admissionDate,
-      courseTrack: payload.courseTrack || '6-Month All-in-One Business & Digital Skills',
-      status: 'active',
-      photoUrl: ACADEMY_ASSETS.avatarPortrait,
-      durationMonths: payload.durationMonths,
-      totalFee: payload.totalFee,
-      admissionFee: payload.admissionFee,
-      feeIncludesAdmission: payload.feeIncludesAdmission,
-      monthlyInstallment: calc.monthlyInstallment,
-      activationStatus: 'pending',
-      activationLink: `/student/login?token=${token}`,
-      publicShowcaseConsent: false,
-      parentDigestEnabled: true,
-      isDemo: false,
-      origin: 'admin_manual',
-    };
+
+    const response = await fetch('/api/v1/students', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ ...payload, monthlyInstallment: calc.monthlyInstallment }),
+    });
+    const result = await response.json().catch(() => null) as { ok?: boolean; student?: StudentRecord; error?: string } | null;
+    if (!response.ok || !result?.ok || !result.student) {
+      throw new Error(result?.error || 'Student enrollment could not be completed.');
+    }
+
+    const newStudent = result.student;
     setStudents((prev) => [newStudent, ...prev]);
-    appendAudit('CREATED_STUDENT_ALL_IN_ONE', 'student', studentCode, 'Single-use activation link generated');
+    appendAudit('CREATED_STUDENT_ALL_IN_ONE', 'student', newStudent.studentCode, 'Supabase Auth invite and database enrollment created');
     return newStudent;
   };
 
