@@ -14,5 +14,12 @@
       "bucket_name": "inspire-academy-public",
       "jurisdiction": "eu"
     }
-  ]
+  ],
+  "vars": {
+    "ACADEMY_TIMEZONE": "Asia/Karachi",
+    "VITE_SUPABASE_URL": "https://xunmyolqmmqdroopzsnm.supabase.co",
+    "VITE_SUPABASE_ANON_KEY": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inh1bm15b2xxbW1xZHJvb3B6c25tIiwicm9sZSI6ImFub24iLCJpYXQiMTc5NzYyMDU0NCwiZXhwIjoyMTEzMTk2NTQ0fQ.NBZLxmJheNBxJQpwUgwwEvH2RKFhfnZCd-TuEB8rI6g",
+    "SUPABASE_URL": "https://xunmyolqmmqdroopzsnm.supabase.co",
+    "SUPABASE_ANON_KEY": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inh1bm15b2xxbW1xZHJvb3B6c25tIiwicm9sZSI6ImFub24iLCJpYXQiMTc5NzYyMDU0NCwiZXhwIjoyMTEzMTk2NTQ0fQ.NBZLxmJheNBxJQpwUgwwEvH2RKFhfnZCd-TuEB8rI6g"
+  }
 }
