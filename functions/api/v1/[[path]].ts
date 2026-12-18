@@ -411,7 +411,11 @@ export const onRequest = async ({ request, env }: RequestContext): Promise<Respo
     return json({ ok: true, status: 'healthy', timezone: env.ACADEMY_TIMEZONE || 'Asia/Karachi' });
   }
 
-  if (request.method === 'POST' && path === '/api/v1/admissions') {\n    return handleAdmissionSubmission(request, env);\n  }\n\n  if (request.method === 'POST' && path === '/api/v1/students') {
+  if (request.method === 'POST' && path === '/api/v1/admissions') {
+    return handleAdmissionSubmission(request, env);
+  }
+
+  if (request.method === 'POST' && path === '/api/v1/students') {
     const auth = await authenticate(request, env);
     if (!auth) return fail('UNAUTHORIZED', 'Valid Supabase access token required.', 401);
     if (!auth.roles.includes('super_admin') && !auth.roles.includes('batch_admin')) {
