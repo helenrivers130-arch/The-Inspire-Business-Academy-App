@@ -1740,24 +1740,28 @@ export const AdminStudentsPage: React.FC = () => {
 
                       {showAddPayForm && (
                         <form
-                          onSubmit={(e) => {
+                          onSubmit={async (e) => {
                             e.preventDefault();
                             const amt = Math.max(100, Number(payAmount) || 0);
-                            const created = recordFeePayment({
-                              studentId: selectedStudent.id,
-                              amount: amt,
-                              paidAt: payDate,
-                              method: payMethod,
-                              reference: payRef.trim() || `REF-${Date.now().toString().slice(-5)}`,
-                              installmentLabel: payLabel.trim() || undefined,
-                              notes: payNotes.trim() || undefined,
-                            });
-                            setShowAddPayForm(false);
-                            setPayRef('');
-                            setPayLabel('');
-                            setPayNotes('');
-                            setAdminSelectedReceipt(created);
-                            setActionBanner(`Receipt ${created.receiptNumber} issued for ${formatPKR(amt)}.`);
+                            try {
+                              const created = await recordFeePayment({
+                                studentId: selectedStudent.id,
+                                amount: amt,
+                                paidAt: payDate,
+                                method: payMethod,
+                                reference: payRef.trim() || `REF-${Date.now().toString().slice(-5)}`,
+                                installmentLabel: payLabel.trim() || undefined,
+                                notes: payNotes.trim() || undefined,
+                              });
+                              setShowAddPayForm(false);
+                              setPayRef('');
+                              setPayLabel('');
+                              setPayNotes('');
+                              setAdminSelectedReceipt(created);
+                              setActionBanner(`Receipt ${created.receiptNumber} issued for ${formatPKR(amt)}.`);
+                            } catch (error) {
+                              setActionBanner(error instanceof Error ? error.message : 'Fee payment could not be saved.');
+                            }
                           }}
                           className="grid grid-cols-1 sm:grid-cols-6 gap-2.5 p-3 rounded-lg bg-mist border border-light-outline-variant items-end"
                         >
