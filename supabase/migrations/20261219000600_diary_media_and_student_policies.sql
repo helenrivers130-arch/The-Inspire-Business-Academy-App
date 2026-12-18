@@ -30,6 +30,7 @@ alter table public.diary_entry_media enable row level security;
 revoke all on public.diary_entry_media from public, anon;
 grant select, insert, delete on public.diary_entry_media to authenticated;
 
+drop policy if exists diary_entries_student_read on public.diary_entries;
 create policy diary_entries_student_read
 on public.diary_entries for select to authenticated
 using (student_id = private.current_student_id());
