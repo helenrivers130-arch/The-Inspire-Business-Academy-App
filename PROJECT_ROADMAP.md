@@ -33,9 +33,9 @@
 - [ ] Configure custom public-media domain if the owner supplies/approves one.
 
 ## Milestone 4 — Real application data and workflows
-- [~] Replace fake admin/student login with Supabase Auth and trusted role loading.
-- [ ] Replace demo fixtures and client-side in-memory CRUD with typed Supabase-backed data services.
-- [ ] Implement student provisioning/invitation and secure one-time activation.
+- [~] Replace fake admin/student login with Supabase Auth and trusted role loading; admin/student password sign-in and invite activation code are implemented, production live test remains.
+- [~] Remove demo fixtures from active app state and load scoped student records from Supabase; remaining attendance/fee/diary/test/portfolio/announcement/resource CRUD still needs typed Supabase services.
+- [~] Deploy secure `create-student` Edge Function and Pages API; admin form creates Auth invite/profile/role/student/fee/enrollment/installments, and student activation UI sets the password. Live invitation test is pending.
 - [ ] Implement public admissions persistence, validation, rate limiting and bot protection.
 - [ ] Implement fees, installments, receipts, attendance, diary, tests, typing, resources, announcements, portfolio and certificates.
 - [ ] Ensure Batch Admin is restricted to exactly one assigned batch and students only access their own records.
@@ -44,6 +44,7 @@
 
 ## Milestone 5 — Release readiness
 - [x] npm lockfile and Cloudflare production build verified.
+- [~] Add `glob`/`minimatch` npm overrides; regenerated lockfile has patched versions and audit rerun is pending.
 - [ ] Typecheck, tests, dependency audit, secret scan and security checks.
 - [ ] Verify PWA install/update/offline behavior and no private-data caching.
 - [ ] Verify all public, student and admin workflows, R2 permissions and role isolation.
