@@ -15,7 +15,7 @@
 - [x] Confirm live project had no application tables or applied migration records before setup.
 - [x] Revoke public/anon/authenticated EXECUTE on the pre-existing RLS auto-enable SECURITY DEFINER function.
 - [x] Apply schema, harden authorization helpers, move helpers to private schema, and add scoped RLS policies.
-- [x] Verify RLS enabled on all 41 public tables; 80 policies exist.
+- [x] Verify RLS enabled on all 43 public tables; 87 policies exist.
 - [x] Seed four batches, All-in-One program/12 modules, weekday schedule, timezone and currency.
 - [x] Create owner profile and assign Super Admin role.
 - [x] Verify Super Admin role and basic unassigned-identity access.
@@ -36,8 +36,8 @@
 - [~] Replace fake admin/student login with Supabase Auth and trusted role loading; admin/student password sign-in and invite activation code are implemented, production live test remains.
 - [~] Remove demo fixtures from active app state and load scoped student records from Supabase; remaining attendance/fee/diary/test/portfolio/announcement/resource CRUD still needs typed Supabase services.
 - [~] Deploy secure `create-student` Edge Function and Pages API; admin form creates Auth invite/profile/role/student/fee/enrollment/installments, and student activation UI sets the password. Live invitation test is pending.
-- [ ] Implement public admissions persistence, validation, rate limiting and bot protection.
-- [ ] Implement fees, installments, receipts, attendance, diary, tests, typing, resources, announcements, portfolio and certificates.
+- [~] Implement public admissions persistence, validation, contact/global rate limits and honeypot through a Pages proxy + public Edge Function; Turnstile and live test remain.
+- [~] Diary schema, student RLS policies and private R2 attachment relation are ready; frontend CRUD/media wiring remains. Fees, receipts, attendance, tests, typing, resources, announcements, portfolio and certificates still need Supabase services.
 - [ ] Ensure Batch Admin is restricted to exactly one assigned batch and students only access their own records.
 - [ ] Resolve Parent Portal scope mismatch with the owner before removing or retaining that functionality.
 - [ ] Preserve current approved visual design while wiring real data and empty/loading/error states.
