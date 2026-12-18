@@ -86,6 +86,7 @@ interface AcademyContextValue {
   authLoading: boolean;
   loginAsStudent: (email: string, password: string) => Promise<{ ok: boolean; error?: string }>;
   loginAsAdmin: (email: string, password: string) => Promise<{ ok: boolean; error?: string }>;
+  completeStudentActivation: (password: string) => Promise<{ ok: boolean; error?: string }>;
   logout: () => void;
   // Entities
   students: StudentRecord[];
@@ -543,6 +544,20 @@ useEffect(() => {
       await client.auth.signOut();
       setSession(null);
       return { ok: false, error: 'Is account ko admin console ki permission nahi di gayi.' };
+    }
+    return { ok: true };
+  };
+
+  const completeStudentActivation = async (password: string) => {
+    const client = supabase;
+    if (!client) return { ok: false, error: 'Supabase configuration is missing.' };
+    if (password.length < 8) return { ok: false, error: 'Password must contain at least 8 characters.' };
+    const { data, error } = await client.auth.updateUser({ password });
+    if (error || !data.user) return { ok: false, error: 'Invitation link is invalid or expired. Request a new activation link.' };
+    const { data: authData } = await client.auth.getSession();
+    const authenticated = await loadAuthSession(authData.session);
+    if (!authenticated || authenticated.role !== 'student') {
+      return { ok: false, error: 'Student account could not be verified after activation.' };
     }
     return { ok: true };
   };
@@ -1463,6 +1478,7 @@ useEffect(() => {
         authLoading,
         loginAsStudent,
         loginAsAdmin,
+        completeStudentActivation,
         logout,
         students,
         attendance,
