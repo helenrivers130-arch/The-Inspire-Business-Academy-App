@@ -166,7 +166,7 @@ import {
   INITIAL_PAYMENTS,
   INITIAL_TEST_ATTEMPTS,
   INITIAL_TYPING_SESSIONS,
-} from '../data/seedData';
+} from '../test/fixtures';
 
 test('canAdminModifyStudentSubrecord allows only admin_manual records to be edited or deleted', () => {
   assert.equal(canAdminModifyStudentSubrecord('admin_manual', 'edit', 'super_admin').allowed, true);
