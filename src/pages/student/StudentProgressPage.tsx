@@ -554,7 +554,7 @@ export const StudentProgressPage: React.FC = () => {
                 <div key={cert.id} className="p-2.5 rounded bg-soft-cream border border-warm-amber/60 flex flex-col gap-1">
                   <div className="font-label text-[12px] text-midnight-navy font-bold">{cert.credentialTitle}</div>
                   <div className="font-mono text-[10.5px] text-light-on-surface-variant ltr-isolate">
-                    ID: {cert.certificateNumber} • Nonce: {cert.verificationNonce ?? 'N/A'}
+                    ID: {cert.certificateNumber} • {cert.verificationNonce ? 'Verification code available' : 'Use the code on your originally issued certificate'}
                   </div>
                   <div className="flex justify-between items-center pt-0.5">
                     <span className="font-label text-[11px] text-inspire-teal">{cert.issuedAt}</span>
@@ -569,7 +569,8 @@ export const StudentProgressPage: React.FC = () => {
                           issuedAt: cert.issuedAt,
                         })
                       }
-                      className="font-label text-[11px] text-light-primary hover:underline font-bold inline-flex items-center gap-1"
+                      disabled={!cert.verificationNonce}
+                      className="font-label text-[11px] text-light-primary hover:underline font-bold inline-flex items-center gap-1 disabled:opacity-40 disabled:cursor-not-allowed"
                     >
                       <span className="material-symbols-outlined text-[14px]">print</span>
                       <span>Print Certificate</span>
@@ -761,8 +762,6 @@ export const StudentProgressPage: React.FC = () => {
             credentialTitle={selectedCertModal.credentialTitle}
             certificateNumber={selectedCertModal.certificateNumber}
             verificationNonce={selectedCertModal.verificationNonce}
-            compositeScore={myMetrics.compositeScore}
-            tier={mastery.tier}
             metricsSummary={selectedCertModal.metricsSummary}
             issuedAt={selectedCertModal.issuedAt}
             onClose={() => setSelectedCertModal(null)}
