@@ -180,8 +180,6 @@ const ALLOWED_ACADEMY_FILE_TYPES = new Set([
   'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
   'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
   'application/vnd.openxmlformats-officedocument.presentationml.presentation',
-  'video/mp4',
-  'video/webm',
 ]);
 
 export async function uploadAcademyFile(
@@ -189,7 +187,7 @@ export async function uploadAcademyFile(
   batchNumber?: number,
 ): Promise<UploadedAcademyFile> {
   if (!ALLOWED_ACADEMY_FILE_TYPES.has(file.type)) {
-    throw new Error('Resource file PDF, DOCX, XLSX, PPTX, MP4 ya WebM hona chahiye.');
+    throw new Error('Resource file PDF, DOCX, XLSX ya PPTX hona chahiye.');
   }
   if (file.size <= 0 || file.size > 25 * 1024 * 1024) {
     throw new Error('Resource file 25 MB se chhoti honi chahiye.');
