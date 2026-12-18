@@ -219,6 +219,7 @@ export interface LearningResource {
   resourceType: 'pdf' | 'workbook' | 'prompt_pack' | 'external_video';
   description: string;
   url: string;
+  objectId?: string;
   batchScope: 'all' | BatchNumber;
   publishedAt: string;
 }
