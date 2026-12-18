@@ -39,7 +39,7 @@ jobs:
             mkdir -p design-reference
             git mv public/assets/aistudio design-reference/aistudio
           fi
-          if ! git diff --quiet; then
+          if [ -n "$(git status --porcelain)" ]; then
             echo "changed=true" >> "$GITHUB_OUTPUT"
           else
             echo "changed=false" >> "$GITHUB_OUTPUT"
