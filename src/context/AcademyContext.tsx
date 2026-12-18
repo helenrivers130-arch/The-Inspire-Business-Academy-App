@@ -189,12 +189,12 @@ interface AcademyContextValue {
     reference: string;
     installmentLabel?: string;
     notes?: string;
-  }) => FeePayment;
+  }) => Promise<FeePayment>;
   updateFeePaymentRecord: (
     paymentId: string,
     updates: Partial<Pick<FeePayment, 'paidAt' | 'method' | 'reference' | 'installmentLabel' | 'notes'>>
-  ) => boolean;
-  reverseFeePayment: (paymentId: string, reason: string) => void;
+  ) => Promise<boolean>;
+  reverseFeePayment: (paymentId: string, reason: string) => Promise<void>;
   saveInstallmentPlan: (plan: Omit<InstallmentPlan, 'id' | 'updatedAt' | 'updatedBy'>) => InstallmentPlan;
   updateInstallmentRowStatus: (
     studentId: string,
@@ -648,6 +648,53 @@ export const AcademyProvider: React.FC<{ children: React.ReactNode }> = ({ child
       active = false;
       objectUrls.forEach((url) => URL.revokeObjectURL(url));
     };
+  }, [session?.userId, session?.role]);
+
+  useEffect(() => {
+    const client = supabase;
+    if (!client || !session) {
+      setPayments([]);
+      return;
+    }
+    let active = true;
+    const formatAcademyDate = (value: string | null) => value
+      ? new Intl.DateTimeFormat('en-CA', {
+          timeZone: 'Asia/Karachi',
+          year: 'numeric',
+          month: '2-digit',
+          day: '2-digit',
+        }).format(new Date(value))
+      : '';
+    const loadPayments = async () => {
+      const { data, error } = await client
+        .from('fee_payments')
+        .select('id,student_id,amount,paid_at,payment_method,reference,receipt_number,verification_nonce,installment_label,recorded_by,notes,reversed_at,reversal_reason,reversed_by')
+        .order('paid_at', { ascending: false });
+      if (!active) return;
+      if (error) {
+        setPayments([]);
+        return;
+      }
+      setPayments((data ?? []).map((row) => ({
+        id: row.id,
+        studentId: row.student_id,
+        amount: Number(row.amount),
+        paidAt: formatAcademyDate(row.paid_at),
+        method: row.payment_method,
+        reference: row.reference ?? '',
+        receiptNumber: row.receipt_number,
+        verificationNonce: row.verification_nonce ?? undefined,
+        installmentLabel: row.installment_label ?? undefined,
+        recordedBy: row.recorded_by === session.userId ? session.displayName : 'Academy Admin',
+        notes: row.notes ?? undefined,
+        reversedAt: row.reversed_at ? formatAcademyDate(row.reversed_at) : undefined,
+        reversalReason: row.reversal_reason ?? undefined,
+        reversedBy: row.reversed_by === session.userId ? session.displayName : undefined,
+        origin: 'admin_manual' as const,
+      })));
+    };
+    void loadPayments();
+    return () => { active = false; };
   }, [session?.userId, session?.role]);
 
   useEffect(() => {
@@ -1403,21 +1450,50 @@ const setLanguage = (lang: LanguageCode) => setLanguageState(lang);
     appendAudit('ADDED_HOLIDAY', 'holiday', date, title);
   };
 
-  const recordFeePayment: AcademyContextValue['recordFeePayment'] = (payload) => {
+  const recordFeePayment: AcademyContextValue['recordFeePayment'] = async (payload) => {
+    const client = supabase;
+    if (!client || (session?.role !== 'super_admin' && session?.role !== 'batch_admin')) {
+      throw new Error('Admin permission required to record a fee payment.');
+    }
+    const student = students.find((item) => item.id === payload.studentId);
+    if (!student) throw new Error('Student record could not be verified.');
+    const { data: account, error: accountError } = await client
+      .from('student_fee_accounts')
+      .select('id')
+      .eq('student_id', payload.studentId)
+      .single();
+    if (accountError || !account) throw new Error('Student fee account could not be found.');
+
     const receiptNumber = `IBA-RCP-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 8999)}`;
     const verificationNonce = `nv-${generateVerificationNonce()}`;
-    const payment: FeePayment = {
-      id: `pay-${Date.now()}`,
-      studentId: payload.studentId,
+    const paidAt = `${payload.paidAt}T12:00:00+05:00`;
+    const { data, error } = await client.from('fee_payments').insert({
+      fee_account_id: account.id,
+      student_id: payload.studentId,
       amount: payload.amount,
+      paid_at: paidAt,
+      payment_method: payload.method,
+      reference: payload.reference || null,
+      receipt_number: receiptNumber,
+      verification_nonce: verificationNonce,
+      installment_label: payload.installmentLabel ?? null,
+      recorded_by: session.userId,
+      notes: payload.notes ?? null,
+    }).select('id,student_id,amount,paid_at,payment_method,reference,receipt_number,verification_nonce,installment_label,recorded_by,notes,reversed_at,reversal_reason,reversed_by').single();
+    if (error || !data) throw new Error('Fee payment could not be saved. Please try again.');
+
+    const payment: FeePayment = {
+      id: data.id,
+      studentId: data.student_id,
+      amount: Number(data.amount),
       paidAt: payload.paidAt,
-      method: payload.method,
-      reference: payload.reference,
-      receiptNumber,
-      verificationNonce,
-      installmentLabel: payload.installmentLabel,
-      recordedBy: session?.displayName ?? 'Admin',
-      notes: payload.notes,
+      method: data.payment_method,
+      reference: data.reference ?? '',
+      receiptNumber: data.receipt_number,
+      verificationNonce: data.verification_nonce ?? undefined,
+      installmentLabel: data.installment_label ?? undefined,
+      recordedBy: session.displayName,
+      notes: data.notes ?? undefined,
       origin: 'admin_manual',
     };
     setPayments((prev) => [payment, ...prev]);
@@ -1425,31 +1501,43 @@ const setLanguage = (lang: LanguageCode) => setLanguageState(lang);
     return payment;
   };
 
-  const updateFeePaymentRecord: AcademyContextValue['updateFeePaymentRecord'] = (paymentId, updates) => {
-    const existing = payments.find((p) => p.id === paymentId);
-    if (!existing || existing.reversedAt) return false;
-    const guard = canAdminModifyStudentSubrecord(
-      existing.origin ?? 'admin_manual',
-      'edit',
-      session?.role ?? 'public'
-    );
+  const updateFeePaymentRecord: AcademyContextValue['updateFeePaymentRecord'] = async (paymentId, updates) => {
+    const client = supabase;
+    const existing = payments.find((payment) => payment.id === paymentId);
+    if (!client || !existing || existing.reversedAt || (session?.role !== 'super_admin' && session?.role !== 'batch_admin')) return false;
+    const guard = canAdminModifyStudentSubrecord(existing.origin ?? 'admin_manual', 'edit', session.role);
     if (!guard.allowed) return false;
-    setPayments((prev) =>
-      prev.map((p) => (p.id === paymentId ? { ...p, ...updates } : p))
-    );
+
+    const dbUpdates: Record<string, unknown> = { updated_at: new Date().toISOString() };
+    if (updates.paidAt !== undefined) dbUpdates.paid_at = `${updates.paidAt}T12:00:00+05:00`;
+    if (updates.method !== undefined) dbUpdates.payment_method = updates.method;
+    if (updates.reference !== undefined) dbUpdates.reference = updates.reference || null;
+    if (updates.installmentLabel !== undefined) dbUpdates.installment_label = updates.installmentLabel || null;
+    if (updates.notes !== undefined) dbUpdates.notes = updates.notes || null;
+
+    const { error } = await client.from('fee_payments').update(dbUpdates).eq('id', paymentId);
+    if (error) return false;
+    setPayments((prev) => prev.map((payment) => payment.id === paymentId ? { ...payment, ...updates } : payment));
     appendAudit('EDITED_FEE_RECEIPT', 'fee_payment', `${existing.studentId}:${existing.receiptNumber}`, updates.notes || 'Receipt details updated');
     return true;
   };
 
-  const reverseFeePayment = (paymentId: string, reason: string) => {
-    if (session?.role !== 'super_admin') return;
-    setPayments((prev) =>
-      prev.map((p) =>
-        p.id === paymentId
-          ? { ...p, reversedAt: new Date().toISOString().slice(0, 10), reversalReason: reason }
-          : p
-      )
-    );
+  const reverseFeePayment: AcademyContextValue['reverseFeePayment'] = async (paymentId, reason) => {
+    const client = supabase;
+    if (!client || session?.role !== 'super_admin') throw new Error('Only the Super Admin can reverse fee payments.');
+    const existing = payments.find((payment) => payment.id === paymentId);
+    if (!existing || existing.reversedAt) throw new Error('Payment is already reversed or unavailable.');
+    const reversedAt = getAcademyToday();
+    const { error } = await client.from('fee_payments').update({
+      reversed_at: `${reversedAt}T12:00:00+05:00`,
+      reversed_by: session.userId,
+      reversal_reason: reason.trim(),
+      updated_at: new Date().toISOString(),
+    }).eq('id', paymentId).is('reversed_at', null);
+    if (error) throw new Error('Fee payment could not be reversed. Please try again.');
+    setPayments((prev) => prev.map((payment) => payment.id === paymentId
+      ? { ...payment, reversedAt, reversedBy: session.displayName, reversalReason: reason.trim() }
+      : payment));
     appendAudit('REVERSED_FEE_PAYMENT', 'fee_payment', paymentId, reason);
   };
 
