@@ -208,6 +208,8 @@ export interface ExpenseRecord {
   description?: string;
   receiptAttached?: boolean;
   recordedBy: string;
+  voidedAt?: string;
+  voidReason?: string;
 }
 
 export interface LearningResource {
