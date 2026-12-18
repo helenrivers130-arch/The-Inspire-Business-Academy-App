@@ -81,7 +81,6 @@ Deno.serve(async (request: Request) => {
   const durationMonths = Number(payload.durationMonths);
   const totalFee = Number(payload.totalFee);
   const admissionFee = Number(payload.admissionFee);
-  const clientMonthlyInstallment = payload.monthlyInstallment;
   const feeIncludesAdmission = payload.feeIncludesAdmission === true;
 
   if (
@@ -112,10 +111,6 @@ Deno.serve(async (request: Request) => {
 
   const tuitionTotal = feeIncludesAdmission ? totalFee - admissionFee : totalFee;
   const monthlyInstallment = Math.round((tuitionTotal / durationMonths) * 100) / 100;
-  if (clientMonthlyInstallment !== undefined && Number.isFinite(Number(clientMonthlyInstallment)) &&
-      Math.abs(Number(clientMonthlyInstallment) - monthlyInstallment) > 0.01) {
-    // The server calculation is authoritative; client value is ignored.
-  }
 
   if (isBatchAdmin && !isSuperAdmin) {
     const { data: assignment, error: assignmentError } = await admin
