@@ -32,6 +32,7 @@
 - [x] Create `PROJECT_ROADMAP.md`.
 - [x] Move all 59 AI Studio/Stitch reference files out of `public/assets/aistudio` into `design-reference/aistudio`; preserve the originals in GitHub without shipping them to the public site.
 - [x] Generate and commit `package-lock.json` with GitHub Actions, remove `bun.lock`/`bun.lockb`, preserve root `.npmrc`, and verify a successful npm-based Cloudflare build.
+- [~] Add npm overrides for vulnerable transitive `glob`/`minimatch` packages; regenerated lockfile now resolves patched versions (`glob 14.0.9`, `minimatch 11.0.18`); re-run audit/CI to confirm zero findings.
 - [x] Rename package metadata and lockfile root package name to `the-inspire-business-academy-app`.
 - [ ] Add CI checks for typecheck, tests, production build, dependency and secret scanning.
 
@@ -139,7 +140,7 @@
 
 ## Current next actions
 
-1. Trigger and verify a new Pages production deployment after the latest production environment-variable update.
+1. Trigger and verify a new Pages production deployment after the npm lockfile/security override update; confirm all Supabase env vars and EU R2 bindings.
 2. Verify `/api/v1/health`, then test authenticated R2 upload/read/delete and student provisioning with an authorized account (do not create fake production student data).
 3. Wire client-side image optimization and R2 media IDs into diary, portfolio and receipt records.
 4. Replace remaining demo/in-memory data and CRUD with Supabase-backed services; student provisioning code is now implemented but not yet live-tested. Next prioritize admissions, fees, attendance and diary.
