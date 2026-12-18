@@ -1516,8 +1516,6 @@ const setLanguage = (lang: LanguageCode) => setLanguageState(lang);
       .single();
     if (accountError || !account) throw new Error('Student fee account could not be found.');
 
-    const receiptNumber = `IBA-RCP-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 8999)}`;
-    const verificationNonce = `nv-${generateVerificationNonce()}`;
     const paidAt = `${payload.paidAt}T12:00:00+05:00`;
     const { data, error } = await client.from('fee_payments').insert({
       fee_account_id: account.id,
@@ -1557,26 +1555,7 @@ const setLanguage = (lang: LanguageCode) => setLanguageState(lang);
     return payment;
   };
 
-  const updateFeePaymentRecord: AcademyContextValue['updateFeePaymentRecord'] = async (paymentId, updates) => {
-    const client = supabase;
-    const existing = payments.find((payment) => payment.id === paymentId);
-    if (!client || !existing || existing.reversedAt || (session?.role !== 'super_admin' && session?.role !== 'batch_admin')) return false;
-    const guard = canAdminModifyStudentSubrecord(existing.origin ?? 'admin_manual', 'edit', session.role);
-    if (!guard.allowed) return false;
-
-    const dbUpdates: Record<string, unknown> = { updated_at: new Date().toISOString() };
-    if (updates.paidAt !== undefined) dbUpdates.paid_at = `${updates.paidAt}T12:00:00+05:00`;
-    if (updates.method !== undefined) dbUpdates.payment_method = updates.method;
-    if (updates.reference !== undefined) dbUpdates.reference = updates.reference || null;
-    if (updates.installmentLabel !== undefined) dbUpdates.installment_label = updates.installmentLabel || null;
-    if (updates.notes !== undefined) dbUpdates.notes = updates.notes || null;
-
-    const { error } = await client.from('fee_payments').update(dbUpdates).eq('id', paymentId);
-    if (error) return false;
-    setPayments((prev) => prev.map((payment) => payment.id === paymentId ? { ...payment, ...updates } : payment));
-    appendAudit('EDITED_FEE_RECEIPT', 'fee_payment', `${existing.studentId}:${existing.receiptNumber}`, updates.notes || 'Receipt details updated');
-    return true;
-  };
+  const updateFeePaymentRecord: AcademyContextValue['updateFeePaymentRecord'] = async () => false;
 
   const reverseFeePayment: AcademyContextValue['reverseFeePayment'] = async (paymentId, reason) => {
     const client = supabase;
