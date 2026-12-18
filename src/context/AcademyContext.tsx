@@ -2358,7 +2358,7 @@ const setLanguage = (lang: LanguageCode) => setLanguageState(lang);
       student_id: stu.id,
       certificate_number: certificateNumber,
       credential_title: credentialTitle.trim(),
-      issued_at: new Date().toISOString(),
+      issued_at: new Date(getAcademyToday() + 'T12:00:00+05:00').toISOString(),
       verification_token_hash: verificationHash,
       issued_by: session.userId,
       status: 'valid',
