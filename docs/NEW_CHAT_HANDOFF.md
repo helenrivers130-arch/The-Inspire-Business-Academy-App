@@ -30,7 +30,7 @@
 
 ## Supabase live database
 - Application schema has 41 public tables; all 41 were verified with RLS enabled.
-- 79 RLS policies currently exist.
+- 80 RLS policies currently exist.
 - Applied migrations (repository filenames match the remote versions):
   - `20261218205711_initial_schema.sql`
   - `20261218205717_harden_rls_policies.sql`
@@ -45,7 +45,7 @@
 - Academy config seeded: four batches, All-in-One Program, 12 modules (MS Office Word/Excel/PowerPoint plus the other subject groups), five weekday schedule blocks per batch (100 rows), timezone `Asia/Karachi`, currency `PKR`.
 - No demo students, payments, attendance, inquiries, testimonials, or sample accounts were inserted.
 - Security advisor: only remaining warning is `auth_leaked_password_protection` (disabled). Connected Supabase tools do not expose Auth security configuration; owner must enable leaked-password protection in Supabase Dashboard > Authentication > Security and Protection.
-- Performance advisor currently reports 32 `multiple_permissive_policies` warnings. These are policy evaluation/performance warnings, not the security advisor's remaining finding; consider consolidating duplicate SELECT policies after core functionality is stable.
+- Performance advisor currently reports 33 `multiple_permissive_policies` warnings. These are policy evaluation/performance warnings, not the security advisor's remaining finding; consider consolidating duplicate SELECT policies after core functionality is stable.
 
 ## Cloudflare Pages Functions / R2
 - `wrangler.jsonc` is now Pages config with `pages_build_output_dir: ./dist`, compatibility date, timezone var, and two EU R2 bindings.
@@ -77,10 +77,10 @@
 - Most of `AcademyContext` still contains demo fixtures and client-side in-memory CRUD. Do not treat these pages as production-ready until replaced with Supabase-backed services.
 - The current R2 API requires the browser to resize/compress the image first and send `X-Original-Size`; the client compression helper and UI wiring are still pending.
 - Admissions submission still needs persistent storage, validation, rate limiting and Turnstile/bot protection.
-- Student provisioning code is implemented via `create-student` Edge Function and Pages API; profile/role/student/fee/enrollment/installments and invite link are created. The admin form and invite activation page are wired, but live test is pending.
+- Student provisioning code is implemented via `create-student` Edge Function and Pages API; profile/role/student/fee/enrollment/installments and invite link are created. The admin form and invite activation page are wired, but live test is pending. Invite redirect is `https://the-inspire-business-academy-app.pages.dev/student/login?type=invite`.
 - Fee/attendance/test/typing/diary/portfolio/announcement/resource data loading and CRUD remain to be integrated.
 - Parent Portal appears in the code/UI but is not clearly specified in the approved App Flow; do not remove it without owner confirmation.
-- PWA exists; retest after the asset move and ensure no private/auth/API data is cached.
+- PWA precache reduced from 6.7 MB to approximately 1.06 MB by excluding content images while retaining app shell and install icons. PWA still needs live install/offline verification; private/auth/API data must never be cached.
 
 ## Immediate next steps
 1. Trigger a new Pages production deployment after the latest env-var update; confirm the deployment contains all Supabase env vars, EU R2 bindings and `uses_functions: true`.
