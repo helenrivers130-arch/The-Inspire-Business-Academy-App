@@ -41,7 +41,8 @@ import { AdminLearningOpsPage } from './pages/admin/AdminLearningOpsPage';
 import { AdminSettingsPage } from './pages/admin/AdminSettingsPage';
 
 const RequireStudent: React.FC<{ children: React.ReactElement }> = ({ children }) => {
-  const { session } = useAcademy();
+  const { session, authLoading } = useAcademy();
+  if (authLoading) return <div className="min-h-screen grid place-items-center text-midnight-navy">Checking your account…</div>;
   if (!session || session.role !== 'student') {
     return <Navigate to="/student/login" replace />;
   }
@@ -49,7 +50,8 @@ const RequireStudent: React.FC<{ children: React.ReactElement }> = ({ children }
 };
 
 const RequireAdmin: React.FC<{ children: React.ReactElement }> = ({ children }) => {
-  const { session } = useAcademy();
+  const { session, authLoading } = useAcademy();
+  if (authLoading) return <div className="min-h-screen grid place-items-center text-midnight-navy">Checking your account…</div>;
   if (!session || (session.role !== 'super_admin' && session.role !== 'batch_admin')) {
     return <Navigate to="/admin/login" replace />;
   }
