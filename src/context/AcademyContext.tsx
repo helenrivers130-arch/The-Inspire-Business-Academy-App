@@ -238,13 +238,12 @@ interface AcademyContextValue {
     payload: Pick<StudentAwardBadge, 'title' | 'description'>
   ) => boolean;
   deleteStudentBadge: (badgeId: string) => boolean;
-  issueCertificate: (studentId: string, credentialTitle: string) => CertificateRecord | null;
+  issueCertificate: (studentId: string, credentialTitle: string) => Promise<CertificateRecord | null>;
   updateCertificate: (
     certId: string,
     updates: Partial<Pick<CertificateRecord, 'credentialTitle' | 'issuedAt' | 'metricsSummary'>>
-  ) => boolean;
-  revokeCertificate: (certId: string) => boolean;
-  deleteCertificate: (certId: string) => boolean;
+  ) => Promise<boolean>;
+  revokeCertificate: (certId: string) => Promise<boolean>;
   // Scoped helpers
   visibleStudents: StudentRecord[];
   activeStudent: StudentRecord | null;
@@ -1820,6 +1819,47 @@ const setLanguage = (lang: LanguageCode) => setLanguageState(lang);
   };
 
 
+  useEffect(() => {
+    const client = supabase;
+    if (!client || !session) {
+      setCertificates([]);
+      return;
+    }
+    let active = true;
+    const loadCertificates = async () => {
+      const { data, error } = await client
+        .from('certificates')
+        .select('id,student_id,certificate_number,credential_title,issued_at,status,issued_by')
+        .order('issued_at', { ascending: false });
+      if (!active) return;
+      if (error) {
+        setCertificates([]);
+        return;
+      }
+      const mapped: CertificateRecord[] = (data ?? []).map((row) => {
+        const student = students.find((item) => item.id === row.student_id);
+        const batch = BATCHES.find((item) => item.batchNumber === student?.batchNumber) ?? BATCHES[0];
+        return {
+          id: row.id,
+          studentId: row.student_id,
+          studentName: student?.fullName ?? 'Student',
+          fatherName: student?.fatherName,
+          studentCode: student?.studentCode ?? '',
+          certificateNumber: row.certificate_number,
+          credentialTitle: row.credential_title,
+          batchLabel: batch.label,
+          issuedAt: String(row.issued_at).slice(0, 10),
+          issuedBy: row.issued_by === session.userId ? session.displayName : 'Academy Administration',
+          status: row.status,
+          origin: 'admin_manual',
+        };
+      });
+      setCertificates(mapped);
+    };
+    void loadCertificates();
+    return () => { active = false; };
+  }, [session?.userId, session?.role, students]);
+
   const recordExpense: AcademyContextValue['recordExpense'] = async (payload) => {
     const client = supabase;
     if (!client || session?.role !== 'super_admin') throw new Error('Only the Super Admin can record operating expenses.');
@@ -2300,75 +2340,95 @@ const setLanguage = (lang: LanguageCode) => setLanguageState(lang);
     return true;
   };
 
-  const issueCertificate = (studentId: string, credentialTitle: string): CertificateRecord | null => {
-    const stu = students.find((s) => s.id === studentId);
-    if (!stu) return null;
-    const batch = BATCHES.find((b) => b.batchNumber === stu.batchNumber) ?? BATCHES[0];
-    const suffix = Math.floor(100 + Math.random() * 899);
+  const issueCertificate: AcademyContextValue['issueCertificate'] = async (studentId, credentialTitle) => {
+    const client = supabase;
+    const stu = students.find((student) => student.id === studentId);
+    if (!client || !session || !stu || !credentialTitle.trim()) return null;
+    const guard = canAdminModifyStudentSubrecord('admin_manual', 'edit', session.role);
+    if (!guard.allowed) return null;
+
+    const tokenBytes = crypto.getRandomValues(new Uint8Array(32));
+    const verificationNonce = Array.from(tokenBytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
+    const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verificationNonce));
+    const verificationHash = Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join('');
+    const suffix = String(crypto.getRandomValues(new Uint32Array(1))[0] % 1_000_000).padStart(6, '0');
+    const certificateNumber = `IBA-CERT-${getAcademyToday().slice(0, 4)}-${suffix}`;
+
+    const { data, error } = await client.from('certificates').insert({
+      student_id: stu.id,
+      certificate_number: certificateNumber,
+      credential_title: credentialTitle.trim(),
+      issued_at: new Date().toISOString(),
+      verification_token_hash: verificationHash,
+      issued_by: session.userId,
+      status: 'valid',
+    }).select('id,student_id,certificate_number,credential_title,issued_at,status,issued_by').single();
+
+    if (error || !data) throw new Error('Certificate could not be saved to the academy register.');
+    const batch = BATCHES.find((item) => item.batchNumber === stu.batchNumber) ?? BATCHES[0];
     const cert: CertificateRecord = {
-      id: `cert-${Date.now()}`,
+      id: data.id,
       studentId: stu.id,
       studentName: stu.fullName,
       fatherName: stu.fatherName,
       studentCode: stu.studentCode,
-      certificateNumber: `IBA-CERT-${new Date().getFullYear()}-${suffix}`,
-      verificationNonce: `nv-${generateVerificationNonce()}`,
-      credentialTitle: credentialTitle.trim(),
+      certificateNumber: data.certificate_number,
+      verificationNonce,
+      credentialTitle: data.credential_title,
       batchLabel: batch.label,
-      issuedAt: new Date().toISOString().slice(0, 10),
-      issuedBy: session?.displayName ?? 'Mr Adeel Bhatti',
-      status: 'valid',
+      issuedAt: String(data.issued_at).slice(0, 10),
+      issuedBy: session.displayName,
+      status: data.status,
       origin: 'admin_manual',
     };
     setCertificates((prev) => [cert, ...prev]);
     appendAudit('ISSUED_CERTIFICATE', 'certificate', cert.certificateNumber, stu.studentCode);
     return cert;
   };
-
-  const updateCertificate: AcademyContextValue['updateCertificate'] = (certId, updates) => {
-    const existing = certificates.find((c) => c.id === certId);
-    if (!existing) return false;
+  const updateCertificate: AcademyContextValue['updateCertificate'] = async (certId, updates) => {
+    const existing = certificates.find((certificate) => certificate.id === certId);
+    const client = supabase;
+    if (!client || !existing) return false;
     const guard = canAdminModifyStudentSubrecord(existing.origin, 'edit', session?.role ?? 'public');
     if (!guard.allowed) return false;
-    setCertificates((prev) =>
-      prev.map((c) =>
-        c.id === certId
-          ? {
-              ...c,
-              credentialTitle: updates.credentialTitle !== undefined ? updates.credentialTitle.trim() : c.credentialTitle,
-              issuedAt: updates.issuedAt !== undefined ? updates.issuedAt : c.issuedAt,
-              metricsSummary: updates.metricsSummary !== undefined ? updates.metricsSummary.trim() : c.metricsSummary,
-            }
-          : c
-      )
-    );
-    appendAudit('EDITED_CERTIFICATE', 'certificate', `${existing.studentId}:${existing.certificateNumber}`, updates.credentialTitle);
+
+    const dbUpdates: Record<string, string> = {};
+    if (updates.credentialTitle !== undefined) dbUpdates.credential_title = updates.credentialTitle.trim();
+    if (updates.issuedAt !== undefined) dbUpdates.issued_at = new Date(updates.issuedAt + 'T12:00:00+05:00').toISOString();
+    const { error } = await client.from('certificates').update(dbUpdates).eq('id', certId);
+    if (error) return false;
+
+    setCertificates((prev) => prev.map((certificate) => certificate.id === certId
+      ? {
+          ...certificate,
+          credentialTitle: updates.credentialTitle !== undefined ? updates.credentialTitle.trim() : certificate.credentialTitle,
+          issuedAt: updates.issuedAt !== undefined ? updates.issuedAt : certificate.issuedAt,
+          metricsSummary: updates.metricsSummary !== undefined ? updates.metricsSummary.trim() : certificate.metricsSummary,
+        }
+      : certificate));
+    appendAudit('UPDATED_CERTIFICATE', 'certificate', existing.certificateNumber);
     return true;
   };
 
-  const revokeCertificate = (certId: string): boolean => {
-    const existing = certificates.find((c) => c.id === certId);
-    if (!existing) return false;
+  const revokeCertificate: AcademyContextValue['revokeCertificate'] = async (certId) => {
+    const existing = certificates.find((certificate) => certificate.id === certId);
+    const client = supabase;
+    if (!client || !existing) return false;
     const guard = canAdminModifyStudentSubrecord(existing.origin, 'edit', session?.role ?? 'public');
     if (!guard.allowed) return false;
-    setCertificates((prev) =>
-      prev.map((c) =>
-        c.id === certId ? { ...c, status: c.status === 'valid' ? 'revoked' : 'valid' } : c
-      )
-    );
+    const nextStatus = existing.status === 'valid' ? 'revoked' : 'valid';
+    const { error } = await client.from('certificates').update({
+      status: nextStatus,
+      revoked_at: nextStatus === 'revoked' ? new Date().toISOString() : null,
+    }).eq('id', certId);
+    if (error) return false;
+    setCertificates((prev) => prev.map((certificate) => certificate.id === certId
+      ? { ...certificate, status: nextStatus }
+      : certificate));
     appendAudit('TOGGLED_CERTIFICATE_STATUS', 'certificate', existing.certificateNumber);
     return true;
   };
 
-  const deleteCertificate = (certId: string): boolean => {
-    const existing = certificates.find((c) => c.id === certId);
-    if (!existing) return false;
-    const guard = canAdminModifyStudentSubrecord(existing.origin, 'delete', session?.role ?? 'public');
-    if (!guard.allowed) return false;
-    setCertificates((prev) => prev.filter((c) => c.id !== certId));
-    appendAudit('DELETED_MANUAL_CERTIFICATE', 'certificate', existing.certificateNumber);
-    return true;
-  };
 
   const visibleStudents =
     session?.role === 'batch_admin' && session.assignedBatchId
@@ -2481,7 +2541,6 @@ const setLanguage = (lang: LanguageCode) => setLanguageState(lang);
         issueCertificate,
         updateCertificate,
         revokeCertificate,
-        deleteCertificate,
         visibleStudents,
         activeStudent,
       }}
