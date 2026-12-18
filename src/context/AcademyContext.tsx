@@ -241,7 +241,7 @@ interface AcademyContextValue {
   issueCertificate: (studentId: string, credentialTitle: string) => Promise<CertificateRecord | null>;
   updateCertificate: (
     certId: string,
-    updates: Partial<Pick<CertificateRecord, 'credentialTitle' | 'issuedAt' | 'metricsSummary'>>
+    updates: Partial<Pick<CertificateRecord, 'credentialTitle' | 'issuedAt'>>
   ) => Promise<boolean>;
   revokeCertificate: (certId: string) => Promise<boolean>;
   // Scoped helpers
@@ -2403,7 +2403,6 @@ const setLanguage = (lang: LanguageCode) => setLanguageState(lang);
           ...certificate,
           credentialTitle: updates.credentialTitle !== undefined ? updates.credentialTitle.trim() : certificate.credentialTitle,
           issuedAt: updates.issuedAt !== undefined ? updates.issuedAt : certificate.issuedAt,
-          metricsSummary: updates.metricsSummary !== undefined ? updates.metricsSummary.trim() : certificate.metricsSummary,
         }
       : certificate));
     appendAudit('UPDATED_CERTIFICATE', 'certificate', existing.certificateNumber);
