@@ -140,8 +140,8 @@
 ## Current next actions
 
 1. Trigger and verify a new Pages production deployment after the latest production environment-variable update.
-2. Verify `/api/v1/health`, then test authenticated R2 upload/read/delete with an authorized account.
+2. Verify `/api/v1/health`, then test authenticated R2 upload/read/delete and student provisioning with an authorized account (do not create fake production student data).
 3. Wire client-side image optimization and R2 media IDs into diary, portfolio and receipt records.
-4. Replace remaining demo/in-memory data and CRUD with Supabase-backed services; prioritize student provisioning, admissions, fees, attendance and diary.
-5. Enable leaked-password protection in Supabase Auth settings (requires Dashboard/Management API access not available through connected tools).
+4. Replace remaining demo/in-memory data and CRUD with Supabase-backed services; student provisioning code is now implemented but not yet live-tested. Next prioritize admissions, fees, attendance and diary.
+5. Configure Supabase Auth Site URL/allowed redirect `https://the-inspire-business-academy-app.pages.dev/student/login` and enable leaked-password protection (requires Dashboard access not available through connected tools).
 6. Complete PWA, mobile, security, performance and owner manual acceptance checks.
