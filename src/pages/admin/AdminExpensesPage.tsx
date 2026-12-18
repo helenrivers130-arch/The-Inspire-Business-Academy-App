@@ -15,18 +15,21 @@ const CATEGORIES: ExpenseRecord['category'][] = [
 ];
 
 export const AdminExpensesPage: React.FC = () => {
-  const { session, expenses, recordExpense } = useAcademy();
+  const { session, expenses, recordExpense, voidExpense } = useAcademy();
   const isSuperAdmin = session?.role === 'super_admin';
 
   const [title, setTitle] = useState('');
   const [category, setCategory] = useState<ExpenseRecord['category']>('Lab Utilities');
-  const [amount, setAmount] = useState(2500);
+  const [amount, setAmount] = useState(0);
   const [date, setDate] = useState(getAcademyToday());
   const [method, setMethod] = useState<ExpenseRecord['method']>('cash');
   const [vendor, setVendor] = useState('');
   const [description, setDescription] = useState('');
   const currentMonth = getAcademyToday().slice(0, 7);
   const monthLabel = new Intl.DateTimeFormat('en-PK', { timeZone: 'Asia/Karachi', month: 'short', year: 'numeric' }).format(new Date(`${currentMonth}-01T12:00:00+05:00`));
+  const [statusMessage, setStatusMessage] = useState('');
+  const [voidingExpenseId, setVoidingExpenseId] = useState<string | null>(null);
+  const [voidReason, setVoidReason] = useState('');
 
   const totalThisMonth = useMemo(
     () => expenses.filter((e) => e.date.startsWith(currentMonth) && !e.voidedAt).reduce((sum, e) => sum + e.amount, 0),
@@ -36,14 +39,16 @@ export const AdminExpensesPage: React.FC = () => {
   const categoryTotals = useMemo(() => {
     return CATEGORIES.map((cat) => ({
       category: cat,
-      total: expenses.filter((e) => e.category === cat && !e.voidedAt).reduce((sum, e) => sum + e.amount, 0),
+      total: expenses.filter((e) => e.category === cat && e.date.startsWith(currentMonth) && !e.voidedAt).reduce((sum, e) => sum + e.amount, 0),
     })).filter((c) => c.total > 0);
-  }, [expenses]);
+  }, [expenses, currentMonth]);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!isSuperAdmin || !title.trim() || amount <= 0) return;
-    recordExpense({
+    setStatusMessage('');
+    try {
+      await recordExpense({
       title: title.trim(),
       category,
       amount,
@@ -52,10 +57,26 @@ export const AdminExpensesPage: React.FC = () => {
       vendor: vendor.trim() || 'Local Vendor',
       description: description.trim() || undefined,
       receiptAttached: false,
-    });
-    setTitle('');
-    setVendor('');
-    setDescription('');
+      });
+      setTitle('');
+      setAmount(0);
+      setVendor('');
+      setDescription('');
+      setStatusMessage('Expense saved to the academy ledger.');
+    } catch (error) {
+      setStatusMessage(error instanceof Error ? error.message : 'Expense could not be saved.');
+    }
+  };
+
+  const handleVoidExpense = async (expenseId: string) => {
+    try {
+      await voidExpense(expenseId, voidReason);
+      setVoidingExpenseId(null);
+      setVoidReason('');
+      setStatusMessage('Expense voided with an audit reason.');
+    } catch (error) {
+      setStatusMessage(error instanceof Error ? error.message : 'Expense could not be voided.');
+    }
   };
 
   return (
@@ -73,7 +94,7 @@ export const AdminExpensesPage: React.FC = () => {
           <ColorfulStatCard
             label="Recorded Entries"
             value={isSuperAdmin ? expenses.length : '—'}
-            subtext="Verified operating vouchers"
+            subtext="Recorded operating entries"
             icon="receipt_long"
             tone="indigo"
           />
@@ -223,6 +244,7 @@ export const AdminExpensesPage: React.FC = () => {
               <p className="font-body text-label-sm text-light-on-surface-variant">
                 Voucher file upload is not connected yet; keep the original receipt with the academy records.
               </p>
+              {statusMessage && <p role="status" className="font-body text-body-sm text-midnight-navy">{statusMessage}</p>}
 
               <button
                 type="submit"
@@ -264,19 +286,40 @@ export const AdminExpensesPage: React.FC = () => {
                         <th className="py-3 px-4">Title & Vendor</th>
                         <th className="py-3 px-4">Category</th>
                         <th className="py-3 px-4">Amount</th>
+                        <th className="py-3 px-4">Ledger Action</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-light-outline-variant font-body text-body-sm">
                       {expenses.map((exp) => (
-                        <tr key={exp.id}>
+                        <tr key={exp.id} className={exp.voidedAt ? 'opacity-60' : ''}>
                           <td className="py-3 px-4 tabular-nums">{exp.date}</td>
                           <td className="py-3 px-4">
-                            <div className="font-medium text-midnight-navy">{exp.title}</div>
+                            <div className={exp.voidedAt ? 'font-medium text-midnight-navy line-through' : 'font-medium text-midnight-navy'}>{exp.title}</div>
                             <div className="text-light-on-surface-variant">{exp.vendor}</div>
                           </td>
                           <td className="py-3 px-4">{exp.category}</td>
                           <td className="py-3 px-4 font-medium text-danger tabular-nums">
                             {formatPKR(exp.amount)}
+                          </td>
+                          <td className="py-3 px-4">
+                            {exp.voidedAt ? (
+                              <span className="text-label-sm text-danger">Voided: {exp.voidReason}</span>
+                            ) : voidingExpenseId === exp.id ? (
+                              <div className="flex min-w-[180px] flex-col gap-2">
+                                <input
+                                  value={voidReason}
+                                  onChange={(e) => setVoidReason(e.target.value)}
+                                  placeholder="Reason required"
+                                  className="min-h-[36px] rounded border border-light-outline-variant px-2 text-label-sm"
+                                />
+                                <div className="flex gap-2">
+                                  <button type="button" onClick={() => void handleVoidExpense(exp.id)} disabled={!voidReason.trim()} className="text-label-sm font-semibold text-danger disabled:opacity-40">Confirm void</button>
+                                  <button type="button" onClick={() => { setVoidingExpenseId(null); setVoidReason(''); }} className="text-label-sm text-light-on-surface-variant">Cancel</button>
+                                </div>
+                              </div>
+                            ) : (
+                              <button type="button" onClick={() => setVoidingExpenseId(exp.id)} className="text-label-sm font-semibold text-danger">Void entry</button>
+                            )}
                           </td>
                         </tr>
                       ))}
