@@ -2457,6 +2457,7 @@ const setLanguage = (lang: LanguageCode) => setLanguageState(lang);
         deleteDailyTest,
         importTypingLessons,
         addResource,
+        deleteResource,
         addAnnouncement,
         addLectureArchiveEntry,
         toggleLectureWatched,
