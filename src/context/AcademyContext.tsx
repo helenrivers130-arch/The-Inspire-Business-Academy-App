@@ -209,8 +209,8 @@ interface AcademyContextValue {
   updateDailyTestStatus: (testId: string, status: DailyTest['status']) => void;
   deleteDailyTest: (testId: string) => void;
   importTypingLessons: (lessons: TypingLesson[]) => void;
-  addResource: (resource: Omit<LearningResource, 'id'>) => void;
-  addAnnouncement: (ann: Omit<AnnouncementItem, 'id'>) => void;
+  addResource: (resource: Omit<LearningResource, 'id'>) => Promise<LearningResource>;
+  addAnnouncement: (ann: Omit<AnnouncementItem, 'id'>) => Promise<AnnouncementItem>;
   addLectureArchiveEntry: (entry: Omit<LectureArchiveEntry, 'id' | 'watchedByStudentIds' | 'publishedAt'>) => LectureArchiveEntry;
   toggleLectureWatched: (lectureId: string, studentId: string) => void;
   toggleSyllabusBatchCompletion: (nodeId: string, batchId: string) => void;
@@ -750,6 +750,81 @@ export const AcademyProvider: React.FC<{ children: React.ReactNode }> = ({ child
       }));
     };
     void loadInstallmentPlans();
+    return () => { active = false; };
+  }, [session?.userId, session?.role]);
+
+  useEffect(() => {
+    const client = supabase;
+    if (!client) {
+      setResources([]);
+      setAnnouncements([]);
+      return;
+    }
+    let active = true;
+    const formatAcademyDate = (value: string | null) => value
+      ? new Intl.DateTimeFormat('en-CA', {
+          timeZone: 'Asia/Karachi',
+          year: 'numeric',
+          month: '2-digit',
+          day: '2-digit',
+        }).format(new Date(value))
+      : '';
+    const relationOne = <T,>(value: T | T[] | null | undefined): T | undefined =>
+      Array.isArray(value) ? value[0] : value ?? undefined;
+    const loadLearningContent = async () => {
+      const [resourceResult, announcementResult] = await Promise.all([
+        client.from('resources')
+          .select('id,title,description,module_id,resource_type,object_id,external_url,visibility,batch_id,published_at,course_modules(name),batches(batch_number)')
+          .order('published_at', { ascending: false }),
+        client.from('announcements')
+          .select('id,title,body,scope,batch_id,status,publish_at,category,pinned,batches(batch_number)')
+          .order('publish_at', { ascending: false }),
+      ]);
+      if (!active) return;
+      if (resourceResult.error) {
+        setResources([]);
+      } else {
+        const mappedResources = await Promise.all((resourceResult.data ?? []).map(async (row) => {
+          let url = row.external_url ?? '';
+          if (row.object_id) {
+            try { url = await fetchPrivateMediaObjectUrl(row.object_id); } catch { url = ''; }
+          }
+          const module = relationOne(row.course_modules);
+          const batch = relationOne(row.batches);
+          return {
+            id: row.id,
+            title: row.title,
+            moduleName: module?.name ?? 'General',
+            resourceType: row.resource_type as LearningResource['resourceType'],
+            description: row.description ?? '',
+            url,
+            batchScope: row.visibility === 'batch'
+              ? Number(batch?.batch_number) as BatchNumber
+              : 'all' as const,
+            publishedAt: formatAcademyDate(row.published_at),
+          };
+        }));
+        if (active) setResources(mappedResources);
+      }
+      if (announcementResult.error) {
+        setAnnouncements([]);
+      } else if (active) {
+        setAnnouncements((announcementResult.data ?? []).map((row) => {
+          const batch = relationOne(row.batches);
+          return {
+            id: row.id,
+            title: row.title,
+            body: row.body,
+            scope: row.scope as AnnouncementItem['scope'],
+            batchNumber: row.scope === 'batch' ? Number(batch?.batch_number) as BatchNumber : undefined,
+            category: row.category as AnnouncementItem['category'],
+            pinned: Boolean(row.pinned),
+            publishAt: formatAcademyDate(row.publish_at),
+          };
+        }));
+      }
+    };
+    void loadLearningContent();
     return () => { active = false; };
   }, [session?.userId, session?.role]);
 
@@ -1841,14 +1916,90 @@ const setLanguage = (lang: LanguageCode) => setLanguageState(lang);
     appendAudit('IMPORTED_TYPING_CURRICULUM', 'typing_lessons', `${lessons.length}-lessons`);
   };
 
-  const addResource = (resource: Omit<LearningResource, 'id'>) => {
-    setResources((prev) => [{ ...resource, id: `res-${Date.now()}` }, ...prev]);
-    appendAudit('PUBLISHED_RESOURCE', 'resource', resource.title);
+  const addResource: AcademyContextValue['addResource'] = async (resource) => {
+    const client = supabase;
+    if (!client || (session?.role !== 'super_admin' && session?.role !== 'batch_admin')) {
+      throw new Error('Admin permission required to publish learning resources.');
+    }
+    if (!resource.title.trim() || !resource.url.trim()) throw new Error('Resource title and URL are required.');
+    const { data: moduleRow } = resource.moduleName
+      ? await client.from('course_modules').select('id').eq('name', resource.moduleName).maybeSingle()
+      : { data: null };
+    let batchId: string | null = null;
+    if (resource.batchScope !== 'all') {
+      const { data: batchRow, error: batchError } = await client
+        .from('batches').select('id').eq('batch_number', resource.batchScope).single();
+      if (batchError || !batchRow) throw new Error('Selected batch is unavailable.');
+      batchId = batchRow.id;
+    }
+    const { data, error } = await client.from('resources').insert({
+      title: resource.title.trim(),
+      description: resource.description.trim() || null,
+      module_id: moduleRow?.id ?? null,
+      resource_type: resource.resourceType,
+      external_url: resource.url.trim(),
+      visibility: resource.batchScope === 'all' ? 'student' : 'batch',
+      batch_id: batchId,
+      published_at: resource.publishedAt ? `${resource.publishedAt}T12:00:00+05:00` : new Date().toISOString(),
+      created_by: session.userId,
+    }).select('id,title,description,resource_type,external_url,visibility,published_at,course_modules(name),batches(batch_number)').single();
+    if (error || !data) throw new Error(error?.message ?? 'Resource could not be saved.');
+    const module = Array.isArray(data.course_modules) ? data.course_modules[0] : data.course_modules;
+    const batch = Array.isArray(data.batches) ? data.batches[0] : data.batches;
+    const created: LearningResource = {
+      id: data.id,
+      title: data.title,
+      moduleName: module?.name ?? resource.moduleName,
+      resourceType: data.resource_type as LearningResource['resourceType'],
+      description: data.description ?? '',
+      url: data.external_url ?? '',
+      batchScope: data.visibility === 'batch' ? Number(batch?.batch_number) as BatchNumber : 'all',
+      publishedAt: resource.publishedAt,
+    };
+    setResources((prev) => [created, ...prev.filter((item) => item.id !== created.id)]);
+    appendAudit('PUBLISHED_RESOURCE', 'resource', created.id, created.title);
+    return created;
   };
 
-  const addAnnouncement = (ann: Omit<AnnouncementItem, 'id'>) => {
-    setAnnouncements((prev) => [{ ...ann, id: `ann-${Date.now()}` }, ...prev]);
-    appendAudit('PUBLISHED_ANNOUNCEMENT', 'announcement', ann.title);
+  const addAnnouncement: AcademyContextValue['addAnnouncement'] = async (ann) => {
+    const client = supabase;
+    if (!client || (session?.role !== 'super_admin' && session?.role !== 'batch_admin')) {
+      throw new Error('Admin permission required to publish announcements.');
+    }
+    let batchId: string | null = null;
+    if (ann.scope === 'batch') {
+      if (!ann.batchNumber) throw new Error('Batch announcement requires a batch.');
+      const { data: batchRow, error: batchError } = await client
+        .from('batches').select('id').eq('batch_number', ann.batchNumber).single();
+      if (batchError || !batchRow) throw new Error('Selected batch is unavailable.');
+      batchId = batchRow.id;
+    }
+    const { data, error } = await client.from('announcements').insert({
+      title: ann.title.trim(),
+      body: ann.body.trim(),
+      scope: ann.scope,
+      batch_id: batchId,
+      status: 'published',
+      publish_at: `${ann.publishAt}T12:00:00+05:00`,
+      category: ann.category ?? 'General',
+      pinned: Boolean(ann.pinned),
+      created_by: session.userId,
+    }).select('id,title,body,scope,publish_at,category,pinned,batches(batch_number)').single();
+    if (error || !data) throw new Error(error?.message ?? 'Announcement could not be saved.');
+    const batch = Array.isArray(data.batches) ? data.batches[0] : data.batches;
+    const created: AnnouncementItem = {
+      id: data.id,
+      title: data.title,
+      body: data.body,
+      scope: data.scope as AnnouncementItem['scope'],
+      batchNumber: data.scope === 'batch' ? Number(batch?.batch_number) as BatchNumber : undefined,
+      category: data.category as AnnouncementItem['category'],
+      pinned: Boolean(data.pinned),
+      publishAt: ann.publishAt,
+    };
+    setAnnouncements((prev) => [created, ...prev.filter((item) => item.id !== created.id)]);
+    appendAudit('PUBLISHED_ANNOUNCEMENT', 'announcement', created.id, created.title);
+    return created;
   };
 
   const addLectureArchiveEntry: AcademyContextValue['addLectureArchiveEntry'] = (entry) => {
