@@ -210,6 +210,7 @@ interface AcademyContextValue {
   deleteDailyTest: (testId: string) => void;
   importTypingLessons: (lessons: TypingLesson[]) => void;
   addResource: (resource: Omit<LearningResource, 'id'>) => Promise<LearningResource>;
+  deleteResource: (resourceId: string) => Promise<boolean>;
   addAnnouncement: (ann: Omit<AnnouncementItem, 'id'>) => Promise<AnnouncementItem>;
   addLectureArchiveEntry: (entry: Omit<LectureArchiveEntry, 'id' | 'watchedByStudentIds' | 'publishedAt'>) => LectureArchiveEntry;
   toggleLectureWatched: (lectureId: string, studentId: string) => void;
@@ -1966,6 +1967,20 @@ const setLanguage = (lang: LanguageCode) => setLanguageState(lang);
     setResources((prev) => [created, ...prev.filter((item) => item.id !== created.id)]);
     appendAudit('PUBLISHED_RESOURCE', 'resource', created.id, created.title);
     return created;
+  };
+
+  const deleteResource: AcademyContextValue['deleteResource'] = async (resourceId) => {
+    const client = supabase;
+    const existing = resources.find((resource) => resource.id === resourceId);
+    if (!client || !existing || (session?.role !== 'super_admin' && session?.role !== 'batch_admin')) return false;
+    const { error } = await client.from('resources').delete().eq('id', resourceId);
+    if (error) return false;
+    setResources((prev) => prev.filter((resource) => resource.id !== resourceId));
+    if (existing.objectId) {
+      await deleteAcademyMedia(existing.objectId).catch(() => undefined);
+    }
+    appendAudit('DELETED_RESOURCE', 'resource', resourceId, existing.title);
+    return true;
   };
 
   const addAnnouncement: AcademyContextValue['addAnnouncement'] = async (ann) => {
