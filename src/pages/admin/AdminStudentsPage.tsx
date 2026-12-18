@@ -1376,15 +1376,20 @@ export const AdminStudentsPage: React.FC = () => {
                                     <button
                                       type="button"
                                       onClick={() => {
-                                        updateAttendanceRecord(a.id, {
+                                        void updateAttendanceRecord(a.id, {
                                           date: editAttDate,
                                           status: editAttStatus,
                                           checkIn: editAttStatus === 'present' ? editAttCheckIn || undefined : undefined,
                                           checkOut: editAttStatus === 'present' ? editAttCheckOut || undefined : undefined,
                                           reason: editAttReason.trim() || undefined,
+                                        }).then((updated) => {
+                                          if (updated) {
+                                            setEditingAttId(null);
+                                            setActionBanner(`Attendance record for ${editAttDate} updated & saved.`);
+                                          } else {
+                                            setActionBanner('Attendance update failed. Please check your batch access.');
+                                          }
                                         });
-                                        setEditingAttId(null);
-                                        setActionBanner(`Attendance record for ${editAttDate} updated & logged.`);
                                       }}
                                       className="min-h-[34px] px-4 rounded bg-midnight-navy text-pure-white font-label text-label-sm"
                                     >
@@ -1434,8 +1439,11 @@ export const AdminStudentsPage: React.FC = () => {
                                       <button
                                         type="button"
                                         onClick={() => {
-                                          deleteAttendanceRecord(a.id);
-                                          setActionBanner(`Deleted manual attendance entry for ${a.date}.`);
+                                          void deleteAttendanceRecord(a.id).then((deleted) => {
+                                            setActionBanner(deleted
+                                              ? `Deleted manual attendance entry for ${a.date}.`
+                                              : 'Attendance record could not be deleted.');
+                                          });
                                         }}
                                         className="min-h-[32px] px-2.5 rounded border border-danger text-danger font-label text-label-sm hover:bg-danger-soft"
                                       >
