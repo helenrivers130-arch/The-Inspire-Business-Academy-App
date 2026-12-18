@@ -23,6 +23,7 @@ export const AdminAttendancePage: React.FC = () => {
   const [holidayTitle, setHolidayTitle] = useState('');
   const [holidayDesc, setHolidayDesc] = useState('');
   const [editReason, setEditReason] = useState('');
+  const [actionMessage, setActionMessage] = useState('');
 
   const activeBatchNumber = isSuperAdmin
     ? selectedBatch
@@ -49,7 +50,7 @@ export const AdminAttendancePage: React.FC = () => {
       <div className="flex flex-col gap-4">
         {/* 4 Colorful Live Attendance Summary Cards */}
         {(() => {
-          const presentN = batchStudents.filter((s) => (attendance.find((a) => a.studentId === s.id && a.date === selectedDate)?.status ?? 'present') === 'present').length;
+          const presentN = batchStudents.filter((s) => (attendance.find((a) => a.studentId === s.id && a.date === selectedDate)?.status) === 'present').length;
           const absentN = batchStudents.filter((s) => attendance.find((a) => a.studentId === s.id && a.date === selectedDate)?.status === 'absent').length;
           const leaveN = batchStudents.filter((s) => attendance.find((a) => a.studentId === s.id && a.date === selectedDate)?.status === 'leave').length;
           return (
@@ -113,13 +114,19 @@ export const AdminAttendancePage: React.FC = () => {
 
           <button
             type="button"
-            disabled={Boolean(dayHoliday)}
-            onClick={() => bulkMarkBatchPresent(activeBatch.id, selectedDate)}
+            disabled={Boolean(dayHoliday) || batchStudents.length === 0}
+            onClick={() => void bulkMarkBatchPresent(batchStudents[0]?.batchId ?? '', selectedDate).then(() => setActionMessage('Batch attendance saved successfully.')).catch((error) => setActionMessage(error instanceof Error ? error.message : 'Batch attendance could not be saved.'))}
             className="min-h-[42px] px-5 rounded-lg bg-inspire-teal text-midnight-navy font-label text-label-sm disabled:opacity-50"
           >
             Bulk Mark Batch Present ({activeBatch.startTime}–{activeBatch.endTime})
           </button>
         </section>
+
+        {actionMessage && (
+          <div role="status" className="p-3 rounded-lg bg-mist border border-light-outline-variant font-body text-body-sm text-midnight-navy">
+            {actionMessage}
+          </div>
+        )}
 
         {dayHoliday && (
           <div className="p-4 rounded-xl bg-warm-amber/20 border border-warm-amber font-body text-body-sm text-midnight-navy">
@@ -180,15 +187,16 @@ export const AdminAttendancePage: React.FC = () => {
                             key={st}
                             type="button"
                             onClick={() =>
-                              markAttendance({
+                              void markAttendance({
                                 studentId: stu.id,
-                                batchId: activeBatch.id,
+                                batchId: stu.batchId,
                                 date: selectedDate,
                                 status: st,
                                 checkIn: st === 'present' ? checkIn : undefined,
                                 checkOut: st === 'present' ? checkOut : undefined,
                                 reason: editReason.trim() || undefined,
-                              })
+                              }).then(() => setActionMessage(`Attendance for ${stu.fullName} saved.`))
+                                .catch((error) => setActionMessage(error instanceof Error ? error.message : 'Attendance could not be saved.'))
                             }
                             className={`min-h-[36px] px-3 rounded border font-label text-label-sm capitalize ${
                               rec?.status === st
