@@ -140,9 +140,11 @@ export const AdminLearningOpsPage: React.FC = () => {
   const [resMsg, setResMsg] = useState('');
   const [annMsg, setAnnMsg] = useState('');
   const [resDesc, setResDesc] = useState('');
+  const [resMsg, setResMsg] = useState('');
 
   const [annTitle, setAnnTitle] = useState('');
   const [annBody, setAnnBody] = useState('');
+  const [annMsg, setAnnMsg] = useState('');
   const [annCategory, setAnnCategory] = useState<
     'General' | 'Holidays' | 'Schedule' | 'Tests/Events'
   >('General');
@@ -1797,6 +1799,7 @@ export const AdminLearningOpsPage: React.FC = () => {
                 >
                   Publish Resource
                 </button>
+                {resMsg && <p role="status" className="text-body-sm text-light-on-surface-variant">{resMsg}</p>}
               </div>
             </form>
 
@@ -1852,6 +1855,7 @@ export const AdminLearningOpsPage: React.FC = () => {
                 >
                   Publish Announcement
                 </button>
+                {annMsg && <p role="status" className="text-body-sm text-light-on-surface-variant">{annMsg}</p>}
               </div>
             </form>
           </div>
