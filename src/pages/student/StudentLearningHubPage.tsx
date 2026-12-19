@@ -28,6 +28,7 @@ export const StudentLearningHubPage: React.FC = () => {
   const [watchedFilter, setWatchedFilter] = useState<'all' | 'watched' | 'unwatched'>('all');
   const [noticeCategory, setNoticeCategory] = useState<NoticeCategoryFilter>('all');
   const [readNoticeIds, setReadNoticeIds] = useState<string[]>([]);
+  const [completedResourceIds, setCompletedResourceIds] = useState<string[]>([]);
   const [previewItem, setPreviewItem] = useState<LearningResource | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
@@ -47,13 +48,46 @@ export const StudentLearningHubPage: React.FC = () => {
     return () => { active = false; };
   }, [session?.userId, session?.role]);
 
-  const markAnnouncementRead = async (announcementId: string) => {
+  useEffect(() => {
+    let active = true;
+    const loadResourceProgress = async () => {
+      if (!supabase || session?.role !== 'student' || !session.userId) {
+        setCompletedResourceIds([]);
+        return;
+      }
+      const { data, error } = await supabase.from('resource_progress')
+        .select('resource_id,completed_at')
+        .eq('user_id', session.userId);
+      if (active && !error) setCompletedResourceIds((data ?? []).filter((row) => row.completed_at).map((row) => row.resource_id));
+    };
+    void loadResourceProgress();
+    return () => { active = false; };
+  }, [session?.userId, session?.role]);
+
+  const markResourceOpened = async (resourceId: string) => {
     if (!supabase || session?.role !== 'student' || !session.userId) return;
-    const { error } = await supabase.from('announcement_reads').upsert(
-      { announcement_id: announcementId, user_id: session.userId },
-      { onConflict: 'announcement_id,user_id', ignoreDuplicates: true }
-    );
-    if (!error) setReadNoticeIds((prev) => prev.includes(announcementId) ? prev : [...prev, announcementId]);
+    const now = new Date().toISOString();
+    const { error } = await supabase.from('resource_progress').upsert({
+      resource_id: resourceId,
+      user_id: session.userId,
+      opened_at: now,
+      completed_at: completedResourceIds.includes(resourceId) ? now : null,
+      updated_at: now,
+    }, { onConflict: 'resource_id,user_id' });
+    if (error) return;
+  };
+
+  const markResourceCompleted = async (resourceId: string) => {
+    if (!supabase || session?.role !== 'student' || !session.userId) return;
+    const now = new Date().toISOString();
+    const { error } = await supabase.from('resource_progress').upsert({
+      resource_id: resourceId,
+      user_id: session.userId,
+      opened_at: now,
+      completed_at: now,
+      updated_at: now,
+    }, { onConflict: 'resource_id,user_id' });
+    if (!error) setCompletedResourceIds((prev) => prev.includes(resourceId) ? prev : [...prev, resourceId]);
   };
 
   const visibleResources = useMemo(() => {
@@ -380,7 +414,7 @@ export const StudentLearningHubPage: React.FC = () => {
                     <div className="flex items-center gap-2 pt-2 border-t border-light-outline-variant">
                       <button
                         type="button"
-                        onClick={() => setPreviewItem(res)}
+                        onClick={() => { setPreviewItem(res); void markResourceOpened(res.id); }}
                         className="min-h-[40px] px-4 rounded-lg bg-light-primary text-light-on-primary font-label text-label-sm flex-1 hover:bg-midnight-navy transition-colors"
                       >
                         View Notes
@@ -567,6 +601,20 @@ export const StudentLearningHubPage: React.FC = () => {
               <p className="font-body text-body-md text-midnight-navy">{previewItem.description}</p>
               <div className="p-4 rounded-lg bg-mist border border-light-outline-variant font-body text-body-sm text-light-on-surface-variant">
                 Available 24/7 for enrolled All-in-One students. Use your academy workbook checklists during Revision and Home Practice.
+              </div>
+              <div className="flex items-center justify-between gap-3">
+                <span className="font-label text-label-sm text-light-on-surface-variant">
+                  {completedResourceIds.includes(previewItem.id) ? 'Completed' : 'Progress not completed'}
+                </span>
+                {!completedResourceIds.includes(previewItem.id) && (
+                  <button
+                    type="button"
+                    onClick={() => void markResourceCompleted(previewItem.id)}
+                    className="min-h-[38px] px-3.5 rounded-lg bg-light-primary text-light-on-primary font-label text-label-sm"
+                  >
+                    Mark Complete
+                  </button>
+                )}
               </div>
               <div className="flex justify-end gap-3">
                 <a
