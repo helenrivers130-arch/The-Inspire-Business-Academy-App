@@ -15,7 +15,6 @@ import {
 import { TRANSLATIONS } from '../lib/i18n';
 import { ACADEMY_ASSETS } from '../lib/assets';
 import {
-  createParentMagicToken,
   evaluateTestIntegrity,
   generateVerificationNonce,
 } from '../lib/intelligence';
@@ -41,7 +40,6 @@ import type {
   LearningResource,
   LectureArchiveEntry,
   MinimumWpmConfig,
-  ParentMagicToken,
   PortfolioProject,
   SpotlightOverride,
   StudentAdminNote,
@@ -88,7 +86,6 @@ interface AcademyContextValue {
   installmentPlans: InstallmentPlan[];
   lectureArchive: LectureArchiveEntry[];
   syllabusNodes: SyllabusNode[];
-  parentMagicTokens: ParentMagicToken[];
   hallOfFame: HallOfFameEntry[];
   spotlightOverride: SpotlightOverride;
   wpmConfig: MinimumWpmConfig;
@@ -224,7 +221,6 @@ interface AcademyContextValue {
   signOffStudentCheckpoint: (nodeId: string, studentId: string) => Promise<void>;
   reorderSyllabusNode: (nodeId: string, direction: 'up' | 'down') => Promise<void>;
   updateSyllabusCheckpointRule: (nodeId: string, rule: CheckpointRule) => Promise<void>;
-  generateParentMagicLink: (studentId: string) => ParentMagicToken;
   setSpotlightOverride: (override: SpotlightOverride, auditReason?: string) => Promise<void>;
   archiveSpotlightToHallOfFame: (entry: Omit<HallOfFameEntry, 'id' | 'archivedAt'>) => Promise<void>;
   updateWpmConfig: (cfg: MinimumWpmConfig) => Promise<void>;
@@ -289,7 +285,6 @@ export const AcademyProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const [installmentPlans, setInstallmentPlans] = useState<InstallmentPlan[]>([]);
   const [lectureArchive, setLectureArchive] = useState<LectureArchiveEntry[]>([]);
   const [syllabusNodes, setSyllabusNodes] = useState<SyllabusNode[]>([]);
-  const [parentMagicTokens, setParentMagicTokens] = useState<ParentMagicToken[]>([]);
   const [hallOfFame, setHallOfFame] = useState<HallOfFameEntry[]>([]);
   const [spotlightOverride, setSpotlightOverrideState] = useState<SpotlightOverride>({ weekStudentIds: [], weekNote: '', monthStudentIds: [], monthNote: '' });
   const [wpmConfig, setWpmConfig] = useState<MinimumWpmConfig>(INITIAL_WPM_CONFIG);
@@ -2908,13 +2903,6 @@ const setLanguage = (lang: LanguageCode) => setLanguageState(lang);
     appendAudit('UPDATED_CHECKPOINT_RULE', 'syllabus_node', nodeId);
   };
 
-  const generateParentMagicLink = (studentId: string): ParentMagicToken => {
-    const tok = createParentMagicToken(studentId, session?.displayName ?? 'Admin');
-    setParentMagicTokens((prev) => [tok, ...prev]);
-    appendAudit('GENERATED_PARENT_MAGIC_LINK', 'parent_token', studentId, '24-hour TTL');
-    return tok;
-  };
-
   const setSpotlightOverride: AcademyContextValue['setSpotlightOverride'] = async (override, auditReason) => {
     const client = supabase;
     if (!client || session?.role !== 'super_admin') throw new Error('Super Admin permission required.');
@@ -3254,7 +3242,6 @@ const setLanguage = (lang: LanguageCode) => setLanguageState(lang);
         installmentPlans,
         lectureArchive,
         syllabusNodes,
-        parentMagicTokens,
         hallOfFame,
         spotlightOverride,
         wpmConfig,
