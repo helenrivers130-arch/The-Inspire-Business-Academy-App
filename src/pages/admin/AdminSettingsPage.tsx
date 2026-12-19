@@ -10,7 +10,6 @@ export const AdminSettingsPage: React.FC = () => {
     holidays,
     auditLogs,
     addHoliday,
-    issueBatchAdminResetToken,
     exportBackupJson,
   } = useAcademy();
   const isSuperAdmin = session?.role === 'super_admin';
@@ -18,7 +17,6 @@ export const AdminSettingsPage: React.FC = () => {
   const [holDate, setHolDate] = useState(getAcademyToday());
   const [holTitle, setHolTitle] = useState('');
   const [holDesc, setHolDesc] = useState('');
-  const [issuedTokenInfo, setIssuedTokenInfo] = useState<{ adminName: string; token: string } | null>(null);
   const [backupMsg, setBackupMsg] = useState('');
 
   const handleAddHoliday = (e: React.FormEvent) => {
@@ -60,22 +58,8 @@ export const AdminSettingsPage: React.FC = () => {
               4 Isolated Batch Admin Assignments
             </h2>
             <p className="font-body text-body-sm text-light-on-surface-variant">
-              Each Batch Admin is strictly confined to their assigned batch. Passwords use Argon2id/bcrypt hashing; Super Admins issue time-limited single-use activation/reset tokens with zero plaintext passwords.
+              Live assignments Supabase se load hoti hain. Account invitation aur password reset ke liye Supabase Auth ka secure flow use hoga; browser-generated reset tokens issue nahi kiye jate.
             </p>
-
-            {issuedTokenInfo && (
-              <div
-                className="p-3.5 rounded-xl bg-midnight-navy text-pure-white flex flex-col gap-1"
-                data-testid="issued-reset-token-box"
-              >
-                <span className="font-label text-label-sm text-warm-amber">
-                  Single-Use 2h Activation / Reset Token ({issuedTokenInfo.adminName})
-                </span>
-                <code className="font-mono text-body-sm text-inspire-teal break-all">
-                  {issuedTokenInfo.token}
-                </code>
-              </div>
-            )}
 
             <div className="flex flex-col gap-3">
               {batchAdmins.map((ba) => {
@@ -93,18 +77,7 @@ export const AdminSettingsPage: React.FC = () => {
                     </div>
                     <div className="flex items-center gap-2">
                       <span className="font-label text-label-sm text-inspire-teal uppercase">{ba.status}</span>
-                      {isSuperAdmin && (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            const tok = issueBatchAdminResetToken(ba.id);
-                            if (tok) setIssuedTokenInfo({ adminName: ba.name, token: tok });
-                          }}
-                          className="min-h-[34px] px-3 rounded-lg border border-light-outline-variant bg-light-surface font-label text-label-sm text-midnight-navy hover:bg-soft-cream"
-                        >
-                          Issue Reset Token
-                        </button>
-                      )}
+                      <span className="font-label text-label-xs text-light-on-surface-variant">Account reset uses Supabase Auth</span>}
                     </div>
                   </div>
                 );
