@@ -10,7 +10,6 @@ import type {
   DiaryEntry,
   ExpenseRecord,
   FeePayment,
-  HallOfFameEntry,
   HolidayRecord,
   InstallmentPlan,
   LearningResource,
@@ -1104,42 +1103,6 @@ export const INITIAL_LECTURE_ARCHIVE: LectureArchiveEntry[] = [
   },
 ];
 
-export const INITIAL_PARENT_TOKENS: ParentMagicToken[] = [
-  {
-    id: 'pmt-demo-104',
-    token: 'demo-parent-hira-104',
-    studentId: 'stu-104',
-    createdAt: '2026-12-18T00:00:00.000Z',
-    expiresAt: '2027-12-31T23:59:59.000Z',
-    createdBy: 'Mr Adeel Bhatti',
-    revoked: false,
-  },
-];
-
-export const INITIAL_HALL_OF_FAME: HallOfFameEntry[] = [
-  {
-    id: 'hof-1',
-    cycleType: 'week',
-    cycleLabel: 'Week 50 (Dec 14 – Dec 18, 2026)',
-    studentId: 'stu-104',
-    studentName: 'Hira Nawaz (Demo)',
-    batchLabel: 'Batch 1 • Girls',
-    compositeScore: 93.8,
-    highlightSummary: '46 WPM EN / 34 WPM UR · 100% Weekly Attendance · Zero integrity flags',
-    archivedAt: '2026-12-18',
-  },
-  {
-    id: 'hof-2',
-    cycleType: 'month',
-    cycleLabel: 'November 2026',
-    studentId: 'stu-108',
-    studentName: 'Hamza Raza (Demo)',
-    batchLabel: 'Batch 2 • Boys',
-    compositeScore: 94.2,
-    highlightSummary: '49 WPM EN · 98% Accuracy · Responsive Web & Office Milestone Distinction',
-    archivedAt: '2026-12-01',
-  },
-];
 
 export const INITIAL_WPM_CONFIG: MinimumWpmConfig = {
   enMinWpm: 35,
