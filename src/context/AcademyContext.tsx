@@ -607,6 +607,7 @@ export const AcademyProvider: React.FC<{ children: React.ReactNode }> = ({ child
           title: row.title,
           durationSeconds: Number(row.durationSeconds),
           status: row.status,
+          answerKeyReleased: Boolean(row.answerKeyReleased),
           questions: (row.questions ?? []).map((question: any) => ({
             id: question.id,
             prompt: question.prompt,
