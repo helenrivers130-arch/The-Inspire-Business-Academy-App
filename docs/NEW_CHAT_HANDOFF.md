@@ -3,7 +3,7 @@
 Last updated: 2026-12-19  
 Repository: https://github.com/helenrivers130-arch/The-Inspire-Business-Academy-App  
 Working branch: `main`  
-Current main commit: `de97572954631e739ed3a673fa5de26e2c5d84b2` (migration filename reconciliation only; code checkpoint `d5bc9751b6d697225744b61edcd9b06152d07fd3`).
+Current main commit at this checkpoint: `18e9825dc2b761be12a30f717702e68c9ec21e7e` (migration filename/privilege hardening follow-up; code checkpoint `cbc082520a93d07e8458c307479a24e5e0506f37`).
 
 ## 1. Project and infrastructure
 
@@ -26,7 +26,7 @@ Current main commit: `de97572954631e739ed3a673fa5de26e2c5d84b2` (migration filen
   - `PRIVATE_BUCKET` → `inspire-academy-private`
   - `PUBLIC_BUCKET` → `inspire-academy-public`
 - Only the public Supabase anon/publishable key is used in browser/Pages configuration. No service-role key is committed to GitHub or exposed to the frontend. Supabase Edge Functions use their server-side managed secret.
-- Latest successful production code deployment: `84657ec6-3912-4cd4-be92-58ba2222da39` for commit `d5bc975`; latest migration filename reconciliation commit `de97572` deployment is pending., with build/deploy successful, `uses_functions=true` and both EU R2 bindings.
+- Latest successful production code deployment: `87478e23-5668-46f7-a2c6-8dfc4a026205` for commit `cbc0825`; latest migration/privilege hardening commit `18e9825` deployment is queued., with build/deploy successful, `uses_functions=true` and both EU R2 bindings.
 
 ## 2. Supabase status
 
@@ -46,7 +46,7 @@ Current main commit: `de97572954631e739ed3a673fa5de26e2c5d84b2` (migration filen
 - Supabase Auth Site URL and invite redirect allowlist still need a manual dashboard check. Required invite redirect:
   `https://the-inspire-business-academy-app.pages.dev/student/login?type=invite`.
 
-### Applied migrations (52)
+### Applied migrations (54)
 
 All applied versions have matching timestamped SQL files under `supabase/migrations/`:
 
@@ -151,6 +151,8 @@ All applied versions have matching timestamped SQL files under `supabase/migrati
 50. `20261219083514_scope_public_portfolio_consent_read`.
 51. `20261219084741_persist_authenticated_audit_events`.
 52. `20261219084954_persist_announcement_read_receipts`.
+53. `20261219085241_persist_resource_progress`.
+54. `20261219085426_restrict_audit_log_table_grants`.
 
 ### Daily typing
 
@@ -174,7 +176,7 @@ All applied versions have matching timestamped SQL files under `supabase/migrati
 ### Persistent audit log
 
 - Added `public.append_audit_event(text,text,text,text)` as an authenticated-only SECURITY DEFINER RPC. It derives actor identity from `auth.uid()` and verifies a trusted `user_roles` row; clients cannot supply actor identity.
-- Direct table writes remain denied; anon execute is false and authenticated execute is true. The existing Super Admin SELECT-only RLS policy protects read access.
+- Direct table writes remain denied; anon execute is false and authenticated execute is true. The existing Super Admin SELECT-only RLS policy protects read access. Direct table writes and anon reads are also revoked at the table-grant layer.
 - Frontend audit events now call the RPC; Super Admin loads the latest 500 persisted events. The live audit table is empty because no real operational actions have been generated in this project yet.
 
 ### Portfolio projects and public showcase
@@ -232,12 +234,12 @@ R2 bucket keys remain server-side. Database stores media metadata/object keys, n
 - PWA install/offline/update behavior still needs Android/iPhone and desktop verification.
 - Root `.npmrc` contains `legacy-peer-deps=true`; `package-lock.json` is used; `bun.lock`/ `bun.lockb` are removed.
 - npm overrides pin patched transitive `glob` and `minimatch`; last verified dependency audit reported zero vulnerabilities.
-- CI runs npm install, dependency audit summary, TypeScript check, unit tests and production build. CI run #366 for code commit `d5bc975` passed all steps. Matching Cloudflare deployment `84657ec6-3912-4cd4-be92-58ba2222da39` succeeded; migration filename reconciliation commit `de97572` is pending CI/deployment. with Pages Functions enabled and both EU R2 bindings.
+- CI runs npm install, dependency audit summary, TypeScript check, unit tests and production build. CI run #374 for code commit `cbc0825` passed all steps. Matching Cloudflare deployment `87478e23-5668-46f7-a2c6-8dfc4a026205` succeeded. CI #375 for latest migration/privilege hardening commit `18e9825` passed; Pages deployment is queued. with Pages Functions enabled and both EU R2 bindings.
 - Build output: Vite `dist`; Pages Functions are compiled/deployed with the Pages project.
 
 ## 5. Remaining work — next actions
 
-1. Continue implementing remaining business modules and live QA; latest code CI run #366 and Cloudflare deployment for `d5bc975` are verified successful.
+1. Continue implementing remaining business modules and live QA; latest code CI run #374 and Cloudflare deployment for `cbc0825` are verified successful.
 2. Manually verify Supabase Auth Site URL and allowed redirect URLs, and enable leaked-password protection.
 3. Live-test Super Admin login, student invite/activation, public admissions, attendance, diary/R2 upload-read-delete, fee plan/payment/reversal using authorized real/test accounts. Do not create fake production student or inquiry records without approval.
 4. Add a public receipt-verification endpoint/page using the stored nonce/hash.
@@ -262,7 +264,7 @@ R2 bucket keys remain server-side. Database stores media metadata/object keys, n
 - Latest code-bearing `main` commit verified at this checkpoint: `eaf1894ea98c9314c77029537ea74f77cfa2bc7f`; latest docs-sync commit at this checkpoint: `a28c4668d5a8e7447fda6f9f45dd0117294be189`.
 - GitHub Actions CI run #354: successful for commit `88e6ae9` (TypeScript, unit tests, dependency audit step and production build).
 - Cloudflare deployment: `c88806db-d33f-4367-bbfc-bfa4b2682609`, commit `88e6ae9`; build/deploy successful, `uses_functions=true`, both EU R2 buckets present.
-- Supabase project `xunmyolqmmqdroopzsnm` remains `ACTIVE_HEALTHY`; 52 migration files and 52 applied migration versions match exactly.
+- Supabase project `xunmyolqmmqdroopzsnm` remains `ACTIVE_HEALTHY`; 54 migration files and 54 applied migration versions match exactly.
 - Latest read-only database audit: 44 public tables, all 44 have RLS enabled and 98 public RLS policies exist. Students, inquiries, diary entries, payments, attendance, typing sessions, typing heartbeats, student admin notes and manual award badges remain at zero rows. The 10 typing lessons are curriculum content, not demo student records.
 - Current advisor review: 8 authenticated-callable SECURITY DEFINER RPC warnings (4 daily-test + 3 typing; typing RPCs reject anon and enforce authenticated student/session ownership), leaked-password protection disabled, 35 multiple-permissive-policy warnings, 53 unindexed-FK findings, 14 unused indexes, and one informational private-table RLS/no-policy finding. Student-admin RLS auth-initplan warnings are cleared. Do not weaken RLS to clear warnings.
 - Daily Typing core is now database-backed. Owner confirmed the first 20 minutes of each class are the typing slot:
