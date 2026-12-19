@@ -205,9 +205,9 @@ interface AcademyContextValue {
   ) => Promise<boolean>;
   recordExpense: (payload: Omit<ExpenseRecord, 'id' | 'recordedBy' | 'voidedAt' | 'voidReason'>) => Promise<ExpenseRecord>;
   voidExpense: (expenseId: string, reason: string) => Promise<void>;
-  addDailyTest: (test: Omit<DailyTest, 'id'>) => DailyTest;
-  updateDailyTestStatus: (testId: string, status: DailyTest['status']) => void;
-  deleteDailyTest: (testId: string) => void;
+  addDailyTest: (test: Omit<DailyTest, 'id'>) => Promise<DailyTest>;
+  updateDailyTestStatus: (testId: string, status: DailyTest['status']) => Promise<void>;
+  deleteDailyTest: (testId: string) => Promise<void>;
   importTypingLessons: (lessons: TypingLesson[]) => void;
   addResource: (resource: Omit<LearningResource, 'id'>) => Promise<LearningResource>;
   deleteResource: (resourceId: string) => Promise<boolean>;
