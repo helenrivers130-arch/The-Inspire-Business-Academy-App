@@ -145,6 +145,7 @@ export interface TypingMetricsSnapshot {
   accuracy: number;
   correctChars: number;
   errors: number;
+  typedText: string;
   elapsedSeconds: number;
   activeSeconds: number;
   weakKeys: string[];
@@ -248,6 +249,7 @@ export const TypingEngine: React.FC<Props> = ({
       .map(([f]) => f);
     return {
       ...stats,
+      typedText,
       elapsedSeconds,
       activeSeconds,
       weakKeys,
@@ -640,9 +642,8 @@ export const TypingEngine: React.FC<Props> = ({
             <div>
               <div className="font-headline text-[13px] text-midnight-navy font-bold">
                 {mode === 'student'
-                  ? activeSeconds >= DAILY_TYPING_MIN_ACTIVE_SECONDS
-                    ? 'Daily Typing Mukammal (12 Minute Active Target Poora Ho Gaya)'
-                    : 'Session 12 Minute se kam waqt mein khatam hua (Incomplete)'
+                  ? 'Session submit ho gaya; server result confirm ho raha hai.'
+                    : 'Session submit ho gaya; server result confirm ho raha hai.'
                   : 'Practice Mukammal — Nateeja'}
               </div>
               <p className="font-body text-[12px] text-midnight-navy tabular-nums">
