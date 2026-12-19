@@ -391,6 +391,43 @@ export const AcademyProvider: React.FC<{ children: React.ReactNode }> = ({ child
     appendAudit('IMPORTED_TYPING_CURRICULUM', 'typing_lessons', 'curriculum', `${rows.length}-lessons`);
   };
 
+  useEffect(() => {
+    const client = supabase;
+    if (!client || session?.role !== 'super_admin') {
+      setBatchAdmins([]);
+      return;
+    }
+    let active = true;
+    const loadBatchAdminAssignments = async () => {
+      const { data, error } = await client
+        .from('batch_admin_assignments')
+        .select('id,admin_user_id,batch_id,revoked_at,profiles!batch_admin_assignments_admin_user_id_fkey(display_name,email),batches!batch_admin_assignments_batch_id_fkey(batch_number)')
+        .is('revoked_at', null)
+        .order('created_at', { ascending: true });
+      if (!active) return;
+      if (error) {
+        setBatchAdmins([]);
+        return;
+      }
+      const relationOne = <T,>(value: T | T[] | null | undefined): T | undefined =>
+        Array.isArray(value) ? value[0] : value ?? undefined;
+      setBatchAdmins((data ?? []).map((row) => {
+        const profile = relationOne(row.profiles as unknown as { display_name: string; email: string } | { display_name: string; email: string }[] | null);
+        const batch = relationOne(row.batches as unknown as { batch_number: number } | { batch_number: number }[] | null);
+        return {
+          id: row.id,
+          name: profile?.display_name ?? 'Batch Admin',
+          email: profile?.email ?? '',
+          batchNumber: Number(batch?.batch_number ?? 1) as BatchNumber,
+          batchId: row.batch_id,
+          status: 'active' as const,
+        };
+      }));
+    };
+    void loadBatchAdminAssignments();
+    return () => { active = false; };
+  }, [session?.userId, session?.role]);
+
   const refreshStudentAdminRecords = React.useCallback(async () => {
     const client = supabase;
     if (!client || !session) {
@@ -2694,18 +2731,7 @@ const setLanguage = (lang: LanguageCode) => setLanguageState(lang);
     appendAudit('UPDATED_WPM_AND_SPOTLIGHT_THRESHOLDS', 'settings', 'wpm_config', `EN ${cfg.enMinWpm} / UR ${cfg.urMinWpm}`);
   };
 
-  const issueBatchAdminResetToken = (batchAdminId: string): string | null => {
-    if (session?.role !== 'super_admin') return null;
-    const token = `rst-${generateVerificationNonce().slice(0, 16)}`;
-    const expiresAt = new Date(Date.now() + 2 * 60 * 60 * 1000).toISOString();
-    setBatchAdmins((prev) =>
-      prev.map((ba) =>
-        ba.id === batchAdminId ? { ...ba, lastResetToken: token, lastResetExpiresAt: expiresAt } : ba
-      )
-    );
-    appendAudit('ISSUED_BATCH_ADMIN_RESET_TOKEN', 'batch_admin', batchAdminId, '2-hour single-use token (Argon2id/bcrypt flow)');
-    return token;
-  };
+  const issueBatchAdminResetToken = (_batchAdminId: string): string | null => null;
 
   const exportBackupJson = () => {
     const payload = {
