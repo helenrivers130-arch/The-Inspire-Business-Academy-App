@@ -15,7 +15,7 @@
 ## Milestone 2 — Supabase foundation and security
 
 - [x] Reuse the existing EU Supabase project `xunmyolqmmqdroopzsnm`.
-- [x] Apply 52 forward-only migrations; all 52 applied versions match timestamped SQL files in GitHub.
+- [x] Apply 54 forward-only migrations; all 54 applied versions match timestamped SQL files in GitHub.
 - [x] Verify 44 public tables, 98 RLS policies and 0 public tables without RLS.
 - [x] Seed academy configuration only: four batches, All-in-One program/12 modules, weekday schedule, Asia/Karachi timezone and PKR currency.
 - [x] Assign `theinspirebusinessacademy@gmail.com` the protected `super_admin` role.
@@ -68,7 +68,7 @@
 - [~] Daily tests: Supabase CRUD, secure student-safe question delivery, timed server attempts, answer autosave, server-side scoring, one-attempt lock and 19:00 PKT answer release are implemented; live student verification remains.
 - [x] Daily Typing: 10 published lessons are database-backed; the first 20 minutes of each batch class are the slot; Asia/Karachi weekday, holiday and attendance checks run server-side; start requires at least 12 minutes remaining; server heartbeats persist session time; WPM/accuracy are calculated server-side from submitted passage text and server-counted active time; direct client writes are denied.
 - [~] Student Daily Typing UI uses database lessons/history, has no fixed date or preview state, resumes per-session passage autosave, and Super Admin JSON curriculum imports persist to Supabase. No real student account exists yet, so end-to-end acceptance remains pending. Weak-key/finger telemetry, a full inline lesson editor and typing certificate issuance remain open.
-- [~] Learning resources are database-backed; resource progress still needs persistence.
+- [x] Learning resources and student open/completion progress are database-backed with per-user RLS.
 - [x] Announcement publishing and student read acknowledgements are database-backed with user-scoped RLS.
 - [~] Persist portfolio projects, student CRUD, private R2 media references, admin visibility moderation and consent-scoped public showcase reads. Live student/admin browser acceptance remains pending; no fake portfolio rows were created.
 - [ ] Certificates and public verification.
