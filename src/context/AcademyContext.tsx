@@ -53,6 +53,8 @@ import type {
   TypingSessionRecord,
 } from '../types/academy';
 
+interface AssignableBatchAdminProfile { userId: string; name: string; email: string; }
+
 interface AcademyContextValue {
   language: LanguageCode;
   setLanguage: (lang: LanguageCode) => void;
@@ -80,6 +82,7 @@ interface AcademyContextValue {
   portfolioProjects: PortfolioProject[];
   inquiries: AdmissionInquiry[];
   batchAdmins: BatchAdminAssignment[];
+  assignableBatchAdminProfiles: AssignableBatchAdminProfile[];
   holidays: HolidayRecord[];
   auditLogs: AuditLogEvent[];
   studentNotes: StudentAdminNote[];
@@ -97,6 +100,8 @@ interface AcademyContextValue {
   updateInquiryStatus: (inquiryId: string, status: NonNullable<AdmissionInquiry['status']>) => void;
   refreshTypingData: () => Promise<void>;
   importTypingLessons: (lessons: TypingLesson[]) => Promise<void>;
+  assignBatchAdmin: (userId: string, batchNumber: BatchNumber) => Promise<void>;
+  revokeBatchAdminAssignment: (assignmentId: string) => Promise<void>;
   startDailyTestAttempt: (testId: string) => Promise<DailyTestAttempt>;
   saveDailyTestAttemptAnswers: (
     testId: string,
@@ -277,6 +282,7 @@ export const AcademyProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const portfolioMediaUrlsRef = React.useRef<string[]>([]);
   const [inquiries, setInquiries] = useState<AdmissionInquiry[]>([]);
   const [batchAdmins, setBatchAdmins] = useState<BatchAdminAssignment[]>([]);
+  const [assignableBatchAdminProfiles, setAssignableBatchAdminProfiles] = useState<AssignableBatchAdminProfile[]>([]);
   const [holidays, setHolidays] = useState<HolidayRecord[]>([]);
   const [auditLogs, setAuditLogs] = useState<AuditLogEvent[]>([]);
   const [studentNotes, setStudentNotes] = useState<StudentAdminNote[]>([]);
@@ -548,42 +554,94 @@ export const AcademyProvider: React.FC<{ children: React.ReactNode }> = ({ child
     appendAudit('IMPORTED_TYPING_CURRICULUM', 'typing_lessons', 'curriculum', `${lessons.length}-lessons / ${lessons.reduce((sum, lesson) => sum + (lesson.questions?.length ?? 0), 0)}-questions`);
   };
 
-  useEffect(() => {
+  const refreshBatchAdminAssignments = React.useCallback(async () => {
     const client = supabase;
     if (!client || session?.role !== 'super_admin') {
       setBatchAdmins([]);
+      setAssignableBatchAdminProfiles([]);
       return;
     }
-    let active = true;
-    const loadBatchAdminAssignments = async () => {
-      const { data, error } = await client
-        .from('batch_admin_assignments')
-        .select('id,admin_user_id,batch_id,revoked_at,profiles!batch_admin_assignments_admin_user_id_fkey(display_name,email),batches!batch_admin_assignments_batch_id_fkey(batch_number)')
-        .is('revoked_at', null)
-        .order('created_at', { ascending: true });
-      if (!active) return;
-      if (error) {
-        setBatchAdmins([]);
-        return;
-      }
-      const relationOne = <T,>(value: T | T[] | null | undefined): T | undefined =>
-        Array.isArray(value) ? value[0] : value ?? undefined;
-      setBatchAdmins((data ?? []).map((row) => {
-        const profile = relationOne(row.profiles as unknown as { display_name: string; email: string } | { display_name: string; email: string }[] | null);
-        const batch = relationOne(row.batches as unknown as { batch_number: number } | { batch_number: number }[] | null);
-        return {
-          id: row.id,
-          name: profile?.display_name ?? 'Batch Admin',
-          email: profile?.email ?? '',
-          batchNumber: Number(batch?.batch_number ?? 1) as BatchNumber,
-          batchId: row.batch_id,
-          status: 'active' as const,
-        };
-      }));
-    };
-    void loadBatchAdminAssignments();
-    return () => { active = false; };
+    const [assignmentResult, profileResult, roleResult, studentResult] = await Promise.all([
+      client.from('batch_admin_assignments')
+        .select('id,admin_user_id,batch_id,profiles!batch_admin_assignments_admin_user_id_fkey(display_name,email),batches!batch_admin_assignments_batch_id_fkey(batch_number)')
+        .is('revoked_at', null).order('created_at', { ascending: true }),
+      client.from('profiles').select('id,display_name,email,is_active').eq('is_active', true),
+      client.from('user_roles').select('user_id,role'),
+      client.from('students').select('user_id').not('user_id', 'is', null),
+    ]);
+    if (assignmentResult.error || profileResult.error || roleResult.error || studentResult.error) {
+      setBatchAdmins([]);
+      setAssignableBatchAdminProfiles([]);
+      return;
+    }
+    const relationOne = <T,>(value: T | T[] | null | undefined): T | undefined =>
+      Array.isArray(value) ? value[0] : value ?? undefined;
+    const activeAssignments = assignmentResult.data ?? [];
+    setBatchAdmins(activeAssignments.map((row) => {
+      const profile = relationOne(row.profiles as unknown as { display_name: string; email: string } | { display_name: string; email: string }[] | null);
+      const batch = relationOne(row.batches as unknown as { batch_number: number } | { batch_number: number }[] | null);
+      return {
+        id: row.id,
+        name: profile?.display_name ?? 'Batch Admin',
+        email: profile?.email ?? '',
+        batchNumber: Number(batch?.batch_number ?? 1) as BatchNumber,
+        batchId: row.batch_id,
+        status: 'active' as const,
+      };
+    }));
+    const assignedIds = new Set(activeAssignments.map((row) => row.admin_user_id));
+    const studentIds = new Set((studentResult.data ?? []).map((row) => row.user_id).filter(Boolean));
+    const rolesByUser = new Map<string, string[]>();
+    for (const row of roleResult.data ?? []) {
+      const roles = rolesByUser.get(row.user_id) ?? [];
+      roles.push(row.role);
+      rolesByUser.set(row.user_id, roles);
+    }
+    setAssignableBatchAdminProfiles((profileResult.data ?? [])
+      .filter((profile) => {
+        const roles = rolesByUser.get(profile.id) ?? [];
+        return !assignedIds.has(profile.id) && !studentIds.has(profile.id)
+          && !roles.includes('super_admin') && roles.every((role) => role === 'batch_admin');
+      })
+      .map((profile) => ({ userId: profile.id, name: profile.display_name, email: profile.email })));
   }, [session?.userId, session?.role]);
+
+  useEffect(() => {
+    void refreshBatchAdminAssignments();
+  }, [refreshBatchAdminAssignments]);
+
+  const assignBatchAdmin: AcademyContextValue['assignBatchAdmin'] = async (userId, batchNumber) => {
+    const client = supabase;
+    if (!client || session?.role !== 'super_admin') throw new Error('Super Admin permission required.');
+    const profile = assignableBatchAdminProfiles.find((item) => item.userId === userId);
+    if (!profile) throw new Error('Selected account is not eligible for Batch Admin assignment.');
+    const { data: batch, error: batchError } = await client.from('batches').select('id').eq('batch_number', batchNumber).single();
+    if (batchError || !batch) throw new Error(batchError?.message || 'Batch not found.');
+    const { data, error } = await client.rpc('assign_batch_admin', { p_admin_user_id: userId, p_batch_id: batch.id });
+    if (error || !data) throw new Error(error?.message || 'Batch Admin assignment failed.');
+    setBatchAdmins((prev) => [...prev, {
+      id: data,
+      name: profile.name,
+      email: profile.email,
+      batchNumber,
+      batchId: batch.id,
+      status: 'active',
+    }]);
+    setAssignableBatchAdminProfiles((prev) => prev.filter((item) => item.userId !== userId));
+    appendAudit('ASSIGNED_BATCH_ADMIN', 'batch_admin_assignment', data, `Batch ${batchNumber}`);
+  };
+
+  const revokeBatchAdminAssignment: AcademyContextValue['revokeBatchAdminAssignment'] = async (assignmentId) => {
+    const client = supabase;
+    if (!client || session?.role !== 'super_admin') throw new Error('Super Admin permission required.');
+    const assignment = batchAdmins.find((item) => item.id === assignmentId);
+    if (!assignment) throw new Error('Batch Admin assignment not found.');
+    const { data, error } = await client.rpc('revoke_batch_admin_assignment', { p_assignment_id: assignmentId });
+    if (error || data !== true) throw new Error(error?.message || 'Batch Admin assignment revoke nahi hui.');
+    setBatchAdmins((prev) => prev.filter((item) => item.id !== assignmentId));
+    await refreshBatchAdminAssignments();
+    appendAudit('REVOKED_BATCH_ADMIN', 'batch_admin_assignment', assignmentId, `Batch ${assignment.batchNumber}`);
+  };
 
   const refreshStudentAdminRecords = React.useCallback(async () => {
     const client = supabase;
@@ -3198,6 +3256,7 @@ const setLanguage = (lang: LanguageCode) => setLanguageState(lang);
         portfolioProjects,
         inquiries,
         batchAdmins,
+        assignableBatchAdminProfiles,
         holidays,
         auditLogs,
         studentNotes,
@@ -3214,6 +3273,8 @@ const setLanguage = (lang: LanguageCode) => setLanguageState(lang);
         updateInquiryStatus,
         refreshTypingData,
         importTypingLessons,
+        assignBatchAdmin,
+        revokeBatchAdminAssignment,
         startDailyTestAttempt,
         saveDailyTestAttemptAnswers,
         submitDailyTestAttempt,
