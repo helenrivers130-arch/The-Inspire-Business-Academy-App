@@ -91,7 +91,7 @@ Deno.serve(async (request: Request) => {
   if (profileLookupError) return json({ ok: false, error: "Could not check existing staff account." }, 500, origin);
 
   if (existingProfile) {
-    if (!existingProfile.is_active) return json({ ok: false, error: "This profile is disabled." }, 409);
+    if (!existingProfile.is_active) return json({ ok: false, error: "This profile is disabled." }, 409, origin);
     userId = existingProfile.id;
   } else {
     const { data: invite, error: inviteError } = await admin.auth.admin.inviteUserByEmail(email, {
