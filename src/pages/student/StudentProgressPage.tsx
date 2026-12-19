@@ -527,7 +527,7 @@ export const StudentProgressPage: React.FC = () => {
                       criteria: b.description,
                       icon: 'award_star',
                       tierLabel: 'Verified Award',
-                      issuedAt: b.awardedAt ?? '2026-12-18',
+                      issuedAt: b.awardedAt ?? getAcademyToday(),
                       unlocked: true,
                       progressPercent: 100,
                       accent: getRoleAccent(idx),
