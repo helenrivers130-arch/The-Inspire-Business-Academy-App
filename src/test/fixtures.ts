@@ -16,7 +16,6 @@ import type {
   LearningResource,
   LectureArchiveEntry,
   MinimumWpmConfig,
-  ParentMagicToken,
   PortfolioProject,
   SpotlightOverride,
   StudentAdminNote,
