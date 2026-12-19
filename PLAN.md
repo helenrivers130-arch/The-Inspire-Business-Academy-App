@@ -1,6 +1,6 @@
 # The Inspire Business Academy App — Execution Plan
 
-**Last reviewed:** 2026-12-19 19:43 PKT  
+**Last reviewed:** 2026-12-19 19:55 PKT  
 **Working branch:** `main` only  
 **Overall status:** Secure Supabase foundation, Cloudflare Pages/R2 runtime and several database-backed workflows are implemented. The application is **not yet production-ready**: owner Auth settings, real end-to-end workflows, remaining modules and manual acceptance are still outstanding.
 
@@ -41,7 +41,7 @@
 - [x] Final demo-data inventory: zero operational rows across student/admission/attendance/fee/expense/test/diary/resource/announcement/portfolio/certificate/typing-session/question/lecture/progress/ranking/report/Hall of Fame/admin-assignment tables. Kept 10 approved typing lessons and 10 approved syllabus nodes.
 - [x] Removed the fabricated Hall of Fame date and fixed `94` score; archive now uses the calculated composite score and current date.
 - [x] Database inventory verified: no student, attendance, admission, payment, expense, test, diary, resource, announcement, portfolio, certificate, typing-session or admin-assignment records. Baseline configuration remains (4 batches, 100 class schedule rows, 10 published typing lessons, 10 syllabus curriculum nodes, courses/modules/program settings, one owner profile/role). No operational records were deleted because none existed.
-- [~] Latest safety follow-ups `45abbce`/`37172d6`/`173af1b`/`d711b74`/`51698ab`/`d224bf9` disable the misleading browser-only JSON restore, clarify that JSON export is not a database backup, load real active Batch Admin assignments from Supabase, and remove fake browser-generated reset tokens. CI #398 passed for the latest code commit `fef6768`. The prior code checkpoint `d224bf9` deployed successfully; deployment for `fef6768` is queued and must be checked before reporting it deployed.
+- [~] Latest main checkpoint `c61f5d6` removes stale parent token and demo Hall of Fame fixtures and fixes stale `session.batchId` references to `assignedBatchId`. CI #518 TypeScript, unit tests and production build have passed; Pages deployment for this checkpoint is still being verified.
 - [x] Latest commit `88e6ae9` passed CI #354 and Pages deployment `c88806db-d33f-4367-bbfc-bfa4b2682609`; Pages Functions and both EU R2 bindings are enabled.
 - [x] Keep changes directly on `main`; do not create pull requests.
 
@@ -49,7 +49,7 @@
 
 - [x] Reuse the existing Supabase project; do not create a second project.
 - [x] Confirm the specified owner Auth account exists and assign its protected `super_admin` role.
-- [x] Apply 54 forward-only Supabase migrations; all 54 applied versions match timestamped SQL files in `supabase/migrations/`.
+- [x] Apply 70 forward-only Supabase migrations; all 70 applied versions match timestamped SQL files in `supabase/migrations/`.
 - [x] Verify 44 public base tables, 98 public RLS policies and 0 public tables without RLS.
 - [x] Live row-count audit of all 44 public tables and both R2 buckets: operational/test record tables and both buckets are empty (students, admissions inquiries, attendance, diary, fees/installments, expenses, tests/attempts, resources, announcements, portfolio, holidays, typing sessions/heartbeats, notes, badges, certificates, snapshots and read/progress receipts). No demo operational records were found to delete. Retained academy configuration: 4 batches, 100 class-schedule rows, 10 courses, 12 course modules/program modules, 1 All-in-One program, 6 expense categories, 10 published typing curriculum lessons, 4 academy settings, 1 owner profile and 1 Super Admin role. These are configuration/curriculum, not demo student records.
 - [x] Create private and public R2 buckets in EU jurisdiction.
@@ -145,14 +145,14 @@
 - [ ] Certificates and public certificate verification.
 - [x] Internal student notes and manual award badges are database-backed with batch-scoped admin RLS; students can read their own badges, while internal notes remain admin-only.
 - [x] Persistent audit events: authenticated-only `append_audit_event` RPC writes actor/action/entity/reason to append-only `audit_log`; anon execute is denied; Super Admin can load latest 500 entries. No test audit rows were created.
-- [ ] Batch Admin management and assignment workflows.
-- [ ] Parent magic links, if retained after owner decision.
-- [ ] Hall-of-fame records and any remaining dashboard aggregates.
+- [x] Batch Admin invitation, assignment/revoke RPCs and reset-email workflow are implemented; no real invite or assignment has been created.
+- [x] Removed stale parent-token/demo fixtures; approved PRD says no parent accounts and Parent View remains disabled.
+- [x] Hall of Fame records and monthly report/ranking snapshots persist through scoped RLS and transactional RPCs.
 - [ ] Generate/commit TypeScript database types after schema stabilizes.
 
 ## 10. Security and quality follow-up
 
-- [x] Security advisor no longer reports public execution on the RLS auto-enable function. Current findings: eight authenticated-callable SECURITY DEFINER RPCs (four daily-test and three typing RPCs; all check authenticated user/session ownership and anon execution is denied), leaked-password protection disabled, and one informational finding for private `admission_submission_limits` with no client policies.
+- [x] Security advisor no longer reports public execution on the RLS auto-enable function. Current findings: nine authenticated-callable SECURITY DEFINER RPC warnings (daily-test, typing and protected admin/report RPCs); review each function, preserve auth checks and keep anon execution denied, leaked-password protection disabled, and one informational finding for private `admission_submission_limits` with no client policies.
 - [x] Current security findings include leaked-password protection plus eight authenticated-callable SECURITY DEFINER RPC warnings; the private rate-limit table finding is informational.
 - [x] Performance advisor currently reports 35 multiple-permissive-policy warnings, 53 unindexed foreign-key findings and 14 unused-index findings; auth RLS init-plan warnings for the new student admin tables were removed.
 - [ ] Review/consolidate the remaining 35 permissive-policy warnings without weakening RLS.
@@ -161,15 +161,15 @@
 - [ ] Run a production smoke test for health, auth, student invite, admissions, diary, fees and R2.
 - [ ] Obtain owner manual acceptance; do not mark production-ready before it is received.
 
-## Latest continuation checkpoint (2026-12-19)
+## Latest continuation checkpoint (2026-12-19, 19:55 PKT)
 
 - [x] Added `docs/ONE_WEEK_MANUAL_TEST_PLAN.md` with a seven-day owner QA sequence, test-data safeguards and an explicit end-of-week cleanup gate. It is a test plan, not evidence that manual tests passed.
 
 - [x] Audited all public-table row counts directly in the live Supabase project before any cleanup. No demo/student/transactional records existed, so no DELETE/TRUNCATE was run. Permanent academy setup and the 10 typing lessons were preserved.
 - [x] Removed two stale fixed dates: Student Progress now checks attendance using `getAcademyToday()`; Admin Settings initializes new holiday dates using `getAcademyToday()`.
 - [~] CI #380 and #381 passed; the two date-fix commits have successful Pages deployments with Functions enabled.
-- [ ] Persist Lecture Archive, syllabus pacing/checkpoints, Hall of Fame snapshots and spotlight settings; replace local-only state with database-backed operations and scoped RLS.
-- [~] Active Batch Admin assignments now load from `batch_admin_assignments`; no assignments currently exist. Assignment creation and secure Auth provisioning/reset still need implementation.
+- [x] Lecture Archive, watch receipts, syllabus curriculum, batch pacing, student sign-offs, Hall of Fame and spotlight/WPM settings are database-backed with scoped RLS.
+- [x] Active Batch Admin assignments load from `batch_admin_assignments`; secure invitation, assignment/revoke RPCs and reset-email UI are implemented. No invite or assignment exists yet.
 - [ ] Complete typing weak-key/finger diagnostics and lesson editor. Certificate issuance must remain gated until completion criteria are explicitly configured and audited.
 - [!] Parent portal conflict remains: PRD explicitly says no parent accounts while the app currently exposes a parent portal/magic-link flow. Do not broaden or remove that feature without owner decision.
 
