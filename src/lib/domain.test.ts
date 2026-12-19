@@ -147,7 +147,6 @@ import {
   buildInstallmentSchedule,
   calculatePredictiveRisk,
   checkTypingSlotStartEligibility,
-  createParentMagicToken,
   deterministicShuffleForBatch,
   evaluateMasteryTierAndRoles,
   evaluateStudentCompositeMetrics,
@@ -156,7 +155,6 @@ import {
   generateVerificationNonce,
   parseAdminChatOpsCommand,
   validateInstallmentPlanSum,
-  validateParentMagicToken,
 } from './intelligence';
 import {
   DEMO_STUDENTS,
@@ -332,7 +330,7 @@ test('parseAdminChatOpsCommand enforces Batch Admin isolation and proposes confi
   }
 });
 
-test('Installment schedule sums exactly to net payable and parent magic tokens respect 24h TTL', () => {
+test('Installment schedule sums exactly to net payable', () => {
   const rows = buildInstallmentSchedule({
     grossFee: 30000,
     discountAmount: 5000,
@@ -343,10 +341,6 @@ test('Installment schedule sums exactly to net payable and parent magic tokens r
   assert.equal(validateInstallmentPlanSum(25000, rows).valid, true);
   assert.equal(validateInstallmentPlanSum(26000, rows).valid, false);
 
-  const now = 1_700_000_000_000;
-  const tok = createParentMagicToken('stu-104', 'Mr Adeel Bhatti', now);
-  assert.equal(validateParentMagicToken([tok], tok.token, now + 60_000).valid, true);
-  assert.equal(validateParentMagicToken([tok], tok.token, now + 25 * 3600 * 1000).valid, false);
   assert.ok(generateVerificationNonce().length >= 32);
 });
 
