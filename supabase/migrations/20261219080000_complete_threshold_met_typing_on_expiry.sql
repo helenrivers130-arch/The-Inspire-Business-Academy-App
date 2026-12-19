@@ -166,6 +166,6 @@ begin
 end;
 $function$
 
-
+;
 revoke all on function public.get_student_typing_status() from public, anon;
 grant execute on function public.get_student_typing_status() to authenticated;
