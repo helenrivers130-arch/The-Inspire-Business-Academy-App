@@ -33,7 +33,7 @@
 - [x] Configure Pages Supabase URL/anon-key variables; no service-role key or R2 credential is exposed to the browser.
 - [x] Implement health, media upload/read/delete, student provisioning and admissions Pages routes.
 - [x] Store media bytes in R2 and media metadata/object keys in Supabase.
-- [x] Code deployment for `eaf1894` and latest docs-sync deployment for `a28c466` succeeded (`55289751-5d0a-4ef1-a0a4-4c5c79c77421`) with Pages Functions and both EU R2 bindings.
+- [x] Code deployment for `eaf1894` and latest docs-sync deployment for `a28c466` succeeded (`55289751-cd9c-4f1d-b788-75ac9047ae50`) with Pages Functions and both EU R2 bindings.
 - [ ] Live health route could not be fetched through the connected verification surface; retry from a browser or direct HTTP test.
 - [ ] Live-test private media upload/read/delete under student, Batch Admin and Super Admin scopes.
 - [!] Add a custom public-media domain only after owner approval.

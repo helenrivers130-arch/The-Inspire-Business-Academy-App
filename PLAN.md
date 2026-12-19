@@ -29,7 +29,7 @@
 - [x] Pin patched transitive `glob` and `minimatch` dependencies through npm overrides.
 - [x] CI checks TypeScript, unit tests, dependency audit and production build.
 - [x] Latest code CI run #339 for `eaf1894` and docs-sync CI run #342 for `a28c466` passed: TypeScript check, unit tests, dependency audit step and production build.
-- [x] Latest code-bearing commit `eaf1894` passed CI #339 and Pages deployment `190a6657-ddc6-49fc-98f2-fb48256fe1a2`; latest docs-sync commit `a28c466` passed CI #342 and Pages deployment `55289751-5d0a-4ef1-a0a4-4c5c79c77421`. Both deployments have Pages Functions and both EU R2 bindings.
+- [x] Latest code-bearing commit `eaf1894` passed CI #339 and Pages deployment `190a6657-ddc6-49fc-98f2-fb48256fe1a2`; latest docs-sync commit `a28c466` passed CI #342 and Pages deployment `55289751-cd9c-4f1d-b788-75ac9047ae50`. Both deployments have Pages Functions and both EU R2 bindings.
 - [x] Keep changes directly on `main`; do not create pull requests.
 
 ## 2. Live infrastructure baseline
@@ -41,7 +41,7 @@
 - [x] Confirm no demo operational records: students 0, inquiries 0, diary entries 0, fee payments 0, attendance 0, typing sessions 0, typing heartbeats 0, student admin notes 0 and manual award badges 0. Ten typing lessons are curriculum content, not demo student records.
 - [x] Create private and public R2 buckets in EU jurisdiction.
 - [x] Configure Pages project with Supabase public URL/anon key variables and R2 bindings.
-- [x] Latest Pages deployment for docs-sync commit `a28c466` completed successfully (`55289751-5d0a-4ef1-a0a4-4c5c79c77421`) with `uses_functions=true` and both EU R2 bindings.
+- [x] Latest Pages deployment for docs-sync commit `a28c466` completed successfully (`55289751-cd9c-4f1d-b788-75ac9047ae50`) with `uses_functions=true` and both EU R2 bindings.
 - [!] Supabase Auth leaked-password protection is still disabled; owner must enable it in the Dashboard.
 - [!] Supabase Auth Site URL and invite redirect allowlist require manual Dashboard verification:
   `https://the-inspire-business-academy-app.pages.dev/student/login?type=invite`.
