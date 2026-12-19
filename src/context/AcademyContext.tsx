@@ -236,7 +236,7 @@ interface AcademyContextValue {
   addStudentBadge: (
     studentId: string,
     payload: Pick<StudentAwardBadge, 'title' | 'badgeType' | 'description'>
-  ) => StudentAwardBadge;
+  ) => Promise<StudentAwardBadge>;
   updateStudentBadge: (
     badgeId: string,
     payload: Pick<StudentAwardBadge, 'title' | 'description'>
