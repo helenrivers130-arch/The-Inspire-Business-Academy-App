@@ -205,7 +205,6 @@ export const AdminStudentsPage: React.FC = () => {
       setEditBatchNumber(selectedStudent.batchNumber);
       setEditTotalFee(selectedStudent.totalFee);
       setPhotoUrlInput(selectedStudent.photoUrl ?? '');
-      setGeneratedParentToken(null);
       setIsEditingDetails(false);
       setEditingAttId(null);
       setEditingPayId(null);
