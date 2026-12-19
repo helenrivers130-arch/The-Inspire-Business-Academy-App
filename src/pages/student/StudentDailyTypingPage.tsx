@@ -185,6 +185,7 @@ export const StudentDailyTypingPage: React.FC = () => {
           canResume: false,
           session: previous.session ? { ...previous.session, status: data?.status ?? 'incomplete', activeSeconds: Number(data?.activeSeconds ?? previous.session.activeSeconds) } : previous.session,
         } : previous);
+        await refreshTypingData();
       }
       return;
     }
@@ -326,6 +327,14 @@ export const StudentDailyTypingPage: React.FC = () => {
             ) : actionError && !slotStatus ? (
               <div className="bg-danger-soft/40 border border-danger/40 rounded-xl p-6 text-center text-midnight-navy">
                 {actionError}
+                <button
+                  type="button"
+                  onClick={() => { void refreshSlotStatus(); }}
+                  disabled={statusLoading}
+                  className="mt-3 min-h-[34px] px-4 rounded-md bg-light-primary text-light-on-primary font-label text-label-sm disabled:opacity-50"
+                >
+                  Retry
+                </button>
               </div>
             ) : slotStatus?.session?.status === 'completed' ? (
               <div className="p-6 rounded-xl bg-success-soft text-success border border-success/30 font-label text-label-md">
