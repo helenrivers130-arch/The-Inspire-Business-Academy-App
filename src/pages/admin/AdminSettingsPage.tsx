@@ -12,7 +12,6 @@ export const AdminSettingsPage: React.FC = () => {
     addHoliday,
     issueBatchAdminResetToken,
     exportBackupJson,
-    importBackupJson,
   } = useAcademy();
   const isSuperAdmin = session?.role === 'super_admin';
 
@@ -20,7 +19,6 @@ export const AdminSettingsPage: React.FC = () => {
   const [holTitle, setHolTitle] = useState('');
   const [holDesc, setHolDesc] = useState('');
   const [issuedTokenInfo, setIssuedTokenInfo] = useState<{ adminName: string; token: string } | null>(null);
-  const [restoreText, setRestoreText] = useState('');
   const [backupMsg, setBackupMsg] = useState('');
 
   const handleAddHoliday = (e: React.FormEvent) => {
@@ -41,15 +39,10 @@ export const AdminSettingsPage: React.FC = () => {
     a.download = `inspire-academy-backup-${new Date().toISOString().slice(0, 10)}.json`;
     a.click();
     URL.revokeObjectURL(url);
-    setBackupMsg('Comprehensive JSON snapshot downloaded and logged to Audit Trail.');
+    setBackupMsg('Local JSON snapshot downloaded. Yeh complete Supabase database backup nahi hai; file mein private student/financial data ho sakta hai, isay secure rakhein.');
   };
 
-  const handleImportBackup = (e: React.FormEvent) => {
-    e.preventDefault();
-    const res = importBackupJson(restoreText);
-    setBackupMsg(res.message);
-    if (res.ok) setRestoreText('');
-  };
+
 
   return (
     <AdminShell title="Team, Governance, Backups & Settings">
@@ -245,10 +238,10 @@ export const AdminSettingsPage: React.FC = () => {
         <section className="bg-light-surface border border-light-outline-variant rounded-xl p-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           <div className="lg:col-span-5 flex flex-col gap-3">
             <h2 className="font-headline text-title-lg text-midnight-navy">
-              Comprehensive JSON Backup &amp; Restore
+              JSON Snapshot Export (Not a Database Backup)
             </h2>
             <p className="font-body text-body-sm text-light-on-surface-variant">
-              Export all students, attendance, fee ledgers, installment plans, lectures, syllabus, and holidays into a single JSON snapshot or restore from backup.
+              Loaded student, attendance, fee, expense, resource, lecture, syllabus and holiday context ka local JSON snapshot export karein. Yeh full database backup nahi hai aur is se database restore nahi hota.
             </p>
             <button
               type="button"
@@ -259,21 +252,12 @@ export const AdminSettingsPage: React.FC = () => {
               <span>Download Backup JSON</span>
             </button>
           </div>
-          <form onSubmit={handleImportBackup} className="lg:col-span-7 flex flex-col gap-3">
-            <textarea
-              rows={3}
-              value={restoreText}
-              onChange={(e) => setRestoreText(e.target.value)}
-              placeholder='Paste exported JSON snapshot here to restore...'
-              className="rounded-lg border border-light-outline-variant p-3 font-mono text-body-sm"
-            />
-            <button
-              type="submit"
-              className="min-h-[40px] px-4 rounded-lg border border-light-outline-variant bg-mist font-label text-label-sm text-midnight-navy self-start"
-            >
-              Restore JSON Snapshot
-            </button>
-          </form>
+          <div className="lg:col-span-7 rounded-lg border border-warning/40 bg-warning-soft p-4">
+            <h3 className="font-headline text-title-md text-midnight-navy">Restore is currently disabled</h3>
+            <p className="font-body text-body-sm text-light-on-surface-variant mt-2">
+              Browser-only JSON import database records restore nahi karta tha, is liye unsafe restore control hata diya gaya hai. Supabase Free plan par is JSON export ko full database backup na samjhein. Database recovery ke liye verified SQL export aur controlled restore procedure zaroori hai.
+            </p>
+          </div>
         </section>
 
         {/* Role & Permission Matrix */}
