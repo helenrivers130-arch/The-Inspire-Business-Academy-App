@@ -101,6 +101,9 @@ interface AcademyContextValue {
   refreshTypingData: () => Promise<void>;
   importTypingLessons: (lessons: TypingLesson[]) => Promise<void>;
   assignBatchAdmin: (userId: string, batchNumber: BatchNumber) => Promise<void>;
+  inviteBatchAdmin: (displayName: string, email: string, batchNumber: BatchNumber) => Promise<void>;
+  sendBatchAdminPasswordReset: (email: string) => Promise<void>;
+  completeAdminActivation: (password: string) => Promise<{ ok: boolean; error?: string }>;
   revokeBatchAdminAssignment: (assignmentId: string) => Promise<void>;
   startDailyTestAttempt: (testId: string) => Promise<DailyTestAttempt>;
   saveDailyTestAttemptAnswers: (
@@ -629,6 +632,40 @@ export const AcademyProvider: React.FC<{ children: React.ReactNode }> = ({ child
     }]);
     setAssignableBatchAdminProfiles((prev) => prev.filter((item) => item.userId !== userId));
     appendAudit('ASSIGNED_BATCH_ADMIN', 'batch_admin_assignment', data, `Batch ${batchNumber}`);
+  };
+
+  const inviteBatchAdmin: AcademyContextValue['inviteBatchAdmin'] = async (displayName, email, batchNumber) => {
+    const client = supabase;
+    if (!client || session?.role !== 'super_admin') throw new Error('Super Admin permission required.');
+    const { data, error } = await client.functions.invoke('invite-batch-admin', {
+      body: { displayName: displayName.trim(), email: email.trim().toLowerCase(), batchNumber },
+    });
+    if (error || !data?.ok) throw new Error(data?.error || error?.message || 'Batch Admin invitation failed.');
+    await refreshBatchAdminAssignments();
+    appendAudit('INVITED_BATCH_ADMIN', 'batch_admin_assignment', data.assignmentId, `Batch ${batchNumber}`);
+  };
+
+  const sendBatchAdminPasswordReset: AcademyContextValue['sendBatchAdminPasswordReset'] = async (email) => {
+    const client = supabase;
+    if (!client || session?.role !== 'super_admin') throw new Error('Super Admin permission required.');
+    const { error } = await client.auth.resetPasswordForEmail(email.trim().toLowerCase(), {
+      redirectTo: 'https://the-inspire-business-academy-app.pages.dev/admin/login?type=recovery',
+    });
+    if (error) throw new Error(error.message || 'Password reset email send nahi hui.');
+  };
+
+  const completeAdminActivation: AcademyContextValue['completeAdminActivation'] = async (password) => {
+    const client = supabase;
+    if (!client) return { ok: false, error: 'Supabase configuration is missing.' };
+    if (password.length < 8) return { ok: false, error: 'Password must contain at least 8 characters.' };
+    const { data, error } = await client.auth.updateUser({ password });
+    if (error || !data.user) return { ok: false, error: 'Invitation/reset link invalid ya expired hai. Super Admin se naya link mangwain.' };
+    const { data: authData } = await client.auth.getSession();
+    const authenticated = await loadAuthSession(authData.session);
+    if (!authenticated || !['super_admin','batch_admin'].includes(authenticated.role)) {
+      return { ok: false, error: 'Staff role verify nahi ho saka. Super Admin se assignment check karwain.' };
+    }
+    return { ok: true };
   };
 
   const revokeBatchAdminAssignment: AcademyContextValue['revokeBatchAdminAssignment'] = async (assignmentId) => {
@@ -3274,6 +3311,9 @@ const setLanguage = (lang: LanguageCode) => setLanguageState(lang);
         refreshTypingData,
         importTypingLessons,
         assignBatchAdmin,
+        inviteBatchAdmin,
+        sendBatchAdminPasswordReset,
+        completeAdminActivation,
         revokeBatchAdminAssignment,
         startDailyTestAttempt,
         saveDailyTestAttemptAnswers,
