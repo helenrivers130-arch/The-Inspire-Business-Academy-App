@@ -226,7 +226,6 @@ interface AcademyContextValue {
   setSpotlightOverride: (override: SpotlightOverride, auditReason?: string) => void;
   archiveSpotlightToHallOfFame: (entry: Omit<HallOfFameEntry, 'id' | 'archivedAt'>) => void;
   updateWpmConfig: (cfg: MinimumWpmConfig) => void;
-  issueBatchAdminResetToken: (batchAdminId: string) => string | null;
   exportBackupJson: () => string;
   importBackupJson: (jsonText: string) => { ok: boolean; message: string };
   // Admin-manual Student Profile sub-records
@@ -2731,8 +2730,6 @@ const setLanguage = (lang: LanguageCode) => setLanguageState(lang);
     appendAudit('UPDATED_WPM_AND_SPOTLIGHT_THRESHOLDS', 'settings', 'wpm_config', `EN ${cfg.enMinWpm} / UR ${cfg.urMinWpm}`);
   };
 
-  const issueBatchAdminResetToken = (_batchAdminId: string): string | null => null;
-
   const exportBackupJson = () => {
     const payload = {
       exportedAt: new Date().toISOString(),
@@ -3067,7 +3064,6 @@ const setLanguage = (lang: LanguageCode) => setLanguageState(lang);
         setSpotlightOverride,
         archiveSpotlightToHallOfFame,
         updateWpmConfig,
-        issueBatchAdminResetToken,
         exportBackupJson,
         importBackupJson,
         addStudentNote,
