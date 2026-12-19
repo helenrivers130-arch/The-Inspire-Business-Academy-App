@@ -106,7 +106,25 @@ export const StudentDailyTypingPage: React.FC = () => {
   const validCompletedCount = mySessions.filter((session) => session.status === 'completed' && session.activeSeconds >= DAILY_TYPING_MIN_ACTIVE_SECONDS).length;
   const milestoneSummary = evaluateTypingMilestones(validCompletedCount);
   const thresholdPct = Math.min(100, Math.round((liveActiveSec / DAILY_TYPING_MIN_ACTIVE_SECONDS) * 100));
-  const minBenchmarkWpm = todaysLanguage === 'en' ? wpmConfig.enMinWpm : wpmConfig.urMinWpm;
+  const minBenchmarkWpm = currentLesson?.targetWpm ?? (todaysLanguage === 'en' ? wpmConfig.enMinWpm : wpmConfig.urMinWpm);
+  const refreshSlotStatus = async () => {
+    if (!supabase || !student) return;
+    setStatusLoading(true);
+    setActionError('');
+    const { data, error } = await supabase.rpc('get_student_typing_status');
+    if (error || !data?.ok) {
+      setActionError(data?.reason || error?.message || 'Typing slot status could not be refreshed.');
+    } else {
+      const next = data as TypingSlotStatus;
+      setSlotStatus(next);
+      setSessionId(next.session?.id ?? null);
+      setLiveActiveSec(next.session?.activeSeconds ?? 0);
+      sequenceRef.current = Number(next.session?.lastSequence ?? 0);
+      if (next.slotEnd) setSlotDurationSeconds(Math.max(1, Math.min(DAILY_TYPING_SLOT_SECONDS, Math.floor((new Date(next.slotEnd).getTime() - Date.now()) / 1000))));
+    }
+    setStatusLoading(false);
+  };
+
   const handleStart = async (): Promise<boolean> => {
     if (!supabase) {
       setActionError('Secure connection is unavailable. Please retry when online.');
@@ -155,7 +173,9 @@ export const StudentDailyTypingPage: React.FC = () => {
     });
     if (error || !data?.ok) {
       setActionError(data?.reason || error?.message || 'Typing progress could not be saved.');
-      if (data?.code === 'SLOT_EXPIRED' || data?.code === 'SESSION_CLOSED') {
+      if (data?.code === 'SLOT_EXPIRED' || data?.code === 'SLOT_BLOCKED' || data?.code === 'SESSION_CLOSED') {
+        finalMetricsRef.current = null;
+        try { localStorage.removeItem(`iba_typing_autosave_${sessionId}`); } catch { /* ignore storage errors */ }
         setSlotStatus((previous) => previous ? {
           ...previous,
           canStart: false,
@@ -364,6 +384,14 @@ export const StudentDailyTypingPage: React.FC = () => {
                 <p className="font-body text-body-sm text-light-on-surface-variant">
                   Typing sirf assigned batch ki class ke pehle 20 minutes mein hoti hai (Monday–Friday, Pakistan time).
                 </p>
+                <button
+                  type="button"
+                  onClick={() => { void refreshSlotStatus(); }}
+                  disabled={statusLoading}
+                  className="min-h-[34px] px-4 rounded-md bg-light-primary text-light-on-primary font-label text-label-sm disabled:opacity-50"
+                >
+                  Refresh Slot Status
+                </button>
               </div>
             )}
           </>
@@ -387,7 +415,8 @@ export const StudentDailyTypingPage: React.FC = () => {
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {typingLessons.map((lesson) => {
-                const done = mySessions.find((s) => s.lessonNumber === lesson.lessonNumber);
+                const lessonAttempt = mySessions.find((s) => s.lessonNumber === lesson.lessonNumber);
+                const done = lessonAttempt?.status === 'completed' && lessonAttempt.activeSeconds >= DAILY_TYPING_MIN_ACTIVE_SECONDS ? lessonAttempt : null;
                 const isToday = lesson.lessonNumber === currentLesson?.lessonNumber;
                 return (
                   <div
@@ -412,6 +441,8 @@ export const StudentDailyTypingPage: React.FC = () => {
                         <span className="font-label text-label-sm text-success tabular-nums block">
                           {done.wpm} WPM • {done.accuracy}%
                         </span>
+                      ) : lessonAttempt ? (
+                        <span className="font-label text-label-sm text-warning block">Incomplete</span>
                       ) : isToday ? (
                         <span className="font-label text-label-sm text-light-primary block">Active Today</span>
                       ) : (
@@ -463,11 +494,9 @@ export const StudentDailyTypingPage: React.FC = () => {
                 </div>
               )}
               <div className="p-3.5 rounded-lg bg-mist border border-light-outline-variant text-body-sm">
-                <div className="font-label text-label-sm text-midnight-navy">Weak Keys &amp; Fingers Telemetry</div>
+                <div className="font-label text-label-sm text-midnight-navy">Keystroke Diagnostics</div>
                 <div className="text-light-on-surface-variant mt-1">
-                  Keys: <strong>{Array.from(new Set(mySessions.flatMap((s) => s.weakKeys ?? []))).join(', ') || 'None logged'}</strong>
-                  {' · '}
-                  Fingers: <strong>{Array.from(new Set(mySessions.flatMap((s) => s.weakFingers ?? []))).join(', ') || 'Balanced'}</strong>
+                  Weak-key and finger telemetry is not yet stored in the server session record.
                 </div>
               </div>
             </div>
