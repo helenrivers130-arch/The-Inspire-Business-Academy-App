@@ -27,7 +27,7 @@ export const HomePage: React.FC = () => {
   } = useAcademy();
   const [showHallOfFame, setShowHallOfFame] = useState(false);
 
-  const activeStudents = students.filter((s) => s.status === 'active');
+  const activeStudents = students.filter((s) => s.status === 'active' && s.publicShowcaseConsent);
   const scoredStudents = activeStudents
     .map((s) => {
       const metrics = evaluateStudentCompositeMetrics({
