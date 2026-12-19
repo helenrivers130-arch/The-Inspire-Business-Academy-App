@@ -28,7 +28,8 @@
 - [x] Use npm lockfile only; `.npmrc` contains `legacy-peer-deps=true`; remove Bun lockfiles.
 - [x] Pin patched transitive `glob` and `minimatch` dependencies through npm overrides.
 - [x] CI checks TypeScript, unit tests, dependency audit and production build.
-- [~] Latest commits `7cf1ac6` (Student Progress attendance now uses academy-local current date) and `0e4286a` (Admin Settings holiday default now uses academy-local current date) are on `main`; CI runs #380 and #381 were in progress at the last check. Deployment for these exact commits is not yet verified.
+- [x] Commits `7cf1ac6` and `0e4286a` fix stale Student Progress/holiday dates; CI #380/#381 passed and both exact commits deployed successfully with Pages Functions enabled.
+- [~] Latest safety follow-ups `45abbce`/`37172d6`/`173af1b`/`d711b74`/`51698ab`/`d224bf9` disable the misleading browser-only JSON restore, clarify that JSON export is not a database backup, load real active Batch Admin assignments from Supabase, and remove fake browser-generated reset tokens. Their CI/deployment checks are pending.
 - [x] Latest commit `88e6ae9` passed CI #354 and Pages deployment `c88806db-d33f-4367-bbfc-bfa4b2682609`; Pages Functions and both EU R2 bindings are enabled.
 - [x] Keep changes directly on `main`; do not create pull requests.
 
@@ -154,7 +155,7 @@
 - [x] Removed two stale fixed dates: Student Progress now checks attendance using `getAcademyToday()`; Admin Settings initializes new holiday dates using `getAcademyToday()`.
 - [~] CI #380 and #381 passed; the two date-fix commits have successful Pages deployments with Functions enabled.
 - [ ] Persist Lecture Archive, syllabus pacing/checkpoints, Hall of Fame snapshots and spotlight settings; replace local-only state with database-backed operations and scoped RLS.
-- [ ] Complete Batch Admin assignment management against `batch_admin_assignments`; do not issue fake reset tokens or create Auth users without a secure server-side provisioning flow.
+- [~] Active Batch Admin assignments now load from `batch_admin_assignments`; no assignments currently exist. Assignment creation and secure Auth provisioning/reset still need implementation.
 - [ ] Complete typing weak-key/finger diagnostics and lesson editor. Certificate issuance must remain gated until completion criteria are explicitly configured and audited.
 - [!] Parent portal conflict remains: PRD explicitly says no parent accounts while the app currently exposes a parent portal/magic-link flow. Do not broaden or remove that feature without owner decision.
 
