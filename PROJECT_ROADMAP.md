@@ -97,7 +97,9 @@
 
 - [x] Verified no demo operational rows or R2 objects are present; no destructive cleanup was necessary.
 - [x] Replaced fixed dates in Student Progress attendance and Admin Settings holiday default with the academy-local current date.
-- [ ] Persist Lecture Archive, syllabus/checkpoint progress, Hall of Fame and Batch Admin assignment workflows.
+- [x] Disabled the misleading browser-only JSON restore and clarified that local JSON export is not a complete database backup.
+- [~] Batch Admin assignments now load from the live table; fake browser-generated reset tokens were removed. Secure account provisioning/reset is still pending.
+- [ ] Persist Lecture Archive, syllabus/checkpoint progress and Hall of Fame. Active Batch Admin assignments now load from Supabase; assignment creation and secure Auth provisioning/reset remain pending.
 - [ ] Complete remaining typing diagnostics/editor and configure certificate rules before issuance.
 - [!] Parent portal is inconsistent with PRD's “No parent accounts” rule; leave the existing flow unchanged pending owner decision.
 
