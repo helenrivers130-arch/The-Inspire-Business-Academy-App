@@ -1181,15 +1181,22 @@ export const AdminStudentsPage: React.FC = () => {
                             Generate 24h Parent Link
                           </button>
                           <a
-                            href={buildWeeklyParentWhatsAppDigest({
+                            href={generatedParentToken ? buildWeeklyParentWhatsAppDigest({
                               student: selectedStudent,
                               evalMetrics: studentSummary.evalMetrics,
                               remainingBalance: studentSummary.remaining,
-                              magicLink: `${window.location.origin}/parent/${generatedParentToken || 'demo-parent-hira-104'}`,
-                            })}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="min-h-[38px] px-4 rounded-lg bg-inspire-teal text-midnight-navy font-label text-label-sm inline-flex items-center gap-1.5"
+                              magicLink: `${window.location.origin}/parent/${generatedParentToken}`,
+                            }) : '#'}
+                            onClick={(event) => {
+                              if (!generatedParentToken) {
+                                event.preventDefault();
+                                setActionBanner('Pehle Generate 24h Parent Link par click karein; koi demo link use nahi hota.');
+                              }
+                            }}
+                            target={generatedParentToken ? '_blank' : undefined}
+                            rel={generatedParentToken ? 'noopener noreferrer' : undefined}
+                            aria-disabled={!generatedParentToken}
+                            className={`min-h-[38px] px-4 rounded-lg bg-inspire-teal text-midnight-navy font-label text-label-sm inline-flex items-center gap-1.5 ${generatedParentToken ? '' : 'opacity-50 cursor-not-allowed'}`}
                           >
                             <span className="material-symbols-outlined text-[16px]">chat</span>
                             <span>Send Weekly Digest</span>
