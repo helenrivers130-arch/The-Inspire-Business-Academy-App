@@ -2372,7 +2372,6 @@ export const AdminStudentsPage: React.FC = () => {
                                         setEditingCertId(c.id);
                                         setEditCertTitle(c.credentialTitle);
                                         setEditCertDate(c.issuedAt);
-                                        setEditCertMetrics(c.metricsSummary || '');
                                       }}
                                       className="min-h-[32px] px-3 rounded border border-midnight-navy/30 font-label text-label-sm text-midnight-navy"
                                     >
