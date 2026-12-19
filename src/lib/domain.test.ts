@@ -424,18 +424,16 @@ test('parseDailyTestJson validates sample and rejects malformed tests', () => {
     JSON.stringify({
       title: 'Quick Quiz',
       batchNumber: 2,
-      questions: [
-        {
-          question: '2 + 2 = ?',
-          options: [
-            { key: 'A', text: '3' },
-            { key: 'B', text: '4' },
-            { key: 'C', text: '5' },
-            { key: 'D', text: '6' },
-          ],
-          correctIndex: 1,
-        },
-      ],
+      questions: Array.from({ length: 20 }, (_, index) => ({
+        question: `2 + 2 = ? #${index + 1}`,
+        options: [
+          { key: 'A', text: '3' },
+          { key: 'B', text: '4' },
+          { key: 'C', text: '5' },
+          { key: 'D', text: '6' },
+        ],
+        correctIndex: 1,
+      })),
     })
   );
   assert.equal(flexible.ok, true);
