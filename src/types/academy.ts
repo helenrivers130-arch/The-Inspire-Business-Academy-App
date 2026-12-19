@@ -297,6 +297,7 @@ export interface PortfolioProject {
   mediaType?: 'photo' | 'video' | 'link';
   createdAt?: string;
   imageUrl: string;
+  imageMediaId?: string;
   externalVideoUrl?: string;
   liveUrl?: string;
   visibility: 'private' | 'public';
