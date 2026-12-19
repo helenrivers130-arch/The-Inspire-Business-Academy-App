@@ -186,6 +186,11 @@ export const StudentDailyTestPage: React.FC = () => {
     }
   };
 
+  useEffect(() => {
+    if (secondsLeft !== 0 || currentAttempt?.status !== 'in_progress' || !isOnline || isSubmitting) return;
+    void handleSubmit();
+  }, [secondsLeft, currentAttempt?.id, currentAttempt?.status, isOnline, isSubmitting]);
+
   const mm = String(Math.floor(secondsLeft / 60)).padStart(2, '0');
   const ss = String(secondsLeft % 60).padStart(2, '0');
 
@@ -388,7 +393,7 @@ export const StudentDailyTestPage: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => { setSubmitError(''); setConfirmOpen(true); }}
-                        disabled={!isOnline || isSubmitting || currentAttempt?.status !== 'in_progress' || secondsLeft <= 0}
+                        disabled={!isOnline || isSubmitting || currentAttempt?.status !== 'in_progress' || (secondsLeft <= 0 && !submitError)}
                         className="min-h-[44px] px-5 rounded bg-midnight-navy text-pure-white font-label text-label-md disabled:opacity-50 disabled:cursor-not-allowed"
                       >
                         Submit Test
