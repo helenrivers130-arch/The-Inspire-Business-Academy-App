@@ -27,9 +27,12 @@ export const AdminReportsPage: React.FC = () => {
     holidays,
     wpmConfig,
     installmentPlans,
+    saveReportAndRankingSnapshot,
   } = useAcademy();
 
   const [selectedMonth, setSelectedMonth] = useState<string>(() => getAcademyToday().slice(0, 7));
+  const [snapshotSaving, setSnapshotSaving] = useState(false);
+  const [snapshotMessage, setSnapshotMessage] = useState('');
   const monthOptions = useMemo(() => {
     const current = getAcademyToday().slice(0, 7);
     const base = new Date(`${current}-01T00:00:00.000Z`);
@@ -114,6 +117,62 @@ export const AdminReportsPage: React.FC = () => {
   const whatsappSummary = `The Inspire Business Academy (${monthLabel} Report)\nActive Students: ${activeStudents.length}\nExpected Fees: ${formatPKR(expectedFees)}\nCollected (${monthLabel}): ${formatPKR(collectedTotal)}\nRemaining Fees: ${formatPKR(remainingFees)}\nExpenses: ${formatPKR(monthExpenses)}\nNet Cash Position: ${formatPKR(netCashPosition)}\nStudent of the Month: ${studentOfMonth?.student.fullName ?? 'N/A'} (${studentOfMonth?.score ?? 0}%)`;
   const whatsappUrl = buildWhatsAppReportDraftUrl('923093534289', whatsappSummary);
 
+  const saveSnapshot = async () => {
+    if (ranked.length === 0) {
+      setSnapshotMessage('Verified student ranking data nahi; empty snapshot save nahi kiya ja sakta.');
+      return;
+    }
+    const [year, month] = selectedMonth.split('-').map(Number);
+    const periodStart = `${selectedMonth}-01`;
+    const periodEnd = new Date(Date.UTC(year, month, 0)).toISOString().slice(0, 10);
+    const scopeType = isSuperAdmin ? 'academy' as const : 'batch' as const;
+    const batchId = isSuperAdmin ? null : session?.batchId ?? null;
+    setSnapshotSaving(true);
+    setSnapshotMessage('');
+    try {
+      const result = await saveReportAndRankingSnapshot({
+        periodMonth: selectedMonth,
+        periodStart,
+        periodEnd,
+        scopeType,
+        batchId,
+        reportPayload: {
+          monthLabel,
+          activeStudentCount: activeStudents.length,
+          leftStudentCount: leftStudents.length,
+          expectedFees,
+          collectedTotal,
+          remainingFees,
+          monthExpenses,
+          netCashPosition,
+          avgDailyTestPercent,
+          avgEnWpm,
+          avgUrWpm,
+          studentOfMonth: studentOfMonth ? {
+            studentId: studentOfMonth.student.id,
+            studentName: studentOfMonth.student.fullName,
+            score: studentOfMonth.score,
+          } : null,
+        },
+        rankings: ranked.map((item, index) => ({
+          studentId: item.student.id,
+          rank: index + 1,
+          typingScore: item.metrics.unifiedTypingScore,
+          testScore: item.metrics.dailyTestAverage,
+          diaryScore: item.metrics.diaryCompletionRate,
+          attendanceScore: item.metrics.attendanceConsistency,
+          punctualityScore: item.metrics.punctualityScore,
+          overallScore: item.metrics.compositeScore,
+        })),
+      });
+      setSnapshotMessage(`Report snapshot saved. ${result.rankingRowsSaved} ranking rows archived.`);
+    } catch (error) {
+      setSnapshotMessage(error instanceof Error ? error.message : 'Snapshot save nahi hua.');
+    } finally {
+      setSnapshotSaving(false);
+    }
+  };
+
   const exportCsv = () => {
     const rows = [
       ['Report Month', monthLabel],
@@ -181,6 +240,15 @@ export const AdminReportsPage: React.FC = () => {
             </button>
             <button
               type="button"
+              onClick={() => void saveSnapshot()}
+              disabled={snapshotSaving || ranked.length === 0 || (!isSuperAdmin && !session?.batchId)}
+              className="min-h-[40px] px-4 rounded-lg bg-midnight-navy text-pure-white font-label text-label-sm inline-flex items-center gap-1.5 disabled:opacity-50"
+            >
+              <span className="material-symbols-outlined text-[18px]">archive</span>
+              <span>{snapshotSaving ? 'Saving…' : 'Save Snapshot'}</span>
+            </button>
+            <button
+              type="button"
               onClick={exportCsv}
               className="min-h-[40px] px-4 rounded-lg border border-light-outline-variant text-midnight-navy font-label text-label-sm inline-flex items-center gap-1.5"
             >
@@ -197,6 +265,7 @@ export const AdminReportsPage: React.FC = () => {
               <span>WhatsApp Summary Draft</span>
             </a>
           </div>
+          {snapshotMessage && <p role="status" className="w-full text-body-sm text-midnight-navy">{snapshotMessage}</p>}
         </section>
 
         {/* 14-Section Official Report Document */}
