@@ -3,7 +3,7 @@
 Last updated: 2026-12-19  
 Repository: https://github.com/helenrivers130-arch/The-Inspire-Business-Academy-App  
 Working branch: `main`  
-Current main commit at this checkpoint: `0e4286a126bdaae554dc62542ef69fd575c2ba0e` (Admin Settings date default fix); preceding code fix `7cf1ac6a53bd0b45b90bbf41237808a2b5853f8c` updates Student Progress attendance date. CI #380/#381 were in progress at last check; exact-commit Pages deployment not yet verified.
+Current main commit at this checkpoint: `0e4286a126bdaae554dc62542ef69fd575c2ba0e` (Admin Settings date default fix); preceding code fix `7cf1ac6a53bd0b45b90bbf41237808a2b5853f8c` updates Student Progress attendance date. CI #380/#381 passed; both exact commits deployed successfully with Pages Functions enabled.
 
 ## 1. Project and infrastructure
 
