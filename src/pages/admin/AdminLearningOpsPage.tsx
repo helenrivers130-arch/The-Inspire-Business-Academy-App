@@ -82,6 +82,7 @@ export const AdminLearningOpsPage: React.FC = () => {
   } = useAcademy();
 
   const [activeTab, setActiveTab] = useState<OpsTab>('tests');
+  const [persistenceError, setPersistenceError] = useState<string | null>(null);
   const isSuperAdmin = session?.role === 'super_admin';
   const visibleIds = new Set(visibleStudents.map((s) => s.id));
   const defaultBatch = (session?.assignedBatchNumber ?? 1) as BatchNumber;
@@ -386,7 +387,11 @@ export const AdminLearningOpsPage: React.FC = () => {
     return dailyTests.filter((dt) => {
       if (testStatusFilter !== 'all' && dt.status !== testStatusFilter) return false;
       if (!q) return true;
-      return (
+      if (persistenceError) {
+    // Keep the error visible until the admin dismisses it.
+  }
+
+  return (
         dt.title.toLowerCase().includes(q) ||
         dt.date.includes(q) ||
         dt.questions.some((qs) => qs.prompt.toLowerCase().includes(q))
@@ -481,7 +486,7 @@ export const AdminLearningOpsPage: React.FC = () => {
     );
   };
 
-  const handlePublishLecture = (e: React.FormEvent) => {
+  const handlePublishLecture = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!isExternalYouTubeOrDriveUrl(lecVideoUrl)) {
       setLecMsg(
@@ -490,7 +495,8 @@ export const AdminLearningOpsPage: React.FC = () => {
       return;
     }
     const matchingNode = syllabusNodes.find((n) => n.moduleCode === lecModule) ?? syllabusNodes[0];
-    addLectureArchiveEntry({
+    try {
+      await addLectureArchiveEntry({
       date: lecDate,
       batchScope: isSuperAdmin ? lecBatchScope : defaultBatch,
       moduleCode: lecModule,
@@ -506,6 +512,10 @@ export const AdminLearningOpsPage: React.FC = () => {
       revisionPrompt: lecRevision.trim() || 'Kal ke Daily Test se pehle aham points revise karein.',
       attachedResourceIds: resources[0] ? [resources[0].id] : [],
     });
+    } catch (error) {
+      setLecMsg(error instanceof Error ? error.message : 'Lecture save nahi hui.');
+      return;
+    }
     setLecTitle('');
     setLecVideoUrl('');
     setLecSummary('');
@@ -592,6 +602,12 @@ export const AdminLearningOpsPage: React.FC = () => {
   return (
     <AdminShell title="Learning Operations Studio">
       <div className="flex flex-col gap-4">
+        {persistenceError && (
+          <div role="alert" className="rounded-lg border border-red-300 bg-red-50 p-3 text-sm text-red-900">
+            {persistenceError}
+            <button type="button" onClick={() => setPersistenceError(null)} className="ml-3 underline">Dismiss</button>
+          </div>
+        )}
         {/* Studio Hero Banner */}
         <section className="rounded-xl bg-gradient-to-r from-[#0B1633] via-[#1E3A8A] to-[#0F766E] text-pure-white p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3 shadow-sm">
           <div className="flex flex-col gap-1 max-w-2xl">
@@ -2125,7 +2141,7 @@ export const AdminLearningOpsPage: React.FC = () => {
                           <button
                             type="button"
                             disabled={idx === 0}
-                            onClick={() => reorderSyllabusNode(node.id, 'up')}
+                            onClick={() => { void reorderSyllabusNode(node.id, 'up').catch((error) => setPersistenceError(error instanceof Error ? error.message : 'Syllabus reorder failed.')); }}
                             className="min-h-[34px] px-2.5 rounded border border-light-outline-variant bg-light-surface font-label text-label-sm disabled:opacity-40"
                           >
                             ↑ Up
@@ -2133,7 +2149,7 @@ export const AdminLearningOpsPage: React.FC = () => {
                           <button
                             type="button"
                             disabled={idx === syllabusNodes.length - 1}
-                            onClick={() => reorderSyllabusNode(node.id, 'down')}
+                            onClick={() => { void reorderSyllabusNode(node.id, 'down').catch((error) => setPersistenceError(error instanceof Error ? error.message : 'Syllabus reorder failed.')); }}
                             className="min-h-[34px] px-2.5 rounded border border-light-outline-variant bg-light-surface font-label text-label-sm disabled:opacity-40"
                           >
                             ↓ Down
@@ -2155,7 +2171,7 @@ export const AdminLearningOpsPage: React.FC = () => {
                             <button
                               key={bn}
                               type="button"
-                              onClick={() => toggleSyllabusBatchCompletion(node.id, batchKey)}
+                              onClick={() => { void toggleSyllabusBatchCompletion(node.id, batchKey).catch((error) => setPersistenceError(error instanceof Error ? error.message : 'Batch pacing save failed.')); }}
                               className={`min-h-[32px] px-3 rounded-lg font-label text-label-sm border ${
                                 completed
                                   ? 'bg-inspire-teal text-midnight-navy border-inspire-teal font-bold'
@@ -2183,7 +2199,7 @@ export const AdminLearningOpsPage: React.FC = () => {
                               ...node.checkpointRule,
                               minTestPercent: Number(e.target.value) || 0,
                             };
-                            updateSyllabusCheckpointRule(node.id, updated);
+                            void updateSyllabusCheckpointRule(node.id, updated).catch((error) => setPersistenceError(error instanceof Error ? error.message : 'Checkpoint rule save failed.'));
                           }}
                           className="min-h-[34px] rounded border border-light-outline-variant bg-light-surface px-2 tabular-nums"
                         />
@@ -2268,14 +2284,14 @@ export const AdminLearningOpsPage: React.FC = () => {
             <form
               onSubmit={(e) => {
                 e.preventDefault();
-                updateWpmConfig({
+                void updateWpmConfig({
                   enMinWpm,
                   urMinWpm,
                   minAccuracy: minAcc,
                   weeklyTestThreshold: wkTestMin,
                   monthlyTestThreshold: moTestMin,
-                });
-                setSpotMsg('WPM benchmarks aur Student of Week/Month thresholds save ho gaye.');
+                }).then(() => setSpotMsg('WPM benchmarks aur Student of Week/Month thresholds save ho gaye.'))
+                  .catch((error) => setPersistenceError(error instanceof Error ? error.message : 'WPM settings save failed.'));
               }}
               className="bg-light-surface border border-light-outline-variant rounded-xl overflow-hidden"
             >
@@ -2509,17 +2525,15 @@ export const AdminLearningOpsPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => {
-                      setSpotlightOverride({
+                      void setSpotlightOverride({
                         weekStudentIds: wkStuIds,
                         monthStudentIds: moStuIds,
                         weekStudentId: wkStuIds[0] || undefined,
                         monthStudentId: moStuIds[0] || undefined,
                         weekNote: spotWeekNote.trim() || undefined,
                         monthNote: spotMonthNote.trim() || undefined,
-                      });
-                      setSpotMsg(
-                        `Spotlight selection (${wkStuIds.length || 'Auto'} Week, ${moStuIds.length || 'Auto'} Month) save aur Home Page par publish ho gayi.`
-                      );
+                      }).then(() => setSpotMsg(`Spotlight selection (${wkStuIds.length || 'Auto'} Week, ${moStuIds.length || 'Auto'} Month) saved and published.`))
+                        .catch((error) => setPersistenceError(error instanceof Error ? error.message : 'Spotlight save failed.'));
                     }}
                     className="min-h-[42px] px-4 rounded-lg bg-midnight-navy text-pure-white font-label text-label-sm font-bold"
                   >
@@ -2534,7 +2548,7 @@ export const AdminLearningOpsPage: React.FC = () => {
                           ? activePool.filter((s) => wkStuIds.includes(s.id))
                           : activePool.slice(0, 1);
                       if (selectedWeekStudents.length === 0) return;
-                      selectedWeekStudents.forEach((targetStu) => {
+                      void Promise.all(selectedWeekStudents.map(async (targetStu) => {
                         const batchObj = BATCHES.find((b) => b.batchNumber === targetStu.batchNumber);
                         const metrics = evaluateStudentCompositeMetrics({
                           student: targetStu,
@@ -2545,7 +2559,7 @@ export const AdminLearningOpsPage: React.FC = () => {
                           holidays,
                           wpmConfig,
                         });
-                        archiveSpotlightToHallOfFame({
+                        await archiveSpotlightToHallOfFame({
                           cycleType: 'week',
                           cycleLabel: `Week of ${getAcademyToday()}`,
                           studentId: targetStu.id,
@@ -2555,10 +2569,8 @@ export const AdminLearningOpsPage: React.FC = () => {
                           highlightSummary:
                             spotWeekNote.trim() || 'Archived from the calculated academy performance score',
                         });
-                      });
-                      setSpotMsg(
-                        `${selectedWeekStudents.map((s) => s.fullName).join(', ')} Public Hall of Fame mein archive ho gaye.`
-                      );
+                      })).then(() => setSpotMsg(`${selectedWeekStudents.map((s) => s.fullName).join(', ')} Hall of Fame mein archive ho gaye.`))
+                        .catch((error) => setPersistenceError(error instanceof Error ? error.message : 'Hall of Fame archive failed.'));
                     }}
                     className="min-h-[42px] px-4 rounded-lg bg-inspire-teal text-midnight-navy font-label text-label-sm font-bold"
                   >
