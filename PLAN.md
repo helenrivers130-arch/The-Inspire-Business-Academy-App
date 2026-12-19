@@ -1,6 +1,6 @@
 # The Inspire Business Academy App — Execution Plan
 
-**Last reviewed:** 2026-12-19  
+**Last reviewed:** 2026-12-19 19:43 PKT  
 **Working branch:** `main` only  
 **Overall status:** Secure Supabase foundation, Cloudflare Pages/R2 runtime and several database-backed workflows are implemented. The application is **not yet production-ready**: owner Auth settings, real end-to-end workflows, remaining modules and manual acceptance are still outstanding.
 
@@ -28,7 +28,7 @@
 - [x] Use npm lockfile only; `.npmrc` contains `legacy-peer-deps=true`; remove Bun lockfiles.
 - [x] Pin patched transitive `glob` and `minimatch` dependencies through npm overrides.
 - [x] CI checks TypeScript, unit tests, dependency audit and production build.
-- [x] Latest code CI run #354 for `88e6ae9` passed: TypeScript check, unit tests, dependency audit step and production build.
+- [~] Latest commits `7cf1ac6` (Student Progress attendance now uses academy-local current date) and `0e4286a` (Admin Settings holiday default now uses academy-local current date) are on `main`; CI runs #380 and #381 were in progress at the last check. Deployment for these exact commits is not yet verified.
 - [x] Latest commit `88e6ae9` passed CI #354 and Pages deployment `c88806db-d33f-4367-bbfc-bfa4b2682609`; Pages Functions and both EU R2 bindings are enabled.
 - [x] Keep changes directly on `main`; do not create pull requests.
 
@@ -38,7 +38,7 @@
 - [x] Confirm the specified owner Auth account exists and assign its protected `super_admin` role.
 - [x] Apply 54 forward-only Supabase migrations; all 54 applied versions match timestamped SQL files in `supabase/migrations/`.
 - [x] Verify 44 public base tables, 98 public RLS policies and 0 public tables without RLS.
-- [x] Confirm no demo operational records: students 0, inquiries 0, diary entries 0, fee payments 0, attendance 0, typing sessions 0, typing heartbeats 0, student admin notes 0 and manual award badges 0. Ten typing lessons are curriculum content, not demo student records.
+- [x] Live row-count audit of all 44 public tables: operational/test record tables are empty (students, admissions inquiries, attendance, diary, fees/installments, expenses, tests/attempts, resources, announcements, portfolio, holidays, typing sessions/heartbeats, notes, badges, certificates, snapshots and read/progress receipts). No demo operational records were found to delete. Retained academy configuration: 4 batches, 100 class-schedule rows, 10 courses, 12 course modules/program modules, 1 All-in-One program, 6 expense categories, 10 published typing curriculum lessons, 4 academy settings, 1 owner profile and 1 Super Admin role. These are configuration/curriculum, not demo student records.
 - [x] Create private and public R2 buckets in EU jurisdiction.
 - [x] Configure Pages project with Supabase public URL/anon key variables and R2 bindings.
 - [x] Latest code Pages deployment for `cbc0825` completed successfully (`87478e23-5668-46f7-a2c6-8dfc4a026205`) with `uses_functions=true` and both EU R2 bindings.
@@ -147,6 +147,16 @@
 - [ ] Run a complete role/batch isolation review across every API and table.
 - [ ] Run a production smoke test for health, auth, student invite, admissions, diary, fees and R2.
 - [ ] Obtain owner manual acceptance; do not mark production-ready before it is received.
+
+## Latest continuation checkpoint (2026-12-19)
+
+- [x] Audited all public-table row counts directly in the live Supabase project before any cleanup. No demo/student/transactional records existed, so no DELETE/TRUNCATE was run. Permanent academy setup and the 10 typing lessons were preserved.
+- [x] Removed two stale fixed dates: Student Progress now checks attendance using `getAcademyToday()`; Admin Settings initializes new holiday dates using `getAcademyToday()`.
+- [~] CI #380 (`7cf1ac6`) and #381 (`0e4286a`) were running when this document was updated; confirm both before calling the date fixes verified. Exact-commit Cloudflare deployment is also pending verification.
+- [ ] Persist Lecture Archive, syllabus pacing/checkpoints, Hall of Fame snapshots and spotlight settings; replace local-only state with database-backed operations and scoped RLS.
+- [ ] Complete Batch Admin assignment management against `batch_admin_assignments`; do not issue fake reset tokens or create Auth users without a secure server-side provisioning flow.
+- [ ] Complete typing weak-key/finger diagnostics and lesson editor. Certificate issuance must remain gated until completion criteria are explicitly configured and audited.
+- [!] Parent portal conflict remains: PRD explicitly says no parent accounts while the app currently exposes a parent portal/magic-link flow. Do not broaden or remove that feature without owner decision.
 
 ## Immediate next actions
 
