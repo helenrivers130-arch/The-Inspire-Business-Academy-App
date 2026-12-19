@@ -100,6 +100,7 @@ export interface DailyTest {
   title: string;
   durationSeconds: number;
   status: 'published' | 'closed' | 'draft';
+  answerKeyReleased?: boolean;
   questions: DailyTestQuestion[];
 }
 
