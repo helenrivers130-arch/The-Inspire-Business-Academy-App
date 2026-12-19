@@ -52,7 +52,7 @@ export const AdminSettingsPage: React.FC = () => {
         )}
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          {/* Four Isolated Batch Admins + Single-Use Reset Tokens */}
+          {/* Live Batch Admin Assignments */}
           <section className="lg:col-span-6 bg-light-surface border border-light-outline-variant rounded-xl p-6 flex flex-col gap-4">
             <h2 className="font-headline text-title-lg text-midnight-navy">
               4 Isolated Batch Admin Assignments
@@ -62,6 +62,11 @@ export const AdminSettingsPage: React.FC = () => {
             </p>
 
             <div className="flex flex-col gap-3">
+              {batchAdmins.length === 0 && (
+                <p className="rounded-lg border border-dashed border-light-outline-variant p-4 font-body text-body-sm text-light-on-surface-variant">
+                  Abhi koi active Batch Admin assignment database mein maujood nahi.
+                </p>
+              )}
               {batchAdmins.map((ba) => {
                 const batch = BATCHES.find((b) => b.batchNumber === ba.batchNumber);
                 return (
@@ -77,7 +82,7 @@ export const AdminSettingsPage: React.FC = () => {
                     </div>
                     <div className="flex items-center gap-2">
                       <span className="font-label text-label-sm text-inspire-teal uppercase">{ba.status}</span>
-                      <span className="font-label text-label-xs text-light-on-surface-variant">Account reset uses Supabase Auth</span>}
+                      <span className="font-label text-label-xs text-light-on-surface-variant">Supabase Auth reset</span>
                     </div>
                   </div>
                 );
