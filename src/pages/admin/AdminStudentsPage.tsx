@@ -134,7 +134,7 @@ export const AdminStudentsPage: React.FC = () => {
   // Quick Fee Payment & Receipt inline edit
   const [showAddPayForm, setShowAddPayForm] = useState(false);
   const [payAmount, setPayAmount] = useState('5000');
-  const [payDate, setPayDate] = useState('2026-12-18');
+  const [payDate, setPayDate] = useState(getAcademyToday());
   const [payMethod, setPayMethod] = useState<FeePayment['method']>('cash');
   const [payRef, setPayRef] = useState('');
   const [payLabel, setPayLabel] = useState('');
