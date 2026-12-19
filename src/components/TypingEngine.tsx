@@ -581,7 +581,7 @@ export const TypingEngine: React.FC<Props> = ({
             <button
               type="button"
               onClick={handleRestart}
-              disabled={mode === 'student' && status !== 'ready'}
+              disabled={mode === 'student' && (status !== 'ready' || Boolean(autosaveKey))}
               className="min-h-[30px] px-2.5 rounded-sm border border-light-outline-variant text-midnight-navy font-label text-[11.5px] inline-flex items-center gap-1 hover:bg-mist transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
             >
               <span className="material-symbols-outlined text-[15px]" aria-hidden="true">refresh</span>
@@ -638,7 +638,7 @@ export const TypingEngine: React.FC<Props> = ({
                   : 'Practice Mukammal — Nateeja'}
               </div>
               <p className="font-body text-[12px] text-midnight-navy tabular-nums">
-                Speed: <strong>{stats.wpm} WPM</strong> • Accuracy: <strong>{stats.accuracy}%</strong> • Errors:{' '}
+                {mode === 'student' ? 'Live preview:' : 'Speed:'} <strong>{stats.wpm} WPM</strong> • Accuracy: <strong>{stats.accuracy}%</strong> • Errors:{' '}
                 <strong>{stats.errors}</strong> • Active Time: <strong>{formatClock(activeSeconds)}</strong>
               </p>
             </div>
