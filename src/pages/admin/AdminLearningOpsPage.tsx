@@ -387,11 +387,7 @@ export const AdminLearningOpsPage: React.FC = () => {
     return dailyTests.filter((dt) => {
       if (testStatusFilter !== 'all' && dt.status !== testStatusFilter) return false;
       if (!q) return true;
-      if (persistenceError) {
-    // Keep the error visible until the admin dismisses it.
-  }
-
-  return (
+      return (
         dt.title.toLowerCase().includes(q) ||
         dt.date.includes(q) ||
         dt.questions.some((qs) => qs.prompt.toLowerCase().includes(q))
