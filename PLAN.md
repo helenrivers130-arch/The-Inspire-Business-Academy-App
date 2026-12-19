@@ -28,8 +28,8 @@
 - [x] Use npm lockfile only; `.npmrc` contains `legacy-peer-deps=true`; remove Bun lockfiles.
 - [x] Pin patched transitive `glob` and `minimatch` dependencies through npm overrides.
 - [x] CI checks TypeScript, unit tests, dependency audit and production build.
-- [x] Latest CI for `19c055d` passed: TypeScript, 27 unit tests, production build and npm audit.
-- [~] Latest verified `main` commit `19c055d` has a successful CI run and matching Cloudflare Pages deployment.
+- [x] Latest CI run #275 for `83cb6b0` passed: TypeScript, 27 unit tests, production build and npm audit.
+- [~] Latest `main` commit `83cb6b0` has successful CI run #275 and matching Cloudflare Pages production deployment `e7c77533-cd30-46e6-83fc-1c62d4fc86e3`; deploy stage succeeded and Pages Functions are enabled.
 - [x] Keep changes directly on `main`; do not create pull requests.
 
 ## 2. Live infrastructure baseline
@@ -106,7 +106,7 @@
 - [x] `POST /api/v1/admissions` — public proxy to admissions Edge Function.
 - [x] R2 media bytes stay in Cloudflare R2; Supabase stores metadata/object keys only.
 - [x] Pages environment has public Supabase URL/anon key only; no service-role key or R2 credential is in frontend/GitHub.
-- [~] Latest Pages deployment for `19c055d` succeeded (`f618bc0e-b498-4995-a785-0b1c2da6c88b`); Functions and both EU R2 bindings are enabled.
+- [~] Latest Pages deployment for `83cb6b0` succeeded (`e7c77533-cd30-46e6-83fc-1c62d4fc86e3`); build and deploy stages succeeded, Functions and both EU R2 bindings are enabled.
 - [ ] Live-test upload/read/delete for private R2 objects with student, Batch Admin and Super Admin roles.
 - [!] Configure a public-media custom domain only after owner/domain approval; keep private media inaccessible publicly.
 
@@ -137,8 +137,8 @@
 
 ## 10. Security and quality follow-up
 
-- [x] Security advisor no longer reports public execution on the RLS auto-enable function. One informational finding is the intentionally private `admission_submission_limits` table with no client policies; leaked-password protection remains disabled.
-- [x] Current security warning count: one — leaked-password protection disabled.
+- [x] Security advisor no longer reports public execution on the RLS auto-enable function. Current findings: four authenticated-callable SECURITY DEFINER daily-test RPCs (reviewed for explicit student auth/role checks; retain only authenticated grants), leaked-password protection disabled, and one informational finding for the intentionally private `admission_submission_limits` table with no client policies.
+- [x] Current security findings include the leaked-password protection warning plus four SECURITY DEFINER daily-test RPC warnings; the private rate-limit table finding is informational.
 - [x] Performance advisor currently reports 35 multiple-permissive-policy warnings and 56 unindexed foreign-key findings; review in focused, non-weakening migrations.
 - [ ] Review/consolidate the remaining 35 permissive-policy warnings without weakening RLS.
 - [ ] Verify Supabase backup/recovery settings before real operational data is entered.
@@ -148,7 +148,7 @@
 
 ## Immediate next actions
 
-1. Continue remaining modules and production verification; latest CI and deployment for `9119bd2` are verified successful.
+1. Continue remaining modules and production verification; latest CI run #275 and Cloudflare deployment for `83cb6b0` are verified successful.
 2. Manually configure Supabase Auth Site URL/redirect allowlist and enable leaked-password protection.
 3. Live-test student invite, admissions, attendance, diary/R2 and fees using authorized test accounts; do not create fake production data.
 4. Implement receipt verification and Turnstile if approved.
