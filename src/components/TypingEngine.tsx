@@ -544,6 +544,7 @@ export const TypingEngine: React.FC<Props> = ({
           rows={2}
           dir={typingLang === 'ur' ? 'rtl' : 'ltr'}
           value={typedText}
+          maxLength={passage.length}
           onChange={(e) => handleInputChange(e.target.value)}
           placeholder={
             typingLang === 'ur'
