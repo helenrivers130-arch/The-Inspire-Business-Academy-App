@@ -1,6 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  DAILY_TYPING_MIN_ACTIVE_SECONDS,
   getTypingFingerGuide,
   type LanguageCode,
 } from '../lib/domain';
@@ -643,7 +642,6 @@ export const TypingEngine: React.FC<Props> = ({
               <div className="font-headline text-[13px] text-midnight-navy font-bold">
                 {mode === 'student'
                   ? 'Session submit ho gaya; server result confirm ho raha hai.'
-                    : 'Session submit ho gaya; server result confirm ho raha hai.'
                   : 'Practice Mukammal — Nateeja'}
               </div>
               <p className="font-body text-[12px] text-midnight-navy tabular-nums">
