@@ -229,9 +229,9 @@ interface AcademyContextValue {
   exportBackupJson: () => string;
   importBackupJson: (jsonText: string) => { ok: boolean; message: string };
   // Admin-manual Student Profile sub-records
-  addStudentNote: (studentId: string, title: string, content: string) => StudentAdminNote;
-  updateStudentNote: (noteId: string, title: string, content: string) => boolean;
-  deleteStudentNote: (noteId: string) => boolean;
+  addStudentNote: (studentId: string, title: string, content: string) => Promise<StudentAdminNote>;
+  updateStudentNote: (noteId: string, title: string, content: string) => Promise<boolean>;
+  deleteStudentNote: (noteId: string) => Promise<boolean>;
   addStudentBadge: (
     studentId: string,
     payload: Pick<StudentAwardBadge, 'title' | 'badgeType' | 'description'>
@@ -239,8 +239,8 @@ interface AcademyContextValue {
   updateStudentBadge: (
     badgeId: string,
     payload: Pick<StudentAwardBadge, 'title' | 'description'>
-  ) => boolean;
-  deleteStudentBadge: (badgeId: string) => boolean;
+  ) => Promise<boolean>;
+  deleteStudentBadge: (badgeId: string) => Promise<boolean>;
   issueCertificate: (studentId: string, credentialTitle: string) => Promise<CertificateRecord | null>;
   updateCertificate: (
     certId: string,
@@ -354,6 +354,52 @@ export const AcademyProvider: React.FC<{ children: React.ReactNode }> = ({ child
   useEffect(() => {
     void refreshTypingData();
   }, [refreshTypingData]);
+
+  const refreshStudentAdminRecords = React.useCallback(async () => {
+    const client = supabase;
+    if (!client || !session) {
+      setStudentNotes([]);
+      setStudentBadges([]);
+      return;
+    }
+
+    const [notesResult, badgesResult] = await Promise.all([
+      client
+        .from('student_admin_notes')
+        .select('id,student_id,title,content,created_by_name,created_at,updated_at')
+        .order('created_at', { ascending: false }),
+      client
+        .from('student_award_badges')
+        .select('id,student_id,title,badge_type,description,awarded_at,awarded_by_name')
+        .order('awarded_at', { ascending: false }),
+    ]);
+
+    setStudentNotes(notesResult.error ? [] : (notesResult.data ?? []).map((row) => ({
+      id: row.id,
+      studentId: row.student_id,
+      title: row.title,
+      content: row.content,
+      createdAt: String(row.created_at).slice(0, 10),
+      updatedAt: String(row.updated_at).slice(0, 10),
+      createdBy: row.created_by_name,
+      origin: 'admin_manual' as const,
+    })));
+
+    setStudentBadges(badgesResult.error ? [] : (badgesResult.data ?? []).map((row) => ({
+      id: row.id,
+      studentId: row.student_id,
+      title: row.title,
+      badgeType: row.badge_type as StudentAwardBadge['badgeType'],
+      description: row.description,
+      awardedAt: String(row.awarded_at).slice(0, 10),
+      awardedBy: row.awarded_by_name,
+      origin: 'admin_manual' as const,
+    })));
+  }, [session]);
+
+  useEffect(() => {
+    void refreshStudentAdminRecords();
+  }, [refreshStudentAdminRecords]);
 
   const loadAuthSession = async (authSession: Session | null): Promise<AuthUserSession | null> => {
     const client = supabase;
@@ -2508,94 +2554,122 @@ const setLanguage = (lang: LanguageCode) => setLanguageState(lang);
     }
   };
 
-  const addStudentNote = (studentId: string, title: string, content: string): StudentAdminNote => {
-    const today = new Date().toISOString().slice(0, 10);
-    const created: StudentAdminNote = {
-      id: `note-${Date.now()}`,
-      studentId,
+  const isStudentSubrecordAdmin = session?.role === 'super_admin' || session?.role === 'batch_admin';
+
+  const addStudentNote = async (studentId: string, title: string, content: string): Promise<StudentAdminNote> => {
+    const client = supabase;
+    if (!client || !session || !isStudentSubrecordAdmin) throw new Error('Aap ko student notes manage karne ki permission nahi.');
+    if (!title.trim() || !content.trim()) throw new Error('Note title aur content required hain.');
+    const { data, error } = await client.from('student_admin_notes').insert({
+      student_id: studentId,
       title: title.trim(),
       content: content.trim(),
-      createdAt: today,
-      updatedAt: today,
-      createdBy: session?.displayName ?? 'Admin',
+      created_by: session.userId,
+      created_by_name: session.displayName,
+    }).select('id,student_id,title,content,created_by_name,created_at,updated_at').single();
+    if (error || !data) throw new Error(error?.message || 'Student note database mein save nahi hua.');
+    const created: StudentAdminNote = {
+      id: data.id,
+      studentId: data.student_id,
+      title: data.title,
+      content: data.content,
+      createdAt: String(data.created_at).slice(0, 10),
+      updatedAt: String(data.updated_at).slice(0, 10),
+      createdBy: data.created_by_name,
       origin: 'admin_manual',
     };
-    setStudentNotes((prev) => [created, ...prev]);
+    setStudentNotes((previous) => [created, ...previous]);
     appendAudit('ADDED_MANUAL_ADMIN_NOTE', 'student_note', studentId, created.title);
     return created;
   };
 
-  const updateStudentNote = (noteId: string, title: string, content: string): boolean => {
-    const existing = studentNotes.find((n) => n.id === noteId);
-    if (!existing) return false;
-    const guard = canAdminModifyStudentSubrecord(existing.origin, 'edit', session?.role ?? 'public');
-    if (!guard.allowed) return false;
-    setStudentNotes((prev) =>
-      prev.map((n) =>
-        n.id === noteId
-          ? { ...n, title: title.trim(), content: content.trim(), updatedAt: new Date().toISOString().slice(0, 10) }
-          : n
-      )
-    );
+  const updateStudentNote = async (noteId: string, title: string, content: string): Promise<boolean> => {
+    const client = supabase;
+    if (!client || !session || !isStudentSubrecordAdmin || !title.trim() || !content.trim()) return false;
+    const { data, error } = await client.from('student_admin_notes').update({
+      title: title.trim(),
+      content: content.trim(),
+      updated_at: new Date().toISOString(),
+    }).eq('id', noteId).select('id,student_id,title,content,created_by_name,created_at,updated_at').maybeSingle();
+    if (error || !data) return false;
+    setStudentNotes((previous) => previous.map((note) => note.id === noteId ? {
+      ...note,
+      title: data.title,
+      content: data.content,
+      updatedAt: String(data.updated_at).slice(0, 10),
+    } : note));
     appendAudit('EDITED_MANUAL_ADMIN_NOTE', 'student_note', noteId, title.trim());
     return true;
   };
 
-  const deleteStudentNote = (noteId: string): boolean => {
-    const existing = studentNotes.find((n) => n.id === noteId);
-    if (!existing) return false;
-    const guard = canAdminModifyStudentSubrecord(existing.origin, 'delete', session?.role ?? 'public');
-    if (!guard.allowed) return false;
-    setStudentNotes((prev) => prev.filter((n) => n.id !== noteId));
-    appendAudit('DELETED_MANUAL_ADMIN_NOTE', 'student_note', noteId, existing.title);
+  const deleteStudentNote = async (noteId: string): Promise<boolean> => {
+    const client = supabase;
+    if (!client || !session || !isStudentSubrecordAdmin) return false;
+    const { data, error } = await client.from('student_admin_notes').delete().eq('id', noteId).select('id').maybeSingle();
+    if (error || !data) return false;
+    setStudentNotes((previous) => previous.filter((note) => note.id !== noteId));
+    appendAudit('DELETED_MANUAL_ADMIN_NOTE', 'student_note', noteId);
     return true;
   };
 
-  const addStudentBadge = (
+  const addStudentBadge = async (
     studentId: string,
     payload: Pick<StudentAwardBadge, 'title' | 'badgeType' | 'description'>
-  ): StudentAwardBadge => {
-    const created: StudentAwardBadge = {
-      id: `badge-${Date.now()}`,
-      studentId,
+  ): Promise<StudentAwardBadge> => {
+    const client = supabase;
+    if (!client || !session || !isStudentSubrecordAdmin) throw new Error('Aap ko student badges manage karne ki permission nahi.');
+    if (!payload.title.trim()) throw new Error('Badge title required hai.');
+    const { data, error } = await client.from('student_award_badges').insert({
+      student_id: studentId,
       title: payload.title.trim(),
-      badgeType: payload.badgeType,
+      badge_type: payload.badgeType,
       description: payload.description.trim(),
-      awardedAt: new Date().toISOString().slice(0, 10),
-      awardedBy: session?.displayName ?? 'Admin',
+      awarded_by: session.userId,
+      awarded_by_name: session.displayName,
+    }).select('id,student_id,title,badge_type,description,awarded_at,awarded_by_name').single();
+    if (error || !data) throw new Error(error?.message || 'Student badge database mein save nahi hua.');
+    const created: StudentAwardBadge = {
+      id: data.id,
+      studentId: data.student_id,
+      title: data.title,
+      badgeType: data.badge_type as StudentAwardBadge['badgeType'],
+      description: data.description,
+      awardedAt: String(data.awarded_at).slice(0, 10),
+      awardedBy: data.awarded_by_name,
       origin: 'admin_manual',
     };
-    setStudentBadges((prev) => [created, ...prev]);
+    setStudentBadges((previous) => [created, ...previous]);
     appendAudit('AWARDED_MANUAL_BADGE', 'student_badge', studentId, created.title);
     return created;
   };
 
-  const updateStudentBadge = (
+  const updateStudentBadge = async (
     badgeId: string,
     payload: Pick<StudentAwardBadge, 'title' | 'description'>
-  ): boolean => {
-    const existing = studentBadges.find((b) => b.id === badgeId);
-    if (!existing) return false;
-    const guard = canAdminModifyStudentSubrecord(existing.origin, 'edit', session?.role ?? 'public');
-    if (!guard.allowed) return false;
-    setStudentBadges((prev) =>
-      prev.map((b) =>
-        b.id === badgeId
-          ? { ...b, title: payload.title.trim(), description: payload.description.trim() }
-          : b
-      )
-    );
+  ): Promise<boolean> => {
+    const client = supabase;
+    if (!client || !session || !isStudentSubrecordAdmin || !payload.title.trim()) return false;
+    const { data, error } = await client.from('student_award_badges').update({
+      title: payload.title.trim(),
+      description: payload.description.trim(),
+    }).eq('id', badgeId).select('id,title,description').maybeSingle();
+    if (error || !data) return false;
+    setStudentBadges((previous) => previous.map((badge) => badge.id === badgeId ? {
+      ...badge,
+      title: data.title,
+      description: data.description,
+    } : badge));
     appendAudit('EDITED_MANUAL_BADGE', 'student_badge', badgeId, payload.title.trim());
     return true;
   };
 
-  const deleteStudentBadge = (badgeId: string): boolean => {
-    const existing = studentBadges.find((b) => b.id === badgeId);
-    if (!existing) return false;
-    const guard = canAdminModifyStudentSubrecord(existing.origin, 'delete', session?.role ?? 'public');
-    if (!guard.allowed) return false;
-    setStudentBadges((prev) => prev.filter((b) => b.id !== badgeId));
-    appendAudit('DELETED_MANUAL_BADGE', 'student_badge', badgeId, existing.title);
+  const deleteStudentBadge = async (badgeId: string): Promise<boolean> => {
+    const client = supabase;
+    if (!client || !session || !isStudentSubrecordAdmin) return false;
+    const { data, error } = await client.from('student_award_badges').delete().eq('id', badgeId).select('id').maybeSingle();
+    if (error || !data) return false;
+    setStudentBadges((previous) => previous.filter((badge) => badge.id !== badgeId));
+    appendAudit('DELETED_MANUAL_BADGE', 'student_badge', badgeId);
     return true;
   };
 
