@@ -34,7 +34,7 @@ Current main commit: `c61f5d61c5935646aed433e108c7f0e7dad34005`. CI run #518 pas
 - 124 public RLS policies.
 - All 52 public tables have RLS enabled.
 - Security advisor: leaked-password protection remains disabled; an informational finding also notes the private `admission_submission_limits` table intentionally has RLS and no client policies. Enable this manually in Supabase Auth settings.
-- Performance advisor: 35 `multiple_permissive_policies` warnings, 53 unindexed foreign-key findings and 14 unused-index findings. The new student-admin auth RLS init-plan warnings were removed with scalar auth subqueries. Review remaining warnings carefully; do not weaken access.
+- Performance advisor: 41 `multiple_permissive_policies` warnings, 43 unindexed foreign-key findings, 40 unused-index findings and one no-primary-key info finding. Review remaining warnings carefully; do not weaken access.
 - A live count audit across all 52 public tables found no demo/operational records. The following operational tables are empty:
   - `students`: 0
   - `admissions_inquiries`: 0
@@ -93,58 +93,17 @@ Current main commit: `c61f5d61c5935646aed433e108c7f0e7dad34005`. CI run #518 pas
 - Receipt verification hash/nonce are stored and shown on the receipt, but a public receipt-verification page/endpoint is still pending.
 - Fee plan/payment flows have not been live-tested with a real student account.
 
-23. `20261218215743_optimize_fee_payment_batch_policy`.
-24. `20261218215909_seed_operating_expense_categories`.
-25. `20261218220139_announcement_display_metadata`.
-26. `20261218220332_scope_resource_management_to_assigned_batch`.
-27. `20261218220448_resource_media_batch_scoped_policies`.
-28. `20261218220924_prevent_deleting_referenced_media`.
-29. `20261219065224_secure_daily_test_delivery_and_server_scoring`.
-30. `20261219065506_daily_test_question_module_code`.
-31. `20261219065532_guard_daily_test_publish_completeness`.
-32. `20261219065600_daily_test_visibility_and_expired_history`.
-33. `20261219065701_daily_test_attempt_lifecycle_and_answer_autosave`
-34. `20261219080312_secure_daily_typing_slots_and_heartbeat`
-35. `20261219080558_fix_typing_status_resume_lesson`
-36. `20261219080623_finalize_expired_typing_sessions`
-37. `20261219080740_persist_typing_heartbeat_sequence`
-38. `20261219080856_calculate_typing_scores_from_passage`
-39. `20261219081021_enforce_typing_attendance_each_heartbeat`
-40. `20261219081047_complete_threshold_met_typing_on_expiry`
-41. `20261219081328_return_typing_slot_end_on_start`
-42. `20261219081525_keep_blocked_typing_incomplete`
-43. `20261219081648_index_typing_session_foreign_keys`
-44. `20261219082415_persist_student_notes_and_manual_badges`
-45. `20261219082539_guard_typing_lesson_edits_during_sessions`
-46. `20261219082611_index_student_admin_foreign_keys`
-47. `20261219082709_touch_student_note_updated_at`
-48. `20261219082839_optimize_student_admin_rls_auth_calls`.
-49. `20261219083500_persist_portfolio_projects_and_consent`.
-50. `20261219083514_scope_public_portfolio_consent_read`.
-51. `20261219084741_persist_authenticated_audit_events`.
-52. `20261219084954_persist_announcement_read_receipts`.
-53. `20261219085241_persist_resource_progress`.
-54. `20261219085426_restrict_audit_log_table_grants`.
-
 ### Latest continuation checkpoint (2026-12-19)
 
-- Live audit: no operational/demo rows found across student, admission, attendance, diary, fee, expense, test, resource, announcement, portfolio, holiday, typing session, note, badge, certificate, ranking/report snapshot and read/progress tables. No deletion was run.
-- Preserved setup data: 4 batches, 100 class-schedule rows, 10 courses, 12 course modules, 1 All-in-One program, 12 program-module links, 6 expense categories, 10 published typing lessons, 4 academy settings, owner profile and Super Admin role.
-- Fixed Student Progress attendance lookup to use `getAcademyToday()` rather than a hardcoded date.
-- Fixed Admin Settings holiday date default to use `getAcademyToday()` rather than a hardcoded date.
-- Disabled the unsafe browser-only JSON restore; JSON export is now clearly labelled as a partial local snapshot, not a database backup.
-- Admin Settings loads active Batch Admin assignments from Supabase. The live table currently has zero assignments; fake client-generated reset tokens were removed. Secure account provisioning/reset is not yet implemented.
-- Added `docs/ONE_WEEK_MANUAL_TEST_PLAN.md`; it contains the planned seven-day manual QA sequence and cleanup safety gate. It must not be treated as owner acceptance.
-- Added `20261219145304_persist_typing_diagnostics.sql`; weak keys/fingers and layout confusion are persisted as coaching-only telemetry through a guarded heartbeat wrapper. Score/time/attendance/completion remain server-calculated.
-- Typing curriculum JSON import supports 1–10 lessons and exactly 10 questions per configured lesson, with `mcq`, `short`, `long` types; answer keys remain admin-only. A Super Admin transaction test returned 10 imported questions then rolled back; live question count remains zero.
-- Added secure Batch Admin invite/assignment/revoke, invite password setup and reset email. Edge Function `invite-batch-admin` v2 is ACTIVE and JWT-required. No account or invite was created during development. Supabase issue review after cleanup shows leaked-password protection disabled, nine authenticated SECURITY DEFINER function warnings, 41 multiple-permissive-policy warnings, 43 unindexed-FK findings and 40 unused-index findings. Review each without weakening RLS. Duplicate active Batch Admin index was removed.
-- Added report/ranking snapshots with scoped RLS and atomic save RPC; rollback-only test succeeded, and no snapshot rows were left.
-- Removed fake Hira Nawaz report fallback, static Hall of Fame score/date, parent demo token/OTP, and stale date literals. Parent View now shows a safe disabled notice because the approved PRD excludes parent accounts.
-- Added `20261219191645_persist_lecture_syllabus_hall_of_fame.sql`, `20261219191714_public_academy_config_and_syllabus_reorder.sql`, `20261219191905_fix_syllabus_reorder_temp_order.sql`, `20261219192016_optimize_syllabus_signoff_policy.sql`, and `20261219192142_require_hall_of_fame_consent.sql`.
-- Exact DB inventory: 0 students, admissions, attendance, payments, expenses, tests, diaries, resources, announcements, portfolio projects, certificates, typing sessions, admin assignments and Hall of Fame records. Kept academy baseline config: 4 batches, 100 schedule rows, 10 published typing lessons, 10 syllabus curriculum nodes, 10 courses, 12 course modules, 12 program-module mappings, 6 expense categories, 1 program, 4 academy settings and one owner profile/role. No operational demo rows were found, so nothing was deleted.
-- Migration parity rechecked: 70 live applied versions exactly match 70 SQL files in GitHub. Latest code checkpoint `c654fbc` Pages deployment was building at last check; prior parent/typing date fixes deployed. `invite-batch-admin` Edge Function v4 is active with JWT verification. Earlier Pages code checkpoint `c357380` deployed successfully.
-- Remaining local-only workflows: Lecture Archive, syllabus pacing/checkpoints, Hall of Fame/spotlight snapshots. Batch Admin assignment listing is now database-backed; creating assignments and secure Auth provisioning/reset remain pending. Typing weak-key/finger telemetry and full lesson editor remain pending.
-- Parent portal: approved PRD says no parent accounts. Parent-token/OTP demo fixtures were removed and Parent View remains disabled.
+- Supabase migration history and GitHub SQL filenames: 70 applied versions, 70 files, exact 1:1 match.
+- Live schema: 52 public base tables; all 52 have RLS enabled; 124 public policies.
+- Demo-data cleanup audit found no operational demo rows; no DELETE/TRUNCATE was run. Academy setup and approved curriculum were preserved.
+- Lecture Archive, watch receipts, syllabus pacing/checkpoints, Hall of Fame, WPM settings and spotlight overrides are database-backed with scoped RLS and consent checks.
+- Batch Admin invitation/assignment/revoke and reset-email workflows are implemented; no invitation or assignment has been created.
+- Typing curriculum import supports up to 10 lessons and exactly 10 typed questions per configured lesson; answer keys are admin-only.
+- CI #518 passed TypeScript, unit tests and production build for code checkpoint `c61f5d6`. Cloudflare Pages deployment for that commit succeeded with Functions enabled.
+- Current advisor review: nine authenticated-callable SECURITY DEFINER warnings, 41 multiple-permissive-policy warnings, 43 unindexed-FK findings, 40 unused-index findings; leaked-password protection remains disabled.
+- Parent View remains disabled because the approved PRD excludes parent accounts.
 
 ### Daily typing
 
