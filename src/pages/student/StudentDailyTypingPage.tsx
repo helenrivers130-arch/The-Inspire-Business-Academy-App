@@ -38,6 +38,7 @@ interface TypingSlotStatus {
     wpm: number;
     accuracy: number;
     errors: number;
+    lastSequence?: number;
   } | null;
 }
 
@@ -82,6 +83,7 @@ export const StudentDailyTypingPage: React.FC = () => {
       setSlotStatus(next);
       setSessionId(next.session?.id ?? null);
       setLiveActiveSec(next.session?.activeSeconds ?? 0);
+      sequenceRef.current = Number(next.session?.lastSequence ?? 0);
       setStatusLoading(false);
     };
     void loadStatus();
@@ -119,7 +121,7 @@ export const StudentDailyTypingPage: React.FC = () => {
     const id = data.session.id as string;
     setSessionId(id);
     setLiveActiveSec(Number(data.session.activeSeconds ?? 0));
-    sequenceRef.current = 0;
+    sequenceRef.current = Number(data.session.lastSequence ?? 0);
     lastClientActiveRef.current = 0;
     setSlotStatus((previous) => previous ? {
       ...previous,
@@ -229,7 +231,7 @@ export const StudentDailyTypingPage: React.FC = () => {
             </span>
             <div className="min-w-0">
               <h2 className="font-headline text-[13.5px] text-pure-white leading-tight font-bold truncate">
-                {currentLesson.title}
+                {currentLesson?.title ?? 'Daily Typing'}
               </h2>
               <p className="font-body text-[11px] text-dark-on-surface-variant leading-tight truncate">
                 Rozana 12-minute active typing mukammal karein • Target: {minBenchmarkWpm} WPM ({wpmConfig.minAccuracy}% Accuracy)
@@ -321,7 +323,8 @@ export const StudentDailyTypingPage: React.FC = () => {
                     mode="student"
                     initialLanguage={todaysLanguage}
                     lockLanguage
-                    passageOverride={currentLesson.content}
+                    passageOverride={currentLesson?.content ?? ''}
+                    autosaveKey={sessionId ?? undefined}
                     durationSeconds={slotRemainingSeconds}
                     onStart={handleStart}
                     onHeartbeat={(metrics) => { void handleHeartbeat(metrics); }}
