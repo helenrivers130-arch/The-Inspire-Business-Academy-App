@@ -126,7 +126,7 @@ export const AdminReportsPage: React.FC = () => {
     const periodStart = `${selectedMonth}-01`;
     const periodEnd = new Date(Date.UTC(year, month, 0)).toISOString().slice(0, 10);
     const scopeType = isSuperAdmin ? 'academy' as const : 'batch' as const;
-    const batchId = isSuperAdmin ? null : session?.batchId ?? null;
+    const batchId = isSuperAdmin ? null : session?.assignedBatchId ?? null;
     setSnapshotSaving(true);
     setSnapshotMessage('');
     try {
@@ -241,7 +241,7 @@ export const AdminReportsPage: React.FC = () => {
             <button
               type="button"
               onClick={() => void saveSnapshot()}
-              disabled={snapshotSaving || ranked.length === 0 || (!isSuperAdmin && !session?.batchId)}
+              disabled={snapshotSaving || ranked.length === 0 || (!isSuperAdmin && !session?.assignedBatchId)}
               className="min-h-[40px] px-4 rounded-lg bg-midnight-navy text-pure-white font-label text-label-sm inline-flex items-center gap-1.5 disabled:opacity-50"
             >
               <span className="material-symbols-outlined text-[18px]">archive</span>
