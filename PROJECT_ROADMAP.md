@@ -15,7 +15,7 @@
 ## Milestone 2 — Supabase foundation and security
 
 - [x] Reuse the existing EU Supabase project `xunmyolqmmqdroopzsnm`.
-- [x] Apply 54 forward-only migrations; all 54 applied versions match timestamped SQL files in GitHub.
+- [x] Apply 70 forward-only migrations; all 70 applied versions match timestamped SQL files in GitHub.
 - [x] Verify 44 public tables, 98 RLS policies and 0 public tables without RLS.
 - [x] Seed academy configuration only: four batches, All-in-One program/12 modules, weekday schedule, Asia/Karachi timezone and PKR currency.
 - [x] Assign `theinspirebusinessacademy@gmail.com` the protected `super_admin` role.
@@ -23,7 +23,7 @@
 - [x] Clear public EXECUTE access to the RLS auto-enable helper and restrict admission submission RPC to service role.
 - [!] Enable leaked-password protection manually in Supabase Auth.
 - [!] Supabase Free plan has no built-in backup system (owner-confirmed); consider manual exports or a managed-backup plan before important operational data is entered.
-- [~] Security advisor: seven authenticated-callable SECURITY DEFINER RPCs (four daily-test, three typing) are intentional and guarded; anon execution is denied. Performance advisor: 35 multiple-permissive policies, 53 unindexed FKs, 14 unused-index findings; the new student-admin RLS auth-initplan warnings were removed.
+- [~] Security advisor: nine authenticated-callable SECURITY DEFINER function warnings remain; review each function and preserve authenticated ownership/role checks; anon execution is denied for protected RPCs. Performance advisor: 35 multiple-permissive policies, 53 unindexed FKs, 14 unused-index findings; the new student-admin RLS auth-initplan warnings were removed.
 - [ ] Review the 35 remaining multiple-permissive-policy performance warnings without weakening RLS.
 
 ## Milestone 3 — Cloudflare Pages, Worker and R2
@@ -74,9 +74,9 @@
 - [ ] Certificates and public verification.
 - [x] Internal student notes and manual award badges are database-backed with batch-scoped admin RLS; students can read their own badges, while internal notes remain admin-only.
 - [x] Persistent audit events through authenticated-only RPC; Super Admin reads append-only audit log.
-- [ ] Batch Admin management/assignment.
-- [ ] Parent magic-link portal only if the owner confirms it is intended (PRD currently says no parent accounts).
-- [ ] Hall of fame and remaining dashboard aggregates.
+- [x] Batch Admin invitation, assignment/revoke RPCs and password-reset email workflow implemented; no live invite or assignment created.
+- [x] Parent magic-link demo fixtures removed; approved PRD says no parent accounts and Parent View remains disabled.
+- [x] Hall of Fame and monthly report/ranking snapshots persist with scoped RLS and transactional RPCs.
 - [ ] Generate TypeScript database types once schema stabilizes.
 
 ## Milestone 7 — Production QA and owner acceptance
@@ -105,8 +105,8 @@
 - [x] Persisted Lecture Archive, watched receipts, syllabus curriculum, batch pacing, checkpoint sign-offs and Hall of Fame with RLS.
 - [x] Persisted WPM thresholds and public spotlight override settings; active showcase consent is required before public spotlight/Hall of Fame display.
 - [x] Audited database records: no operational demo rows exist; baseline academy configuration and curriculum rows remain intentionally.
-- [ ] Persist Lecture Archive, syllabus/checkpoint progress and Hall of Fame. Active Batch Admin assignments now load from Supabase; assignment creation and secure Auth provisioning/reset remain pending.
-- [ ] Complete remaining typing diagnostics/editor and configure certificate rules before issuance.
+- [x] Lecture Archive, watch receipts, syllabus nodes, per-batch pacing, student sign-offs, Hall of Fame and spotlight/WPM settings persist in Supabase. Batch Admin invitation/assignment/revoke/reset workflows are implemented.
+- [~] Typing weak-key/finger/layout diagnostics persist; validated 10-question bilingual curriculum import is implemented. Student assessment UI, inline lesson editor and explicit certificate completion rules remain to be finished.
 - [!] Parent portal is inconsistent with PRD's “No parent accounts” rule; leave the existing flow unchanged pending owner decision.
 
 See `PLAN.md` for the detailed task checklist and `docs/NEW_CHAT_HANDOFF.md` for current infrastructure identifiers, migration versions and implementation details.
