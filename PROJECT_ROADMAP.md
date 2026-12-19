@@ -10,7 +10,7 @@
 - [x] Move 59 AI Studio/Stitch reference files out of public assets.
 - [x] Configure npm lockfile, `.npmrc`, remove Bun lockfiles and add patched dependency overrides.
 - [x] Add CI for TypeScript, unit tests, dependency audit and production build.
-- [~] Latest CI for `19c055d` passed: TypeScript, 27 unit tests, production build and npm audit.
+- [~] Latest CI run #275 for `83cb6b0` passed: TypeScript, 27 unit tests, production build and npm audit.
 
 ## Milestone 2 — Supabase foundation and security
 
@@ -31,7 +31,7 @@
 - [x] Configure Pages Supabase URL/anon-key variables; no service-role key or R2 credential is exposed to the browser.
 - [x] Implement health, media upload/read/delete, student provisioning and admissions Pages routes.
 - [x] Store media bytes in R2 and media metadata/object keys in Supabase.
-- [~] Production deployment for `19c055d` succeeded with Pages Functions and both EU R2 bindings.
+- [~] Production deployment for `83cb6b0` succeeded (`e7c77533-cd30-46e6-83fc-1c62d4fc86e3`) with Pages Functions and both EU R2 bindings.
 - [ ] Live health route could not be fetched through the connected verification surface; retry from a browser or direct HTTP test.
 - [ ] Live-test private media upload/read/delete under student, Batch Admin and Super Admin scopes.
 - [!] Add a custom public-media domain only after owner approval.
