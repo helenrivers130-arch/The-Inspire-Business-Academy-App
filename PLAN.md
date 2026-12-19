@@ -36,12 +36,12 @@
 
 - [x] Reuse the existing Supabase project; do not create a second project.
 - [x] Confirm the specified owner Auth account exists and assign its protected `super_admin` role.
-- [x] Apply 50 forward-only Supabase migrations; all 50 applied versions match timestamped SQL files in `supabase/migrations/`.
+- [x] Apply 51 forward-only Supabase migrations; all 51 applied versions match timestamped SQL files in `supabase/migrations/`.
 - [x] Verify 44 public base tables, 98 public RLS policies and 0 public tables without RLS.
 - [x] Confirm no demo operational records: students 0, inquiries 0, diary entries 0, fee payments 0, attendance 0, typing sessions 0, typing heartbeats 0, student admin notes 0 and manual award badges 0. Ten typing lessons are curriculum content, not demo student records.
 - [x] Create private and public R2 buckets in EU jurisdiction.
 - [x] Configure Pages project with Supabase public URL/anon key variables and R2 bindings.
-- [x] Latest Pages deployment for `88e6ae9` completed successfully (`c88806db-d33f-4367-bbfc-bfa4b2682609`) with `uses_functions=true` and both EU R2 bindings.
+- [x] Latest Pages deployment for `86ee07f` completed successfully (`3d219ea5-6006-46aa-8823-01e97f54d1f8`) with `uses_functions=true` and both EU R2 bindings.
 - [!] Supabase Auth leaked-password protection is still disabled; owner must enable it in the Dashboard.
 - [!] Supabase Auth Site URL and invite redirect allowlist require manual Dashboard verification:
   `https://the-inspire-business-academy-app.pages.dev/student/login?type=invite`.
@@ -126,12 +126,12 @@
 - [~] Daily tests: Supabase CRUD, answer-key-safe student delivery, timed attempts, answer autosave, server-side scoring, single-attempt enforcement and 19:00 PKT answer release are implemented; real student end-to-end verification remains.
 - [x] Daily Typing: 10 published lessons are database-backed; batch first-20-minute slots use Asia/Karachi time; start requires at least 12 minutes remaining; weekday/holiday/attendance checks run server-side; heartbeat/session lifecycle is persisted through authenticated RPCs; WPM/accuracy are calculated server-side from the submitted passage and server-counted active time; direct client session/heartbeat writes are denied.
 - [~] Daily Typing: UI loads real lessons/history, removes fixed date and preview states, resumes per-session passage autosave, and Super Admin JSON curriculum import persists to Supabase (lesson edits are blocked while a session is active). Real-student end-to-end acceptance remains pending because no real student account exists. Weak-key/finger telemetry, full inline lesson editor and typing certificate issuance remain open.
-- [ ] Learning resources and resource progress.
-- [ ] Announcements and read acknowledgements.
+- [~] Learning resources are database-backed; per-student resource progress remains to be implemented.
+- [~] Announcement publishing is database-backed; per-student read acknowledgements remain local and must be persisted.
 - [~] Portfolio projects: Supabase persistence, private R2 media-object references, student CRUD, admin visibility moderation and explicit consent-scoped public reads are implemented. Live student/admin browser acceptance remains pending; no demo portfolio or consent rows exist.
 - [ ] Certificates and public certificate verification.
 - [x] Internal student notes and manual award badges are database-backed with batch-scoped admin RLS; students can read their own badges, while internal notes remain admin-only.
-- [ ] Persistent audit logs.
+- [x] Persistent audit events: authenticated-only `append_audit_event` RPC writes actor/action/entity/reason to append-only `audit_log`; anon execute is denied; Super Admin can load latest 500 entries. No test audit rows were created.
 - [ ] Batch Admin management and assignment workflows.
 - [ ] Parent magic links, if retained after owner decision.
 - [ ] Hall-of-fame records and any remaining dashboard aggregates.
@@ -139,8 +139,8 @@
 
 ## 10. Security and quality follow-up
 
-- [x] Security advisor no longer reports public execution on the RLS auto-enable function. Current findings: seven authenticated-callable SECURITY DEFINER RPCs (four daily-test and three typing RPCs; all check authenticated user/session ownership and anon execution is denied), leaked-password protection disabled, and one informational finding for private `admission_submission_limits` with no client policies.
-- [x] Current security findings include leaked-password protection plus seven authenticated-callable SECURITY DEFINER RPC warnings; the private rate-limit table finding is informational.
+- [x] Security advisor no longer reports public execution on the RLS auto-enable function. Current findings: eight authenticated-callable SECURITY DEFINER RPCs (four daily-test and three typing RPCs; all check authenticated user/session ownership and anon execution is denied), leaked-password protection disabled, and one informational finding for private `admission_submission_limits` with no client policies.
+- [x] Current security findings include leaked-password protection plus eight authenticated-callable SECURITY DEFINER RPC warnings; the private rate-limit table finding is informational.
 - [x] Performance advisor currently reports 35 multiple-permissive-policy warnings, 53 unindexed foreign-key findings and 14 unused-index findings; auth RLS init-plan warnings for the new student admin tables were removed.
 - [ ] Review/consolidate the remaining 35 permissive-policy warnings without weakening RLS.
 - [!] Owner confirmed Supabase Free plan has no built-in backup system. No automatic backup/recovery guarantee; before important operational data is entered, consider manual exports or a plan with managed backups.
@@ -150,7 +150,7 @@
 
 ## Immediate next actions
 
-1. Continue live portfolio/showcase acceptance, Hall of Fame and batch-admin persistence; CI #354 and Pages deployment `c88806db` are verified successful.
+1. Continue live portfolio/showcase acceptance, Hall of Fame and batch-admin persistence; CI #359 and Pages deployment `3d219ea5-6006-46aa-8823-01e97f54d1f8` are verified successful.
 2. Manually configure Supabase Auth Site URL/redirect allowlist and enable leaked-password protection in the Dashboard.
 3. Live-test student invite, admissions, attendance, diary/R2 and fees using authorized test accounts; do not create fake production data.
 4. Implement receipt verification and Turnstile if approved.
