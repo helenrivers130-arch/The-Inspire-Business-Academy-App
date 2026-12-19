@@ -64,6 +64,15 @@ export const StudentLearningHubPage: React.FC = () => {
     return () => { active = false; };
   }, [session?.userId, session?.role]);
 
+  const markAnnouncementRead = async (announcementId: string) => {
+    if (!supabase || session?.role !== 'student' || !session.userId) return;
+    const { error } = await supabase.from('announcement_reads').upsert(
+      { announcement_id: announcementId, user_id: session.userId },
+      { onConflict: 'announcement_id,user_id', ignoreDuplicates: true }
+    );
+    if (!error) setReadNoticeIds((prev) => prev.includes(announcementId) ? prev : [...prev, announcementId]);
+  };
+
   const markResourceOpened = async (resourceId: string) => {
     if (!supabase || session?.role !== 'student' || !session.userId) return;
     const now = new Date().toISOString();
