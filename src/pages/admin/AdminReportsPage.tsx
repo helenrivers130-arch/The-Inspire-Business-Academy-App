@@ -287,8 +287,8 @@ export const AdminReportsPage: React.FC = () => {
                 9. Students of the Week & 10. Student of the Month
               </h3>
               <p className="font-body text-body-sm text-midnight-navy">
-                <strong>Student of the Month:</strong> {studentOfMonth?.student.fullName ?? 'Hira Nawaz (Demo)'} — Unified Score{' '}
-                <span className="tabular-nums text-inspire-teal font-semibold">{studentOfMonth?.score ?? 92}%</span>
+                <strong>Student of the Month:</strong> {studentOfMonth ? `${studentOfMonth.student.fullName} — Unified Score ` : 'No verified student performance data for this period.'}
+                {studentOfMonth && <span className="tabular-nums text-inspire-teal font-semibold">{studentOfMonth.score}%</span>}
               </p>
               <div className="mt-2 flex flex-col gap-1 text-body-sm text-light-on-surface-variant">
                 {ranked.slice(0, 4).map((r) => (
