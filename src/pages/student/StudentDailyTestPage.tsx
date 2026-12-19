@@ -59,6 +59,9 @@ export const StudentDailyTestPage: React.FC = () => {
     if (hasAttempt) {
       setViewMode('submitted_before_release');
       setAnswers({});
+    } else if (activeTest.status === 'closed') {
+      setViewMode('historical');
+      setAnswers({});
     } else {
       setViewMode((prev) => (prev === 'locked' || prev === 'historical' ? prev : 'active'));
       setAnswers({});
