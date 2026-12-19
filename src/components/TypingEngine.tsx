@@ -162,6 +162,7 @@ interface Props {
   onLanguageChange?: (lang: LanguageCode) => void;
   onComplete?: (metrics: TypingMetricsSnapshot) => void;
   onHeartbeat?: (metrics: TypingMetricsSnapshot) => void;
+  onStart?: () => Promise<boolean> | boolean;
 }
 
 export const TypingEngine: React.FC<Props> = ({
@@ -174,6 +175,7 @@ export const TypingEngine: React.FC<Props> = ({
   onLanguageChange,
   onComplete,
   onHeartbeat,
+  onStart,
 }) => {
   const [typingLang, setTypingLang] = useState<LanguageCode>(initialLanguage);
   const [durationSec, setDurationSec] = useState<number>(controlledDuration ?? 60);
@@ -544,8 +546,10 @@ export const TypingEngine: React.FC<Props> = ({
           <div className="flex flex-wrap items-center gap-1.5">
             <button
               type="button"
-              onClick={() => {
-                lastKeystrokeAt.current = Date.now();
+              onClick={async () => {
+                const allowed = await onStart?.();
+                if (allowed === false) return;
+                lastKeystrokeAt.current = 0;
                 setStatus('running');
               }}
               className="min-h-[30px] px-3 rounded-sm bg-light-primary text-light-on-primary font-label text-[11.5px] inline-flex items-center gap-1 hover:bg-midnight-navy transition-colors"
@@ -601,7 +605,6 @@ export const TypingEngine: React.FC<Props> = ({
                 type="button"
                 onClick={() => {
                   setStatus('finished');
-                  onComplete?.(buildSnapshot());
                 }}
                 className="min-h-[30px] px-3 rounded-sm bg-midnight-navy text-pure-white font-label text-[11px] hover:bg-light-primary transition-colors"
               >
