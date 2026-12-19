@@ -29,6 +29,7 @@ export const StudentLearningHubPage: React.FC = () => {
   const [noticeCategory, setNoticeCategory] = useState<NoticeCategoryFilter>('all');
   const [readNoticeIds, setReadNoticeIds] = useState<string[]>([]);
   const [completedResourceIds, setCompletedResourceIds] = useState<string[]>([]);
+  const [lectureActionError, setLectureActionError] = useState<string | null>(null);
   const [previewItem, setPreviewItem] = useState<LearningResource | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
@@ -460,6 +461,12 @@ export const StudentLearningHubPage: React.FC = () => {
         {/* TAB 2: DAILY LECTURE ARCHIVE */}
         {hubTab === 'lectures' && (
           <div className="flex flex-col gap-4">
+        {lectureActionError && (
+          <div role="alert" className="rounded-lg border border-red-300 bg-red-50 p-3 text-sm text-red-900">
+            {lectureActionError}
+            <button type="button" onClick={() => setLectureActionError(null)} className="ml-3 underline">Dismiss</button>
+          </div>
+        )}
             {visibleLectures.length === 0 ? (
               <div className="bg-light-surface border border-light-outline-variant rounded-xl p-8 text-center">
                 <p className="font-headline text-title-md text-midnight-navy">No matching lecture archive entries</p>
@@ -512,7 +519,7 @@ export const StudentLearningHubPage: React.FC = () => {
                         </a>
                         <button
                           type="button"
-                          onClick={() => toggleLectureWatched(lec.id, student.id)}
+                          onClick={() => { void toggleLectureWatched(lec.id, student.id).catch((error) => setLectureActionError(error instanceof Error ? error.message : 'Lecture receipt save nahi hua.')); }}
                           className="min-h-[40px] px-4 rounded-lg border border-light-outline-variant font-label text-label-sm text-midnight-navy hover:bg-mist"
                         >
                           {isWatched ? 'Mark Unwatched' : 'Mark as Watched'}
