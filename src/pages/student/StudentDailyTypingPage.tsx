@@ -57,6 +57,8 @@ export const StudentDailyTypingPage: React.FC = () => {
   const [actionError, setActionError] = useState('');
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [liveActiveSec, setLiveActiveSec] = useState(0);
+  const [slotDurationSeconds, setSlotDurationSeconds] = useState(DAILY_TYPING_SLOT_SECONDS);
+  const startedThisMountRef = useRef(false);
   const sequenceRef = useRef(0);
   const finalMetricsRef = useRef<TypingMetricsSnapshot | null>(null);
 
@@ -83,6 +85,7 @@ export const StudentDailyTypingPage: React.FC = () => {
       setSlotStatus(next);
       setSessionId(next.session?.id ?? null);
       setLiveActiveSec(next.session?.activeSeconds ?? 0);
+      if (next.slotEnd) setSlotDurationSeconds(Math.max(1, Math.min(DAILY_TYPING_SLOT_SECONDS, Math.floor((new Date(next.slotEnd).getTime() - Date.now()) / 1000))));
       sequenceRef.current = Number(next.session?.lastSequence ?? 0);
       if (next.session && next.session.status !== 'in_progress') {
         try { localStorage.removeItem(`iba_typing_autosave_${next.session.id}`); } catch { /* ignore storage errors */ }
@@ -104,16 +107,11 @@ export const StudentDailyTypingPage: React.FC = () => {
   const milestoneSummary = evaluateTypingMilestones(validCompletedCount);
   const thresholdPct = Math.min(100, Math.round((liveActiveSec / DAILY_TYPING_MIN_ACTIVE_SECONDS) * 100));
   const minBenchmarkWpm = todaysLanguage === 'en' ? wpmConfig.enMinWpm : wpmConfig.urMinWpm;
-  const slotRemainingSeconds = slotStatus?.slotEnd
-    ? Math.max(1, Math.min(DAILY_TYPING_SLOT_SECONDS, Math.floor((new Date(slotStatus.slotEnd).getTime() - Date.now()) / 1000)))
-    : DAILY_TYPING_SLOT_SECONDS;
-
   const handleStart = async (): Promise<boolean> => {
     if (!supabase) {
       setActionError('Secure connection is unavailable. Please retry when online.');
       return false;
     }
-    if (sessionId) return true;
     setActionError('');
     const { data, error } = await supabase.rpc('start_student_typing_session');
     if (error || !data?.ok || !data?.session?.id) {
@@ -124,6 +122,10 @@ export const StudentDailyTypingPage: React.FC = () => {
     const id = data.session.id as string;
     setSessionId(id);
     setLiveActiveSec(Number(data.session.activeSeconds ?? 0));
+    if (!startedThisMountRef.current && data.slotEnd) {
+      setSlotDurationSeconds(Math.max(1, Math.min(DAILY_TYPING_SLOT_SECONDS, Math.floor((new Date(data.slotEnd).getTime() - Date.now()) / 1000))));
+      startedThisMountRef.current = true;
+    }
     sequenceRef.current = Number(data.session.lastSequence ?? 0);
     setSlotStatus((previous) => previous ? {
       ...previous,
@@ -339,7 +341,7 @@ export const StudentDailyTypingPage: React.FC = () => {
                     lockLanguage
                     passageOverride={currentLesson?.content ?? ''}
                     autosaveKey={sessionId ?? undefined}
-                    durationSeconds={slotRemainingSeconds}
+                    durationSeconds={slotDurationSeconds}
                     onStart={handleStart}
                     onHeartbeat={(metrics) => { void handleHeartbeat(metrics); }}
                     onComplete={handleComplete}
