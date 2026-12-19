@@ -335,8 +335,8 @@ export const TypingEngine: React.FC<Props> = ({
   };
 
   const handleInputChange = (val: string) => {
-    lastKeystrokeAt.current = Date.now();
     if (status === 'ready' && mode === 'student') return;
+    lastKeystrokeAt.current = Date.now();
     if (status === 'ready') setStatus('running');
     if (status === 'finished') return;
     if (val.length > typedText.length) {
