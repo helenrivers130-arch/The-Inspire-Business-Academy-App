@@ -3,7 +3,7 @@
 Last updated: 2026-12-19  
 Repository: https://github.com/helenrivers130-arch/The-Inspire-Business-Academy-App  
 Working branch: `main`  
-Current main commit at last check: `0c8319e35f8fd9b495346b12389095f884f71e06` (fee policy migration filename cleanup)
+Current main commit at last check: `9119bd2672076c68e6c8d0ad55d7fb135a6ad8dd` (daily test import fixture tests aligned)
 
 ## 1. Project and infrastructure
 
@@ -26,15 +26,15 @@ Current main commit at last check: `0c8319e35f8fd9b495346b12389095f884f71e06` (f
   - `PRIVATE_BUCKET` → `inspire-academy-private`
   - `PUBLIC_BUCKET` → `inspire-academy-public`
 - Only the public Supabase anon/publishable key is used in browser/Pages configuration. No service-role key is committed to GitHub or exposed to the frontend. Supabase Edge Functions use their server-side managed secret.
-- The last successful production deployment checked was `55be1405-01f6-4ee8-985c-ee1c3e443daa`, with `uses_functions=true` and both R2 bindings. A newer deployment for commit `0c8319e` was queued at the last check; verify it finishes and reports `uses_functions=true`.
+- The latest successful production deployment checked was `f05b0422-27d9-4d92-9aca-79be85683827` for commit `9119bd2`, with `uses_functions=true` and both R2 bindings. A newer deployment for commit `0c8319e` was queued at the last check; verify it finishes and reports `uses_functions=true`.
 
 ## 2. Supabase status
 
 - 42 public base tables.
 - 88 public RLS policies.
 - 0 public tables without RLS.
-- Security advisor: only remaining warning is `auth_leaked_password_protection` (disabled). Enable this manually in Supabase Auth settings.
-- Performance advisor: 35 `multiple_permissive_policies` warnings remain. The separate fee-payment RLS init-plan warning was fixed by wrapping the auth/batch helper calls in scalar selects. Review/consolidate the remaining permissive policies carefully; do not weaken access.
+- Security advisor: leaked-password protection remains disabled; an informational finding also notes the private `admission_submission_limits` table intentionally has RLS and no client policies. Enable this manually in Supabase Auth settings.
+- Performance advisor: 35 `multiple_permissive_policies` warnings and 56 unindexed foreign-key findings remain. The separate fee-payment RLS init-plan warning was fixed by wrapping the auth/batch helper calls in scalar selects. Review/consolidate the remaining permissive policies carefully; do not weaken access.
 - The following operational tables are intentionally empty; no demo student, payment, diary, attendance or inquiry records were inserted:
   - `students`: 0
   - `admissions_inquiries`: 0
@@ -46,7 +46,7 @@ Current main commit at last check: `0c8319e35f8fd9b495346b12389095f884f71e06` (f
 - Supabase Auth Site URL and invite redirect allowlist still need a manual dashboard check. Required invite redirect:
   `https://the-inspire-business-academy-app.pages.dev/student/login?type=invite`.
 
-### Applied migrations (23)
+### Applied migrations (28)
 
 All applied versions have matching timestamped SQL files under `supabase/migrations/`:
 
@@ -121,6 +121,8 @@ All applied versions have matching timestamped SQL files under `supabase/migrati
 - Receipt verification hash/nonce are stored and shown on the receipt, but a public receipt-verification page/endpoint is still pending.
 - Fee plan/payment flows have not been live-tested with a real student account.
 
+23. Additional applied migrations: `20261218215909_seed_operating_expense_categories`, `20261218220139_announcement_display_metadata`, `20261218220332_scope_resource_management_to_assigned_batch`, `20261218220448_resource_media_batch_scoped_policies`, `20261218220924_prevent_deleting_referenced_media`.
+
 ## 3. Cloudflare Pages Functions and R2
 
 Worker entry: `functions/api/v1/[[path]].ts`.
@@ -145,12 +147,12 @@ R2 bucket keys remain server-side. Database stores media metadata/object keys, n
 - PWA install/offline/update behavior still needs Android/iPhone and desktop verification.
 - Root `.npmrc` contains `legacy-peer-deps=true`; `package-lock.json` is used; `bun.lock`/ `bun.lockb` are removed.
 - npm overrides pin patched transitive `glob` and `minimatch`; last verified dependency audit reported zero vulnerabilities.
-- CI runs npm install, dependency audit summary, TypeScript check, unit tests and production build. Last verified CI run before the newest fee-policy filename-only commit succeeded; the newest CI run was queued at the last check.
+- CI runs npm install, dependency audit summary, TypeScript check, unit tests and production build. CI for commit `9119bd2` passed: TypeScript, all 27 unit tests, production build, and npm audit with 0 vulnerabilities. Matching Cloudflare deployment succeeded with Pages Functions and both EU R2 bindings.
 - Build output: Vite `dist`; Pages Functions are compiled/deployed with the Pages project.
 
 ## 5. Remaining work — next actions
 
-1. Wait for the newest GitHub CI run and Cloudflare Pages deployment for the current `main` commit; confirm CI success, Pages production success, `uses_functions=true`, five environment variables and both EU R2 bindings.
+1. Continue implementing the remaining business modules; latest CI and Cloudflare deployment for `9119bd2` are verified successful.
 2. Manually verify Supabase Auth Site URL and allowed redirect URLs, and enable leaked-password protection.
 3. Live-test Super Admin login, student invite/activation, public admissions, attendance, diary/R2 upload-read-delete, fee plan/payment/reversal using authorized real/test accounts. Do not create fake production student or inquiry records without approval.
 4. Add a public receipt-verification endpoint/page using the stored nonce/hash.
