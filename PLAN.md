@@ -2,7 +2,7 @@
 
 **Last reviewed:** 2026-12-19  
 **Working branch:** `main` only  
-**Overall status:** Secure Supabase foundation, Cloudflare Pages/R2 runtime and several database-backed workflows are implemented. The application is **not production-ready** until the latest deployment, Auth settings and real end-to-end workflows are verified.
+**Overall status:** Secure Supabase foundation, Cloudflare Pages/R2 runtime and several database-backed workflows are implemented. The application is **not yet production-ready**: owner Auth settings, real end-to-end workflows, remaining modules and manual acceptance are still outstanding.
 
 ## Project references
 
@@ -28,15 +28,15 @@
 - [x] Use npm lockfile only; `.npmrc` contains `legacy-peer-deps=true`; remove Bun lockfiles.
 - [x] Pin patched transitive `glob` and `minimatch` dependencies through npm overrides.
 - [x] CI checks TypeScript, unit tests, dependency audit and production build.
-- [x] Last completed CI run for commit `0c8319e` passed; audit reported zero vulnerabilities.
-- [~] Newest CI run for current main commit `756447a` was queued at last check; verify completion before release.
+- [x] Latest CI for `9119bd2` passed: TypeScript, 27 unit tests, production build and npm audit (0 vulnerabilities).
+- [~] Latest verified `main` commit `9119bd2` has a successful CI run and matching Cloudflare Pages deployment.
 - [x] Keep changes directly on `main`; do not create pull requests.
 
 ## 2. Live infrastructure baseline
 
 - [x] Reuse the existing Supabase project; do not create a second project.
 - [x] Confirm the specified owner Auth account exists and assign its protected `super_admin` role.
-- [x] Apply 23 forward-only Supabase migrations; matching timestamped SQL files are in `supabase/migrations/`.
+- [x] Apply 28 forward-only Supabase migrations; matching timestamped SQL files are in `supabase/migrations/`.
 - [x] Verify 42 public base tables, 88 public RLS policies and 0 public tables without RLS.
 - [x] Confirm no demo/operational records were seeded: students 0, admissions inquiries 0, diary entries 0, fee payments 0, attendance 0, holidays 0.
 - [x] Create private and public R2 buckets in EU jurisdiction.
@@ -106,7 +106,7 @@
 - [x] `POST /api/v1/admissions` — public proxy to admissions Edge Function.
 - [x] R2 media bytes stay in Cloudflare R2; Supabase stores metadata/object keys only.
 - [x] Pages environment has public Supabase URL/anon key only; no service-role key or R2 credential is in frontend/GitHub.
-- [~] Latest Pages deployment for `756447a` was queued at last check. Verify it completes and the Pages deployment reports both R2 bindings and Functions enabled.
+- [~] Latest Pages deployment for `9119bd2` succeeded (`f05b0422-27d9-4d92-9aca-79be85683827`); Functions and both EU R2 bindings are enabled.
 - [ ] Live-test upload/read/delete for private R2 objects with student, Batch Admin and Super Admin roles.
 - [!] Configure a public-media custom domain only after owner/domain approval; keep private media inaccessible publicly.
 
@@ -137,9 +137,9 @@
 
 ## 10. Security and quality follow-up
 
-- [x] Security advisor no longer reports public execution on the RLS auto-enable function.
+- [x] Security advisor no longer reports public execution on the RLS auto-enable function. One informational finding is the intentionally private `admission_submission_limits` table with no client policies; leaked-password protection remains disabled.
 - [x] Current security warning count: one — leaked-password protection disabled.
-- [x] Current performance warning count: 35 — multiple permissive policies. A fee-payment auth init-plan warning was fixed.
+- [x] Performance advisor currently reports 35 multiple-permissive-policy warnings and 56 unindexed foreign-key findings; review in focused, non-weakening migrations.
 - [ ] Review/consolidate the remaining 35 permissive-policy warnings without weakening RLS.
 - [ ] Verify Supabase backup/recovery settings before real operational data is entered.
 - [ ] Run a complete role/batch isolation review across every API and table.
@@ -148,7 +148,7 @@
 
 ## Immediate next actions
 
-1. Verify the latest CI run and Cloudflare Pages deployment for current `main` commit `756447a`.
+1. Continue remaining modules and production verification; latest CI and deployment for `9119bd2` are verified successful.
 2. Manually configure Supabase Auth Site URL/redirect allowlist and enable leaked-password protection.
 3. Live-test student invite, admissions, attendance, diary/R2 and fees using authorized test accounts; do not create fake production data.
 4. Implement receipt verification and Turnstile if approved.
