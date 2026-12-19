@@ -444,6 +444,8 @@ export const StudentDailyTypingPage: React.FC = () => {
                         <span className="font-label text-label-sm text-success tabular-nums block">
                           {done.wpm} WPM • {done.accuracy}%
                         </span>
+                      ) : lessonAttempt?.status === 'in_progress' ? (
+                        <span className="font-label text-label-sm text-light-primary block">In Progress</span>
                       ) : lessonAttempt ? (
                         <span className="font-label text-label-sm text-warning block">Incomplete</span>
                       ) : isToday ? (
@@ -533,7 +535,7 @@ export const StudentDailyTypingPage: React.FC = () => {
                             s.status === 'completed' ? 'text-success' : 'text-warning'
                           }`}
                         >
-                          {s.status === 'completed' ? 'Verified Complete' : 'Incomplete (<12m)'}
+                          {s.status === 'completed' ? 'Verified Complete' : s.status === 'in_progress' ? 'In Progress' : 'Incomplete (<12m)'}
                         </span>
                       </td>
                     </tr>
