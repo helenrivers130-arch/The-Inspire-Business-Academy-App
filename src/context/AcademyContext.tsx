@@ -586,6 +586,7 @@ export const AcademyProvider: React.FC<{ children: React.ReactNode }> = ({ child
         let profileRows: any[] = [];
         let feeRows: any[] = [];
         let batchRows: any[] = [];
+        let consentRows: any[] = [];
         if (userIds.length) {
           const result = await client.from('profiles').select('id,email').in('id', userIds);
           if (result.error) throw result.error;
@@ -604,6 +605,16 @@ export const AcademyProvider: React.FC<{ children: React.ReactNode }> = ({ child
           const result = await client.from('batches').select('id,batch_number').in('id', batchIds);
           if (result.error) throw result.error;
           batchRows = result.data ?? [];
+        }
+        if (studentIds.length) {
+          const consentResult = await client
+            .from('showcase_consents')
+            .select('student_id')
+            .in('student_id', studentIds)
+            .eq('consent_type', 'public_showcase')
+            .is('revoked_at', null);
+          if (consentResult.error) throw consentResult.error;
+          consentRows = consentResult.data ?? [];
         }
 
         const mapped: StudentRecord[] = studentRows.map((row) => {
@@ -640,7 +651,7 @@ export const AcademyProvider: React.FC<{ children: React.ReactNode }> = ({ child
             discountAmount: Number(fee?.discount_total ?? 0),
             adjustmentTotal: Number(fee?.adjustment_total ?? 0),
             activationStatus: session.role === 'student' && row.user_id === session.userId ? 'activated' : 'pending',
-            publicShowcaseConsent: false,
+            publicShowcaseConsent: consentRows.some((consent) => consent.student_id === row.id),
             parentDigestEnabled: false,
             isDemo: false,
             origin: 'admin_manual',
