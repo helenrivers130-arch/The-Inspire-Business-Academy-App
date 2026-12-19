@@ -3162,7 +3162,6 @@ const setLanguage = (lang: LanguageCode) => setLanguageState(lang);
         updateInquiryStatus,
         refreshTypingData,
         importTypingLessons,
-        refreshLearningOpsData,
         startDailyTestAttempt,
         saveDailyTestAttemptAnswers,
         submitDailyTestAttempt,
