@@ -252,7 +252,7 @@ export const AdminSettingsPage: React.FC = () => {
               <span>Download Backup JSON</span>
             </button>
           </div>
-          <div className="lg:col-span-7 rounded-lg border border-warning/40 bg-warning-soft p-4">
+          <div className="lg:col-span-7 rounded-lg border border-warning/40 bg-soft-cream p-4">
             <h3 className="font-headline text-title-md text-midnight-navy">Restore is currently disabled</h3>
             <p className="font-body text-body-sm text-light-on-surface-variant mt-2">
               Browser-only JSON import database records restore nahi karta tha, is liye unsafe restore control hata diya gaya hai. Supabase Free plan par is JSON export ko full database backup na samjhein. Database recovery ke liye verified SQL export aur controlled restore procedure zaroori hai.
