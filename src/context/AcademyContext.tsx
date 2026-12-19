@@ -224,6 +224,7 @@ interface AcademyContextValue {
   setSpotlightOverride: (override: SpotlightOverride, auditReason?: string) => Promise<void>;
   archiveSpotlightToHallOfFame: (entry: Omit<HallOfFameEntry, 'id' | 'archivedAt'>) => Promise<void>;
   updateWpmConfig: (cfg: MinimumWpmConfig) => Promise<void>;
+  saveReportAndRankingSnapshot: (payload: { periodMonth: string; periodStart: string; periodEnd: string; scopeType: 'academy' | 'batch'; batchId: string | null; reportPayload: Record<string, unknown>; rankings: Array<{ studentId: string; rank: number; typingScore: number; testScore: number; diaryScore: number; attendanceScore: number; punctualityScore: number; overallScore: number }> }) => Promise<{ reportSnapshotId: string; rankingRowsSaved: number }>;
   exportBackupJson: () => string;
   importBackupJson: (jsonText: string) => { ok: boolean; message: string };
   // Admin-manual Student Profile sub-records
@@ -2950,6 +2951,27 @@ const setLanguage = (lang: LanguageCode) => setLanguageState(lang);
     appendAudit('ARCHIVED_HALL_OF_FAME', 'hall_of_fame', created.studentId, created.cycleLabel);
   };
 
+  const saveReportAndRankingSnapshot: AcademyContextValue['saveReportAndRankingSnapshot'] = async (payload) => {
+    const client = supabase;
+    if (!client || !session || !['super_admin','batch_admin'].includes(session.role)) throw new Error('Admin permission required.');
+    if (payload.scopeType === 'academy' && session.role !== 'super_admin') throw new Error('Academy-wide snapshots require Super Admin.');
+    if (payload.scopeType === 'batch' && (!payload.batchId || (session.role === 'batch_admin' && session.batchId !== payload.batchId))) {
+      throw new Error('Batch snapshot scope is not permitted.');
+    }
+    const { data, error } = await client.rpc('save_report_and_ranking_snapshot', {
+      p_period_month: payload.periodMonth,
+      p_period_start: payload.periodStart,
+      p_period_end: payload.periodEnd,
+      p_scope_type: payload.scopeType,
+      p_batch_id: payload.batchId,
+      p_report_payload: payload.reportPayload,
+      p_rankings: payload.rankings,
+    });
+    if (error || !data?.ok) throw new Error(error?.message || 'Report snapshot save nahi hua.');
+    appendAudit('SAVED_REPORT_AND_RANKING_SNAPSHOT', 'report_snapshot', data.reportSnapshotId, `${payload.periodMonth}: ${data.rankingRowsSaved} rankings`);
+    return { reportSnapshotId: data.reportSnapshotId, rankingRowsSaved: data.rankingRowsSaved };
+  };
+
   const updateWpmConfig: AcademyContextValue['updateWpmConfig'] = async (cfg) => {
     const client = supabase;
     if (!client || session?.role !== 'super_admin') throw new Error('Super Admin permission required.');
@@ -3298,6 +3320,7 @@ const setLanguage = (lang: LanguageCode) => setLanguageState(lang);
         setSpotlightOverride,
         archiveSpotlightToHallOfFame,
         updateWpmConfig,
+        saveReportAndRankingSnapshot,
         exportBackupJson,
         importBackupJson,
         addStudentNote,
