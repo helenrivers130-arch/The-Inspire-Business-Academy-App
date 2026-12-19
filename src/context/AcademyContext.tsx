@@ -2955,7 +2955,7 @@ const setLanguage = (lang: LanguageCode) => setLanguageState(lang);
     const client = supabase;
     if (!client || !session || !['super_admin','batch_admin'].includes(session.role)) throw new Error('Admin permission required.');
     if (payload.scopeType === 'academy' && session.role !== 'super_admin') throw new Error('Academy-wide snapshots require Super Admin.');
-    if (payload.scopeType === 'batch' && (!payload.batchId || (session.role === 'batch_admin' && session.batchId !== payload.batchId))) {
+    if (payload.scopeType === 'batch' && (!payload.batchId || (session.role === 'batch_admin' && session.assignedBatchId !== payload.batchId))) {
       throw new Error('Batch snapshot scope is not permitted.');
     }
     const { data, error } = await client.rpc('save_report_and_ranking_snapshot', {
@@ -3316,7 +3316,6 @@ const setLanguage = (lang: LanguageCode) => setLanguageState(lang);
         signOffStudentCheckpoint,
         reorderSyllabusNode,
         updateSyllabusCheckpointRule,
-        generateParentMagicLink,
         setSpotlightOverride,
         archiveSpotlightToHallOfFame,
         updateWpmConfig,
