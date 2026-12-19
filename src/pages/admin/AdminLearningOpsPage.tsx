@@ -389,7 +389,7 @@ export const AdminLearningOpsPage: React.FC = () => {
     });
   }, [dailyTests, testSearch, testStatusFilter]);
 
-  const handleImportLessons = (e: React.FormEvent) => {
+  const handleImportLessons = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
       const parsed = JSON.parse(jsonInput) as TypingLesson[];
@@ -397,11 +397,11 @@ export const AdminLearningOpsPage: React.FC = () => {
         setJsonMsg('Meharbani farma kar typing lessons ka valid JSON array paste karein.');
         return;
       }
-      importTypingLessons(parsed);
-      setJsonMsg(`${parsed.length} typing lesson(s) kamyabi se import ho gaye.`);
+      await importTypingLessons(parsed);
+      setJsonMsg(`${parsed.length} typing lesson(s) Supabase mein save aur publish ho gaye.`);
       setJsonInput('');
-    } catch {
-      setJsonMsg('JSON syntax ghalat hai. Braces { } aur quotes check karein.');
+    } catch (error) {
+      setJsonMsg(error instanceof Error ? error.message : 'JSON ya database import mein error aaya.');
     }
   };
 
