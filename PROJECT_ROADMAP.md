@@ -10,13 +10,13 @@
 - [x] Move 59 AI Studio/Stitch reference files out of public assets.
 - [x] Configure npm lockfile, `.npmrc`, remove Bun lockfiles and add patched dependency overrides.
 - [x] Add CI for TypeScript, unit tests, dependency audit and production build.
-- [x] Latest code CI #339 for `eaf1894` and docs-sync CI #342 for `a28c466` passed: TypeScript, unit tests, dependency audit step and production build.
+- [x] Latest CI #354 for `88e6ae9` passed: TypeScript, unit tests, dependency audit step and production build.
 
 ## Milestone 2 — Supabase foundation and security
 
 - [x] Reuse the existing EU Supabase project `xunmyolqmmqdroopzsnm`.
-- [x] Apply 48 forward-only migrations; all 48 applied versions match timestamped SQL files in GitHub.
-- [x] Verify 44 public tables, 96 RLS policies and 0 public tables without RLS.
+- [x] Apply 50 forward-only migrations; all 50 applied versions match timestamped SQL files in GitHub.
+- [x] Verify 44 public tables, 98 RLS policies and 0 public tables without RLS.
 - [x] Seed academy configuration only: four batches, All-in-One program/12 modules, weekday schedule, Asia/Karachi timezone and PKR currency.
 - [x] Assign `theinspirebusinessacademy@gmail.com` the protected `super_admin` role.
 - [x] Keep operational tables empty; no fake students, payments, inquiries, attendance, diary, typing sessions, internal notes or manual badge rows. Ten typing lessons are curriculum content only.
@@ -33,7 +33,7 @@
 - [x] Configure Pages Supabase URL/anon-key variables; no service-role key or R2 credential is exposed to the browser.
 - [x] Implement health, media upload/read/delete, student provisioning and admissions Pages routes.
 - [x] Store media bytes in R2 and media metadata/object keys in Supabase.
-- [x] Code deployment for `eaf1894` and latest docs-sync deployment for `a28c466` succeeded (`55289751-cd9c-4f1d-b788-75ac9047ae50`) with Pages Functions and both EU R2 bindings.
+- [x] Latest deployment for `88e6ae9` succeeded (`c88806db-d33f-4367-bbfc-bfa4b2682609`) with Pages Functions and both EU R2 bindings.
 - [ ] Live health route could not be fetched through the connected verification surface; retry from a browser or direct HTTP test.
 - [ ] Live-test private media upload/read/delete under student, Batch Admin and Super Admin scopes.
 - [!] Add a custom public-media domain only after owner approval.
@@ -70,7 +70,7 @@
 - [~] Student Daily Typing UI uses database lessons/history, has no fixed date or preview state, resumes per-session passage autosave, and Super Admin JSON curriculum imports persist to Supabase. No real student account exists yet, so end-to-end acceptance remains pending. Weak-key/finger telemetry, a full inline lesson editor and typing certificate issuance remain open.
 - [ ] Learning resources and resource progress.
 - [ ] Announcements and read acknowledgements.
-- [ ] Portfolio projects and profile media.
+- [~] Persist portfolio projects, student CRUD, private R2 media references, admin visibility moderation and consent-scoped public showcase reads. Live student/admin browser acceptance remains pending; no fake portfolio rows were created.
 - [ ] Certificates and public verification.
 - [x] Internal student notes and manual award badges are database-backed with batch-scoped admin RLS; students can read their own badges, while internal notes remain admin-only.
 - [ ] Persistent audit logs.
