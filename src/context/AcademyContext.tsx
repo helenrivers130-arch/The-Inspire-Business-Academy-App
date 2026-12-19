@@ -2727,28 +2727,10 @@ const setLanguage = (lang: LanguageCode) => setLanguageState(lang);
     return JSON.stringify(payload, null, 2);
   };
 
-  const importBackupJson = (jsonText: string): { ok: boolean; message: string } => {
-    try {
-      const parsed = JSON.parse(jsonText);
-      if (!parsed || !Array.isArray(parsed.students)) {
-        return { ok: false, message: 'Invalid backup JSON: missing students array.' };
-      }
-      setStudents(parsed.students);
-      if (Array.isArray(parsed.attendance)) setAttendance(parsed.attendance);
-      if (Array.isArray(parsed.payments)) setPayments(parsed.payments);
-      if (Array.isArray(parsed.expenses)) setExpenses(parsed.expenses);
-      if (Array.isArray(parsed.installmentPlans)) setInstallmentPlans(parsed.installmentPlans);
-      if (Array.isArray(parsed.resources)) setResources(parsed.resources);
-      if (Array.isArray(parsed.lectureArchive)) setLectureArchive(parsed.lectureArchive);
-      if (Array.isArray(parsed.syllabusNodes)) setSyllabusNodes(parsed.syllabusNodes);
-      if (Array.isArray(parsed.holidays)) setHolidays(parsed.holidays);
-      if (parsed.wpmConfig) setWpmConfig(parsed.wpmConfig);
-      appendAudit('RESTORED_JSON_BACKUP', 'system', 'snapshot', `${parsed.students.length} students restored`);
-      return { ok: true, message: `Restored backup (${parsed.students.length} students).` };
-    } catch {
-      return { ok: false, message: 'Could not parse JSON backup file.' };
-    }
-  };
+  const importBackupJson = (_jsonText: string): { ok: boolean; message: string } => ({
+    ok: false,
+    message: 'JSON restore is disabled. The previous import only changed temporary browser state and did not restore Supabase. Do not rely on it for recovery.',
+  });
 
   const isStudentSubrecordAdmin = session?.role === 'super_admin' || session?.role === 'batch_admin';
 
