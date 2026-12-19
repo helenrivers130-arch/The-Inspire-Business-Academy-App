@@ -2538,12 +2538,15 @@ export const AdminLearningOpsPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => {
-                      const activePool = visibleStudents.filter((s) => s.status === 'active');
+                      const activePool = visibleStudents.filter((s) => s.status === 'active' && s.publicShowcaseConsent);
                       const selectedWeekStudents =
                         wkStuIds.length > 0
                           ? activePool.filter((s) => wkStuIds.includes(s.id))
                           : activePool.slice(0, 1);
-                      if (selectedWeekStudents.length === 0) return;
+                      if (selectedWeekStudents.length === 0) {
+                        setPersistenceError('Hall of Fame ke liye pehle student ki public showcase consent active honi chahiye.');
+                        return;
+                      }
                       void Promise.all(selectedWeekStudents.map(async (targetStu) => {
                         const batchObj = BATCHES.find((b) => b.batchNumber === targetStu.batchNumber);
                         const metrics = evaluateStudentCompositeMetrics({
