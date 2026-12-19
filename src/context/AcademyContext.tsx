@@ -17,7 +17,6 @@ import { ACADEMY_ASSETS } from '../lib/assets';
 import {
   createParentMagicToken,
   evaluateTestIntegrity,
-  evaluateTypingMilestones,
   generateVerificationNonce,
 } from '../lib/intelligence';
 import {
@@ -98,7 +97,6 @@ interface AcademyContextValue {
   // Actions
   submitAdmissionInquiry: (payload: Omit<AdmissionInquiry, 'id' | 'referenceCode' | 'createdAt' | 'status'>, website?: string) => Promise<AdmissionInquiry>;
   updateInquiryStatus: (inquiryId: string, status: NonNullable<AdmissionInquiry['status']>) => void;
-  recordTypingSession: (session: Omit<TypingSessionRecord, 'id'>) => TypingSessionRecord;
   refreshTypingData: () => Promise<void>;
   startDailyTestAttempt: (testId: string) => Promise<DailyTestAttempt>;
   saveDailyTestAttemptAnswers: (
@@ -1241,72 +1239,6 @@ const setLanguage = (lang: LanguageCode) => setLanguageState(lang);
       setInquiries((prev) => prev.map((inquiry) => inquiry.id === inquiryId ? { ...inquiry, status } : inquiry));
       appendAudit('UPDATED_INQUIRY_STATUS', 'admission_inquiry', inquiryId, status);
     });
-  };
-
-  const recordTypingSession = (payload: Omit<TypingSessionRecord, 'id'>): TypingSessionRecord => {
-    const created: TypingSessionRecord = {
-      ...payload,
-      id: `ts-${Date.now()}`,
-      origin: 'system_generated',
-    };
-    const nextSessions = [
-      created,
-      ...typingSessions.filter((s) => !(s.studentId === payload.studentId && s.date === payload.date)),
-    ];
-    setTypingSessions(nextSessions);
-
-    // Check 10-lesson milestone completion trigger
-    const validCompletedCount = nextSessions.filter(
-      (s) => s.studentId === payload.studentId && s.status === 'completed' && s.activeSeconds >= 720
-    ).length;
-    const milestoneEval = evaluateTypingMilestones(validCompletedCount);
-    const stu = students.find((s) => s.id === payload.studentId);
-    if (stu && milestoneEval.currentLevel > 0) {
-      const topUnlocked = milestoneEval.milestones.filter((m) => m.unlocked).slice(-1)[0];
-      if (topUnlocked) {
-        const badgeTitle = `${topUnlocked.title} Badge`;
-        const alreadyHasBadge = studentBadges.some(
-          (b) => b.studentId === stu.id && b.title === badgeTitle
-        );
-        if (!alreadyHasBadge) {
-          setStudentBadges((prev) => [
-            {
-              id: `badge-auto-${Date.now()}`,
-              studentId: stu.id,
-              title: badgeTitle,
-              badgeType: 'milestone_level',
-              description: `Auto-awarded upon completing ${topUnlocked.requiredLessons} valid 12m+ typing lessons.`,
-              awardedAt: new Date().toISOString().slice(0, 10),
-              awardedBy: 'System Milestone Engine',
-              origin: 'system_generated',
-            },
-            ...prev,
-          ]);
-          const certTitle = `Digital Certificate of Typing Mastery — ${topUnlocked.title}`;
-          const batchDef = BATCHES.find((b) => b.batchNumber === stu.batchNumber) ?? BATCHES[0];
-          setCertificates((prev) => [
-            {
-              id: `cert-auto-${Date.now()}`,
-              studentId: stu.id,
-              studentName: stu.fullName,
-              fatherName: stu.fatherName,
-              studentCode: stu.studentCode,
-              certificateNumber: `IBA-TYP-L${topUnlocked.level}-${stu.studentCode.slice(-3)}`,
-              verificationNonce: `nv-${generateVerificationNonce()}`,
-              credentialTitle: certTitle,
-              batchLabel: batchDef.label,
-              issuedAt: getAcademyToday(),
-              issuedBy: 'Automated Milestone Engine',
-              metricsSummary: `${created.wpm} WPM · ${created.accuracy}% Accuracy · ${topUnlocked.requiredLessons} Lessons`,
-              status: 'valid',
-              origin: 'system_generated',
-            },
-            ...prev,
-          ]);
-        }
-      }
-    }
-    return created;
   };
 
   const startDailyTestAttempt = async (testId: string): Promise<DailyTestAttempt> => {
@@ -2816,7 +2748,6 @@ const setLanguage = (lang: LanguageCode) => setLanguageState(lang);
         wpmConfig,
         submitAdmissionInquiry,
         updateInquiryStatus,
-        recordTypingSession,
         refreshTypingData,
         startDailyTestAttempt,
         saveDailyTestAttemptAnswers,
