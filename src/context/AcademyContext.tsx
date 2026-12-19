@@ -100,6 +100,12 @@ interface AcademyContextValue {
   submitAdmissionInquiry: (payload: Omit<AdmissionInquiry, 'id' | 'referenceCode' | 'createdAt' | 'status'>, website?: string) => Promise<AdmissionInquiry>;
   updateInquiryStatus: (inquiryId: string, status: NonNullable<AdmissionInquiry['status']>) => void;
   recordTypingSession: (session: Omit<TypingSessionRecord, 'id'>) => TypingSessionRecord;
+  startDailyTestAttempt: (testId: string) => Promise<DailyTestAttempt>;
+  saveDailyTestAttemptAnswers: (
+    testId: string,
+    answers: Record<string, 'A' | 'B' | 'C' | 'D'>,
+    integrity?: { tabSwitchCount?: number; offlineSeconds?: number; offlineDropCount?: number }
+  ) => Promise<boolean>;
   submitDailyTestAttempt: (
     testId: string,
     answers: Record<string, 'A' | 'B' | 'C' | 'D'>,
@@ -623,7 +629,8 @@ export const AcademyProvider: React.FC<{ children: React.ReactNode }> = ({ child
           answers: row.attempt.answers ?? {},
           submittedAt: row.attempt.submittedAt ?? undefined,
           scorePercent: row.attempt.scorePercent == null ? undefined : Number(row.attempt.scorePercent),
-          status: row.attempt.status === 'submitted' ? 'submitted' as const : 'in_progress' as const,
+          status: row.attempt.status === 'submitted' ? 'submitted' as const : row.attempt.status === 'expired' ? 'expired' as const : 'in_progress' as const,
+          startedAt: row.attempt.startedAt ?? undefined,
           tabSwitchCount: Number(row.attempt.integrityFlags?.tabSwitchCount ?? 0),
           offlineSeconds: Number(row.attempt.integrityFlags?.offlineSeconds ?? 0),
           offlineDropCount: Number(row.attempt.integrityFlags?.offlineDropCount ?? 0),
@@ -642,7 +649,7 @@ export const AcademyProvider: React.FC<{ children: React.ReactNode }> = ({ child
           .select('id,test_date,batch_id,target_all_batches,title,duration_seconds,status,batches(batch_number),daily_test_questions(id,prompt,options,correct_option_key,display_order,module_code)')
           .order('test_date', { ascending: false }),
         client.from('daily_test_attempts')
-          .select('id,test_id,student_id,submitted_at,server_score,status,integrity_flags,daily_test_answers(question_id,selected_option_key)')
+          .select('id,test_id,student_id,started_at,submitted_at,server_score,status,integrity_flags,daily_test_answers(question_id,selected_option_key)')
           .order('submitted_at', { ascending: false }),
       ]);
       if (!active) return;
@@ -1237,6 +1244,57 @@ const setLanguage = (lang: LanguageCode) => setLanguageState(lang);
     return created;
   };
 
+  const startDailyTestAttempt = async (testId: string): Promise<DailyTestAttempt> => {
+    const client = supabase;
+    if (!client || session?.role !== 'student' || !session.studentId) {
+      throw new Error('Student sign-in required to start a test.');
+    }
+    const { data, error } = await client.rpc('start_student_daily_test', { p_test_id: testId });
+    if (error || !data) throw new Error(error?.message || 'Test start nahi ho saka.');
+    const result = data as any;
+    const attempt: DailyTestAttempt = {
+      id: result.id,
+      testId: result.testId,
+      studentId: result.studentId,
+      answers: result.answers ?? {},
+      startedAt: result.startedAt ?? undefined,
+      submittedAt: result.submittedAt ?? undefined,
+      scorePercent: result.scorePercent == null ? undefined : Number(result.scorePercent),
+      status: result.status === 'submitted' ? 'submitted' : result.status === 'expired' ? 'expired' : 'in_progress',
+      origin: 'system_generated',
+    };
+    setTestAttempts((prev) => [attempt, ...prev.filter((item) => !(item.testId === testId && item.studentId === attempt.studentId))]);
+    return attempt;
+  };
+
+  const saveDailyTestAttemptAnswers = async (
+    testId: string,
+    answers: Record<string, 'A' | 'B' | 'C' | 'D'>,
+    integrity?: { tabSwitchCount?: number; offlineSeconds?: number; offlineDropCount?: number }
+  ): Promise<boolean> => {
+    const client = supabase;
+    if (!client || session?.role !== 'student') throw new Error('Student sign-in required.');
+    if (typeof navigator !== 'undefined' && !navigator.onLine) return false;
+    const { data, error } = await client.rpc('save_student_daily_test_answers', {
+      p_test_id: testId,
+      p_answers: answers,
+      p_integrity: {
+        tabSwitchCount: integrity?.tabSwitchCount ?? 0,
+        offlineSeconds: integrity?.offlineSeconds ?? 0,
+        offlineDropCount: integrity?.offlineDropCount ?? 0,
+      },
+    });
+    if (error || !data) throw new Error(error?.message || 'Answers save nahi ho sakay.');
+    const result = data as any;
+    if (result.expired) {
+      setTestAttempts((prev) => prev.map((attempt) => attempt.testId === testId && attempt.status === 'in_progress'
+        ? { ...attempt, status: 'expired', submittedAt: new Date().toISOString() }
+        : attempt));
+      return false;
+    }
+    return Boolean(result.saved);
+  };
+
   const submitDailyTestAttempt = async (
     testId: string,
     answers: Record<string, 'A' | 'B' | 'C' | 'D'>,
@@ -1262,12 +1320,13 @@ const setLanguage = (lang: LanguageCode) => setLanguageState(lang);
     const result = data as any;
     const attempt: DailyTestAttempt = {
       id: result.id,
-      testId: result.testId,
-      studentId: result.studentId,
-      answers: result.answers ?? {},
-      submittedAt: result.submittedAt,
-      scorePercent: Number(result.scorePercent ?? 0),
-      status: 'submitted',
+      testId: result.testId ?? testId,
+      studentId: result.studentId ?? session.studentId,
+      answers: result.answers ?? answers,
+      startedAt: result.startedAt ?? undefined,
+      submittedAt: result.submittedAt ?? undefined,
+      scorePercent: result.scorePercent == null ? undefined : Number(result.scorePercent),
+      status: result.status === 'expired' ? 'expired' : 'submitted',
       integrityFlagged: Boolean(result.integrityFlagged),
       tabSwitchCount: Number(result.tabSwitchCount ?? 0),
       offlineSeconds: Number(result.offlineSeconds ?? 0),
