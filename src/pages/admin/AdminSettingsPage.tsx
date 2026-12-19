@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { AdminShell } from '../../components/AdminShell';
 import { useAcademy } from '../../context/AcademyContext';
-import { BATCHES, RANKING_WEIGHTS } from '../../lib/domain';
+import { BATCHES, getAcademyToday, RANKING_WEIGHTS } from '../../lib/domain';
 
 export const AdminSettingsPage: React.FC = () => {
   const {
@@ -16,7 +16,7 @@ export const AdminSettingsPage: React.FC = () => {
   } = useAcademy();
   const isSuperAdmin = session?.role === 'super_admin';
 
-  const [holDate, setHolDate] = useState('2026-12-25');
+  const [holDate, setHolDate] = useState(getAcademyToday());
   const [holTitle, setHolTitle] = useState('');
   const [holDesc, setHolDesc] = useState('');
   const [issuedTokenInfo, setIssuedTokenInfo] = useState<{ adminName: string; token: string } | null>(null);
