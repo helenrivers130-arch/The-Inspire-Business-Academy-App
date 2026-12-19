@@ -16,14 +16,14 @@
 
 - [x] Reuse the existing EU Supabase project `xunmyolqmmqdroopzsnm`.
 - [x] Apply 70 forward-only migrations; all 70 applied versions match timestamped SQL files in GitHub.
-- [x] Verify 44 public tables, 98 RLS policies and 0 public tables without RLS.
+- [x] Verify 52 public tables, 124 RLS policies and 0 public tables without RLS.
 - [x] Seed academy configuration only: four batches, All-in-One program/12 modules, weekday schedule, Asia/Karachi timezone and PKR currency.
 - [x] Assign `theinspirebusinessacademy@gmail.com` the protected `super_admin` role.
-- [x] Audit all 44 public tables and both R2 buckets: no demo/operational student records or media objects exist to delete. Preserve academy setup, four batches, class schedule, program/course catalogue, expense categories, owner role and ten typing curriculum lessons.
+- [x] Audit all 52 public tables and both R2 buckets: no demo/operational student records or media objects exist to delete. Preserve academy setup, four batches, class schedule, program/course catalogue, expense categories, owner role and ten typing curriculum lessons.
 - [x] Clear public EXECUTE access to the RLS auto-enable helper and restrict admission submission RPC to service role.
 - [!] Enable leaked-password protection manually in Supabase Auth.
 - [!] Supabase Free plan has no built-in backup system (owner-confirmed); consider manual exports or a managed-backup plan before important operational data is entered.
-- [~] Security advisor: nine authenticated-callable SECURITY DEFINER function warnings remain; review each function and preserve authenticated ownership/role checks; anon execution is denied for protected RPCs. Performance advisor: 35 multiple-permissive policies, 53 unindexed FKs, 14 unused-index findings; the new student-admin RLS auth-initplan warnings were removed.
+- [~] Security advisor: nine authenticated-callable SECURITY DEFINER function warnings remain; review each function and preserve authenticated ownership/role checks; anon execution is denied for protected RPCs. Performance advisor: 41 multiple-permissive policies, 43 unindexed FKs and 40 unused-index findings; the new student-admin RLS auth-initplan warnings were removed.
 - [ ] Review the 35 remaining multiple-permissive-policy performance warnings without weakening RLS.
 
 ## Milestone 3 — Cloudflare Pages, Worker and R2
