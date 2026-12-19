@@ -22,7 +22,6 @@ import {
 } from '../lib/intelligence';
 import {
   INITIAL_SYLLABUS_NODES,
-  INITIAL_TYPING_LESSONS,
   INITIAL_WPM_CONFIG,
 } from '../data/seedData';
 import type {
@@ -100,6 +99,7 @@ interface AcademyContextValue {
   submitAdmissionInquiry: (payload: Omit<AdmissionInquiry, 'id' | 'referenceCode' | 'createdAt' | 'status'>, website?: string) => Promise<AdmissionInquiry>;
   updateInquiryStatus: (inquiryId: string, status: NonNullable<AdmissionInquiry['status']>) => void;
   recordTypingSession: (session: Omit<TypingSessionRecord, 'id'>) => TypingSessionRecord;
+  refreshTypingData: () => Promise<void>;
   startDailyTestAttempt: (testId: string) => Promise<DailyTestAttempt>;
   saveDailyTestAttemptAnswers: (
     testId: string,
@@ -269,7 +269,7 @@ export const AcademyProvider: React.FC<{ children: React.ReactNode }> = ({ child
 
   const [students, setStudents] = useState<StudentRecord[]>([]);
   const [attendance, setAttendance] = useState<AttendanceRecord[]>([]);
-  const [typingLessons, setTypingLessons] = useState<TypingLesson[]>(INITIAL_TYPING_LESSONS);
+  const [typingLessons, setTypingLessons] = useState<TypingLesson[]>([]);
   const [typingSessions, setTypingSessions] = useState<TypingSessionRecord[]>([]);
   const [dailyTests, setDailyTests] = useState<DailyTest[]>([]);
   const [testAttempts, setTestAttempts] = useState<DailyTestAttempt[]>([]);
@@ -293,6 +293,70 @@ export const AcademyProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const [hallOfFame, setHallOfFame] = useState<HallOfFameEntry[]>([]);
   const [spotlightOverride, setSpotlightOverrideState] = useState<SpotlightOverride>({ weekStudentIds: [], weekNote: '', monthStudentIds: [], monthNote: '' });
   const [wpmConfig, setWpmConfig] = useState<MinimumWpmConfig>(INITIAL_WPM_CONFIG);
+
+  const refreshTypingData = React.useCallback(async () => {
+    const client = supabase;
+    if (!client || !session) {
+      setTypingLessons([]);
+      setTypingSessions([]);
+      return;
+    }
+
+    const [lessonResult, sessionResult] = await Promise.all([
+      client
+        .from('typing_lessons')
+        .select('id,lesson_number,language,title,content,target_wpm')
+        .eq('is_published', true)
+        .order('display_order', { ascending: true }),
+      client
+        .from('typing_sessions')
+        .select('id,student_id,batch_id,lesson_id,language,session_date,active_seconds,status,server_wpm,accuracy_percent,error_count,typing_lessons(lesson_number)')
+        .order('session_date', { ascending: false }),
+    ]);
+
+    if (lessonResult.error) {
+      setTypingLessons([]);
+    } else {
+      setTypingLessons((lessonResult.data ?? []).map((row) => ({
+        id: row.id,
+        lessonNumber: row.lesson_number,
+        language: row.language,
+        title: row.title,
+        content: row.content,
+        targetWpm: row.target_wpm,
+        questionCount: 0,
+      })));
+    }
+
+    if (sessionResult.error) {
+      setTypingSessions([]);
+    } else {
+      setTypingSessions((sessionResult.data ?? []).map((row) => {
+        const lessonRelation = row.typing_lessons as unknown as { lesson_number?: number } | { lesson_number?: number }[] | null;
+        const lesson = Array.isArray(lessonRelation) ? lessonRelation[0] : lessonRelation;
+        return {
+          id: row.id,
+          studentId: row.student_id,
+          batchId: row.batch_id,
+          lessonNumber: Number(lesson?.lesson_number ?? 1),
+          language: row.language,
+          date: row.session_date,
+          activeSeconds: row.active_seconds,
+          status: row.status,
+          wpm: Number(row.server_wpm),
+          accuracy: Number(row.accuracy_percent),
+          errors: row.error_count,
+          weakKeys: [],
+          weakFingers: [],
+          origin: 'system_generated' as const,
+        };
+      }));
+    }
+  }, [session?.userId, session?.role]);
+
+  useEffect(() => {
+    void refreshTypingData();
+  }, [refreshTypingData]);
 
   const loadAuthSession = async (authSession: Session | null): Promise<AuthUserSession | null> => {
     const client = supabase;
@@ -2753,6 +2817,7 @@ const setLanguage = (lang: LanguageCode) => setLanguageState(lang);
         submitAdmissionInquiry,
         updateInquiryStatus,
         recordTypingSession,
+        refreshTypingData,
         startDailyTestAttempt,
         saveDailyTestAttemptAnswers,
         submitDailyTestAttempt,
