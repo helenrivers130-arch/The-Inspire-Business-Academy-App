@@ -87,7 +87,7 @@ export interface DailyTestQuestion {
   id: string;
   prompt: string;
   options: { key: 'A' | 'B' | 'C' | 'D'; text: string }[];
-  correctKey: 'A' | 'B' | 'C' | 'D';
+  correctKey?: 'A' | 'B' | 'C' | 'D';
   moduleCode?: string;
 }
 
