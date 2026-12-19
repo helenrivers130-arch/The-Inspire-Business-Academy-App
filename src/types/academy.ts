@@ -111,7 +111,8 @@ export interface DailyTestAttempt {
   answers: Record<string, 'A' | 'B' | 'C' | 'D'>;
   submittedAt?: string;
   scorePercent?: number;
-  status: 'in_progress' | 'submitted';
+  status: 'in_progress' | 'submitted' | 'expired';
+  startedAt?: string;
   integrityFlagged?: boolean;
   integrityReason?: string;
   tabSwitchCount?: number;
