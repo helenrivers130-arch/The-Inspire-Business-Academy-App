@@ -362,10 +362,12 @@ export const AcademyProvider: React.FC<{ children: React.ReactNode }> = ({ child
     if (!Array.isArray(lessons) || lessons.length === 0 || lessons.length > 10) throw new Error('1 se 10 typing lessons import karein.');
     const seen = new Set<string>();
     const rows = lessons.map((lesson) => {
+      if (!lesson || typeof lesson !== 'object') throw new Error('Typing lesson entry object hona chahiye.');
       const language = lesson.language;
       if (!Number.isInteger(lesson.lessonNumber) || lesson.lessonNumber < 1 || lesson.lessonNumber > 10
         || (language !== 'en' && language !== 'ur')
-        || !lesson.title.trim() || !lesson.content.trim()
+        || typeof lesson.title !== 'string' || !lesson.title.trim()
+        || typeof lesson.content !== 'string' || !lesson.content.trim()
         || !Number.isFinite(lesson.targetWpm) || lesson.targetWpm <= 0) {
         throw new Error('Typing lesson data mein invalid number, language, title, passage ya target WPM hai.');
       }
