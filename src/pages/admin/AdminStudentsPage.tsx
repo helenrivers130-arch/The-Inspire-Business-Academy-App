@@ -432,26 +432,34 @@ export const AdminStudentsPage: React.FC = () => {
     setActionBanner(`Manual attendance entry saved for ${attDate}.`);
   };
 
-  const handleAddNote = (e: React.FormEvent) => {
+  const handleAddNote = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedStudent || !noteTitle.trim() || !noteContent.trim()) return;
-    addStudentNote(selectedStudent.id, noteTitle, noteContent);
-    setNoteTitle('');
-    setNoteContent('');
-    setActionBanner('Internal admin note added.');
+    try {
+      await addStudentNote(selectedStudent.id, noteTitle, noteContent);
+      setNoteTitle('');
+      setNoteContent('');
+      setActionBanner('Internal admin note saved to the academy database.');
+    } catch (error) {
+      setActionBanner(error instanceof Error ? error.message : 'Internal admin note could not be saved.');
+    }
   };
 
-  const handleAddBadge = (e: React.FormEvent) => {
+  const handleAddBadge = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedStudent || !badgeTitle.trim()) return;
-    addStudentBadge(selectedStudent.id, {
-      title: badgeTitle,
-      badgeType,
-      description: badgeDesc || 'Manually awarded by academy administration.',
-    });
-    setBadgeTitle('');
-    setBadgeDesc('');
-    setActionBanner('Manual student award badge added.');
+    try {
+      await addStudentBadge(selectedStudent.id, {
+        title: badgeTitle,
+        badgeType,
+        description: badgeDesc || 'Manually awarded by academy administration.',
+      });
+      setBadgeTitle('');
+      setBadgeDesc('');
+      setActionBanner('Manual student award badge saved to the academy database.');
+    } catch (error) {
+      setActionBanner(error instanceof Error ? error.message : 'Manual badge could not be saved.');
+    }
   };
 
   const handleIssueCert = async (e: React.FormEvent) => {
@@ -2063,9 +2071,15 @@ export const AdminStudentsPage: React.FC = () => {
                                   <button
                                     type="button"
                                     onClick={() => {
-                                      updateStudentNote(n.id, editNoteTitle, editNoteContent);
-                                      setEditingNoteId(null);
-                                      setActionBanner('Manual admin note updated.');
+                                      void (async () => {
+                                        const saved = await updateStudentNote(n.id, editNoteTitle, editNoteContent);
+                                        if (saved) {
+                                          setEditingNoteId(null);
+                                          setActionBanner('Manual admin note updated in the database.');
+                                        } else {
+                                          setActionBanner('Manual admin note could not be updated.');
+                                        }
+                                      })();
                                     }}
                                     className="min-h-[34px] px-3 rounded bg-midnight-navy text-pure-white font-label text-label-sm"
                                   >
@@ -2102,8 +2116,10 @@ export const AdminStudentsPage: React.FC = () => {
                                     <button
                                       type="button"
                                       onClick={() => {
-                                        deleteStudentNote(n.id);
-                                        setActionBanner(`Deleted manual note "${n.title}".`);
+                                        void (async () => {
+                                          const deleted = await deleteStudentNote(n.id);
+                                          setActionBanner(deleted ? `Deleted manual note "${n.title}" from the database.` : 'Manual admin note could not be deleted.');
+                                        })();
                                       }}
                                       className="min-h-[30px] px-2.5 rounded border border-danger bg-light-surface font-label text-label-sm text-danger"
                                     >
@@ -2193,12 +2209,18 @@ export const AdminStudentsPage: React.FC = () => {
                                     <button
                                       type="button"
                                       onClick={() => {
-                                        updateStudentBadge(b.id, {
-                                          title: editBadgeTitle,
-                                          description: editBadgeDesc,
-                                        });
-                                        setEditingBadgeId(null);
-                                        setActionBanner('Manual award badge updated.');
+                                        void (async () => {
+                                          const saved = await updateStudentBadge(b.id, {
+                                            title: editBadgeTitle,
+                                            description: editBadgeDesc,
+                                          });
+                                          if (saved) {
+                                            setEditingBadgeId(null);
+                                            setActionBanner('Manual award badge updated in the database.');
+                                          } else {
+                                            setActionBanner('Manual award badge could not be updated.');
+                                          }
+                                        })();
                                       }}
                                       className="min-h-[32px] px-3 rounded bg-midnight-navy text-pure-white font-label text-label-sm"
                                     >
@@ -2253,8 +2275,10 @@ export const AdminStudentsPage: React.FC = () => {
                                           <button
                                             type="button"
                                             onClick={() => {
-                                              deleteStudentBadge(b.id);
-                                              setActionBanner(`Deleted manual badge "${b.title}".`);
+                                              void (async () => {
+                                                const deleted = await deleteStudentBadge(b.id);
+                                                setActionBanner(deleted ? `Deleted manual badge "${b.title}" from the database.` : 'Manual award badge could not be deleted.');
+                                              })();
                                             }}
                                             className="min-h-[30px] px-2.5 rounded border border-danger bg-light-surface font-label text-label-sm text-danger"
                                           >
