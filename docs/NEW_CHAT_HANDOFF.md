@@ -160,7 +160,9 @@ All applied versions have matching timestamped SQL files under `supabase/migrati
 - Preserved setup data: 4 batches, 100 class-schedule rows, 10 courses, 12 course modules, 1 All-in-One program, 12 program-module links, 6 expense categories, 10 published typing lessons, 4 academy settings, owner profile and Super Admin role.
 - Fixed Student Progress attendance lookup to use `getAcademyToday()` rather than a hardcoded date.
 - Fixed Admin Settings holiday date default to use `getAcademyToday()` rather than a hardcoded date.
-- Remaining local-only workflows: Lecture Archive, syllabus pacing/checkpoints, Hall of Fame/spotlight snapshots and Batch Admin assignment UI. Typing weak-key/finger telemetry and full lesson editor remain pending.
+- Disabled the unsafe browser-only JSON restore; JSON export is now clearly labelled as a partial local snapshot, not a database backup.
+- Admin Settings loads active Batch Admin assignments from Supabase. The live table currently has zero assignments; fake client-generated reset tokens were removed. Secure account provisioning/reset is not yet implemented.
+- Remaining local-only workflows: Lecture Archive, syllabus pacing/checkpoints, Hall of Fame/spotlight snapshots. Batch Admin assignment listing is now database-backed; creating assignments and secure Auth provisioning/reset remain pending. Typing weak-key/finger telemetry and full lesson editor remain pending.
 - Parent portal conflict: product requirements say no parent accounts, but a parent portal/magic-link route exists in code. Keep it unchanged until owner resolves the conflict.
 
 ### Daily typing
