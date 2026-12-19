@@ -211,7 +211,7 @@ export const TypingEngine: React.FC<Props> = ({
       if (!saved) return;
       const parsed = JSON.parse(saved) as { typedText?: string; elapsedSeconds?: number };
       if (typeof parsed.typedText === 'string') setTypedText(parsed.typedText);
-      if (typeof parsed.elapsedSeconds === 'number') setElapsedSeconds(Math.max(0, parsed.elapsedSeconds));
+      setElapsedSeconds(0);
       setActiveSeconds(0);
     } catch {
       // Ignore malformed or unavailable local autosave; the database session remains authoritative.
@@ -258,7 +258,7 @@ export const TypingEngine: React.FC<Props> = ({
   };
 
   useEffect(() => {
-    if (status !== 'running') return;
+    if (status !== 'running' && !(mode === 'student' && status === 'paused')) return;
     const timer = window.setInterval(() => {
       setElapsedSeconds((prev) => {
         const next = prev + 1;
@@ -268,12 +268,12 @@ export const TypingEngine: React.FC<Props> = ({
         return next;
       });
       const now = Date.now();
-      if (now - lastKeystrokeAt.current <= 5000) {
+      if (status === 'running' && now - lastKeystrokeAt.current <= 5000) {
         setActiveSeconds((prev) => prev + 1);
       }
     }, 1000);
     return () => window.clearInterval(timer);
-  }, [status, durationSec]);
+  }, [status, durationSec, mode]);
 
   useEffect(() => {
     if (status === 'finished' && onComplete) {
@@ -562,6 +562,7 @@ export const TypingEngine: React.FC<Props> = ({
               onClick={async () => {
                 const allowed = await onStart?.();
                 if (allowed === false) return;
+                if (status === 'ready') setElapsedSeconds(0);
                 lastKeystrokeAt.current = 0;
                 setStatus('running');
               }}
