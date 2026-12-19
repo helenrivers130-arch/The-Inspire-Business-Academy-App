@@ -2081,7 +2081,7 @@ const setLanguage = (lang: LanguageCode) => setLanguageState(lang);
         title: test.title.trim(),
         duration_seconds: 1500,
         question_count: test.questions.length,
-        status: test.status,
+        status: 'draft',
         scheduled_start: scheduledStart,
         scheduled_end: scheduledEnd,
         answer_key_release_at: answerKeyReleaseAt,
@@ -2103,6 +2103,18 @@ const setLanguage = (lang: LanguageCode) => setLanguageState(lang);
     if (questionError) {
       await client.from('daily_tests').delete().eq('id', inserted.id);
       throw new Error(questionError.message || 'Test questions could not be saved.');
+    }
+    if (test.status === 'published') {
+      const { data: published, error: publishError } = await client
+        .from('daily_tests')
+        .update({ status: 'published', updated_at: new Date().toISOString() })
+        .eq('id', inserted.id)
+        .select('id')
+        .single();
+      if (publishError || !published) {
+        await client.from('daily_tests').delete().eq('id', inserted.id);
+        throw new Error(publishError?.message || 'Test could not be published.');
+      }
     }
 
     const created: DailyTest = {
@@ -2128,8 +2140,8 @@ const setLanguage = (lang: LanguageCode) => setLanguageState(lang);
     if (!client || (session?.role !== 'super_admin' && session?.role !== 'batch_admin')) {
       throw new Error('Admin permission required to update a Daily Test.');
     }
-    const { error } = await client.from('daily_tests').update({ status, updated_at: new Date().toISOString() }).eq('id', testId);
-    if (error) throw new Error(error.message || 'Daily Test status could not be updated.');
+    const { data, error } = await client.from('daily_tests').update({ status, updated_at: new Date().toISOString() }).eq('id', testId).select('id').maybeSingle();
+    if (error || !data) throw new Error(error?.message || 'Daily Test status could not be updated.');
     setDailyTests((prev) => prev.map((test) => test.id === testId ? { ...test, status } : test));
     appendAudit('UPDATED_DAILY_TEST_STATUS', 'daily_test', testId, `Status → ${status}`);
   };
@@ -2144,8 +2156,8 @@ const setLanguage = (lang: LanguageCode) => setLanguageState(lang);
     if (testAttempts.some((attempt) => attempt.testId === testId)) {
       throw new Error('Is test ki attempts maujood hain; record history protect karne ke liye delete blocked hai.');
     }
-    const { error } = await client.from('daily_tests').delete().eq('id', testId);
-    if (error) throw new Error(error.message || 'Daily Test could not be deleted.');
+    const { data, error } = await client.from('daily_tests').delete().eq('id', testId).select('id').maybeSingle();
+    if (error || !data) throw new Error(error?.message || 'Daily Test could not be deleted.');
     setDailyTests((prev) => prev.filter((test) => test.id !== testId));
     appendAudit('DELETED_DAILY_TEST', 'daily_test', testId, target.title);
   };
