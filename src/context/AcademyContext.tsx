@@ -49,6 +49,7 @@ import type {
   StudentRecord,
   SyllabusNode,
   TypingLesson,
+  TypingQuestion,
   TypingSessionRecord,
 } from '../types/academy';
 
@@ -408,7 +409,7 @@ export const AcademyProvider: React.FC<{ children: React.ReactNode }> = ({ child
       return;
     }
 
-    const [lessonResult, sessionResult] = await Promise.all([
+    const [lessonResult, sessionResult, questionResult] = await Promise.all([
       client
         .from('typing_lessons')
         .select('id,lesson_number,language,title,content,target_wpm')
@@ -419,20 +420,43 @@ export const AcademyProvider: React.FC<{ children: React.ReactNode }> = ({ child
         .select('id,student_id,batch_id,lesson_id,language,session_date,active_seconds,status,server_wpm,accuracy_percent,error_count,weak_keys,weak_fingers,layout_confusion_count,typing_lessons(lesson_number)')
         .order('session_date', { ascending: false })
         .order('started_at', { ascending: false }),
+      session?.role === 'super_admin'
+        ? client.from('typing_questions').select('id,lesson_id,question_type,prompt,options,answer_key,max_score,display_order').order('display_order', { ascending: true })
+        : Promise.resolve({ data: [], error: null }),
     ]);
 
     if (lessonResult.error) {
       setTypingLessons([]);
     } else {
-      setTypingLessons((lessonResult.data ?? []).map((row) => ({
-        id: row.id,
-        lessonNumber: row.lesson_number,
-        language: row.language,
-        title: row.title,
-        content: row.content,
-        targetWpm: row.target_wpm,
-        questionCount: 0,
-      })));
+      const questionsByLesson = new Map<string, TypingQuestion[]>();
+      if (!questionResult.error) {
+        for (const row of questionResult.data ?? []) {
+          const list = questionsByLesson.get(row.lesson_id) ?? [];
+          list.push({
+            id: row.id,
+            questionType: row.question_type,
+            prompt: row.prompt,
+            options: row.options ?? undefined,
+            answerKey: row.answer_key ?? undefined,
+            maxScore: Number(row.max_score),
+            displayOrder: row.display_order,
+          });
+          questionsByLesson.set(row.lesson_id, list);
+        }
+      }
+      setTypingLessons((lessonResult.data ?? []).map((row) => {
+        const questions = questionsByLesson.get(row.id) ?? [];
+        return {
+          id: row.id,
+          lessonNumber: row.lesson_number,
+          language: row.language,
+          title: row.title,
+          content: row.content,
+          targetWpm: row.target_wpm,
+          questionCount: questions.length,
+          ...(session?.role === 'super_admin' ? { questions } : {}),
+        };
+      }));
     }
 
     if (sessionResult.error) {
@@ -471,33 +495,57 @@ export const AcademyProvider: React.FC<{ children: React.ReactNode }> = ({ child
     if (!client || session?.role !== 'super_admin') throw new Error('Typing curriculum sirf Super Admin update kar sakta hai.');
     if (!Array.isArray(lessons) || lessons.length === 0 || lessons.length > 10) throw new Error('1 se 10 typing lessons import karein.');
     const seen = new Set<string>();
-    const rows = lessons.map((lesson) => {
+    const payload = lessons.map((lesson) => {
       if (!lesson || typeof lesson !== 'object') throw new Error('Typing lesson entry object hona chahiye.');
       const language = lesson.language;
       if (!Number.isInteger(lesson.lessonNumber) || lesson.lessonNumber < 1 || lesson.lessonNumber > 10
         || (language !== 'en' && language !== 'ur')
         || typeof lesson.title !== 'string' || !lesson.title.trim()
         || typeof lesson.content !== 'string' || !lesson.content.trim()
-        || !Number.isFinite(lesson.targetWpm) || lesson.targetWpm <= 0) {
+        || !Number.isFinite(lesson.targetWpm) || lesson.targetWpm <= 0 || lesson.targetWpm > 200) {
         throw new Error('Typing lesson data mein invalid number, language, title, passage ya target WPM hai.');
       }
       const key = `${lesson.lessonNumber}:${language}`;
       if (seen.has(key)) throw new Error('Same lesson number/language duplicate hai.');
       seen.add(key);
+      if (lesson.questions !== undefined) {
+        if (!Array.isArray(lesson.questions) || lesson.questions.length !== 10) {
+          throw new Error(`Lesson ${lesson.lessonNumber}: har configured round mein exactly 10 questions honay chahiye.`);
+        }
+        lesson.questions.forEach((question, index) => {
+          if (!question || !['mcq','short','long'].includes(question.questionType) || !question.prompt?.trim()) {
+            throw new Error(`Lesson ${lesson.lessonNumber}, Question ${index + 1}: question type aur prompt required hain.`);
+          }
+          if (question.questionType === 'mcq' && (!Array.isArray(question.options) || question.options.length < 2 || question.options.length > 6)) {
+            throw new Error(`Lesson ${lesson.lessonNumber}, Question ${index + 1}: MCQ mein 2 se 6 options required hain.`);
+          }
+          if (question.answerKey === undefined || question.answerKey === null || (typeof question.answerKey === 'string' && !question.answerKey.trim())) {
+            throw new Error(`Lesson ${lesson.lessonNumber}, Question ${index + 1}: answerKey ya marking rubric required hai.`);
+          }
+        });
+      }
       return {
-        lesson_number: lesson.lessonNumber,
+        lessonNumber: lesson.lessonNumber,
         language,
         title: lesson.title.trim(),
         content: lesson.content.trim(),
-        target_wpm: lesson.targetWpm,
-        is_published: true,
-        display_order: lesson.lessonNumber,
+        targetWpm: lesson.targetWpm,
+        ...(lesson.questions !== undefined ? {
+          questions: lesson.questions.map((question, index) => ({
+            questionType: question.questionType,
+            prompt: question.prompt.trim(),
+            options: question.options ?? null,
+            answerKey: question.answerKey,
+            maxScore: question.maxScore ?? 10,
+            displayOrder: index + 1,
+          })),
+        } : {}),
       };
     });
-    const { error } = await client.from('typing_lessons').upsert(rows, { onConflict: 'lesson_number,language' });
+    const { data, error } = await client.rpc('admin_import_typing_curriculum', { p_lessons: payload });
     if (error) throw new Error(error.message || 'Typing curriculum database mein import nahi hua.');
     await refreshTypingData();
-    appendAudit('IMPORTED_TYPING_CURRICULUM', 'typing_lessons', 'curriculum', `${rows.length}-lessons`);
+    appendAudit('IMPORTED_TYPING_CURRICULUM', 'typing_lessons', 'curriculum', `${lessons.length}-lessons / ${lessons.reduce((sum, lesson) => sum + (lesson.questions?.length ?? 0), 0)}-questions`);
   };
 
   useEffect(() => {
