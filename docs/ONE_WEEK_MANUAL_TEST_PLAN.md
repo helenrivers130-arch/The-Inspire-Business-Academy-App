@@ -18,7 +18,10 @@
 ## Before Day 1
 
 - Confirm the latest developer checkpoint says CI passed and the exact code commit is deployed.
-- Owner completes Supabase Auth dashboard items: leaked-password protection and Site URL/invite redirect allowlist.
+- Owner completes Supabase Auth dashboard items: leaked-password protection, Site URL/invite redirect allowlist, and email delivery/SMTP verification. Allow these exact redirects:
+  - `https://the-inspire-business-academy-app.pages.dev/admin/login?type=invite`
+  - `https://the-inspire-business-academy-app.pages.dev/admin/login?type=recovery`
+  - Existing student invite redirect: `https://the-inspire-business-academy-app.pages.dev/student/login?type=invite`.
 - Prepare authorized Super Admin, Batch Admin and student test accounts. Do not share passwords or OTPs in chat.
 - Confirm the Batch Admin accounts are assigned to only one batch each.
 - Keep the current database/R2 baseline counts and export a manual database backup before creating records. The local JSON snapshot in the app is not a full database backup.
@@ -27,11 +30,13 @@
 
 1. Open the public home page on desktop and mobile; verify navigation, language switch and public contact/admissions links.
 2. Sign in as Super Admin; verify all four batches and all admin modules are visible.
-3. Sign out, then sign in as a Batch Admin; verify only the assigned batch's students, attendance, fees, diary and learning operations are accessible.
-4. Try opening another batch's direct URL or record ID; access must be denied or the record must not appear.
-5. Sign in as a student; verify only that student's dashboard and records appear.
-6. Try a second student's direct record URL/ID; access must be denied.
-7. Test logout, refresh, browser back and expired-session behavior.
+3. From Super Admin → Settings, invite a TEST Batch Admin by email and assign one batch. Verify the invitation arrives, password setup works, login succeeds and the account is scoped to exactly one batch.
+4. Send a password reset email from the same panel; verify the recovery link opens the staff password setup screen and the new password works.
+5. Sign out, then sign in as a Batch Admin; verify only the assigned batch's students, attendance, fees, diary and learning operations are accessible.
+6. Try opening another batch's direct URL or record ID; access must be denied or the record must not appear.
+7. Sign in as a student; verify only that student's dashboard and records appear.
+8. Try a second student's direct record URL/ID; access must be denied.
+9. Test logout, refresh, browser back and expired-session behavior.
 
 **Pass evidence:** screenshots or notes for successful role access and denied cross-batch/cross-student access.
 
