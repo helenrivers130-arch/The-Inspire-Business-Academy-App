@@ -3,7 +3,7 @@
 Last updated: 2026-12-19  
 Repository: https://github.com/helenrivers130-arch/The-Inspire-Business-Academy-App  
 Working branch: `main`  
-Current main commit: `c61f5d61c5935646aed433e108c7f0e7dad34005`. CI run #518 passed TypeScript, unit tests and production build after fixing stale `AuthUserSession.batchId` references and removing unused parent-magic token/Hall-of-Fame demo fixtures. Latest Pages deployment for `cb0580d` was active at clone stage at last check; the `c61f5d6` deployment is queued behind it and must be verified.
+Current main docs commit: `08dc1453911d483933d24ad55a412e0c39a5b010`; CI #527 passed. Code checkpoint `c61f5d6` passed CI #518 and deployed successfully to Cloudflare Pages as `818c6c09-354a-4ba2-85e6-75e46a411f5c` with Functions enabled. Latest docs-only Pages deployment for `08dc145` was in build stage at last check.
 
 ## 1. Project and infrastructure
 
@@ -101,7 +101,7 @@ Current main commit: `c61f5d61c5935646aed433e108c7f0e7dad34005`. CI run #518 pas
 - Lecture Archive, watch receipts, syllabus pacing/checkpoints, Hall of Fame, WPM settings and spotlight overrides are database-backed with scoped RLS and consent checks.
 - Batch Admin invitation/assignment/revoke and reset-email workflows are implemented; no invitation or assignment has been created.
 - Typing curriculum import supports up to 10 lessons and exactly 10 typed questions per configured lesson; answer keys are admin-only.
-- CI #518 passed TypeScript, unit tests and production build for code checkpoint `c61f5d6`. Cloudflare Pages deployment for that commit succeeded with Functions enabled.
+- CI #518 passed TypeScript, unit tests and production build for code checkpoint `c61f5d6`; Pages deployment `818c6c09-354a-4ba2-85e6-75e46a411f5c` succeeded with Functions enabled. Latest docs sync CI #527 passed; docs deployment is still in build stage.
 - Current advisor review: nine authenticated-callable SECURITY DEFINER warnings, 41 multiple-permissive-policy warnings, 43 unindexed-FK findings, 40 unused-index findings; leaked-password protection remains disabled.
 - Parent View remains disabled because the approved PRD excludes parent accounts.
 
