@@ -309,7 +309,8 @@ export const AcademyProvider: React.FC<{ children: React.ReactNode }> = ({ child
       client
         .from('typing_sessions')
         .select('id,student_id,batch_id,lesson_id,language,session_date,active_seconds,status,server_wpm,accuracy_percent,error_count,weak_keys,weak_fingers,layout_confusion_count,typing_lessons(lesson_number)')
-        .order('session_date', { ascending: false }),
+        .order('session_date', { ascending: false })
+        .order('started_at', { ascending: false }),
     ]);
 
     if (lessonResult.error) {
