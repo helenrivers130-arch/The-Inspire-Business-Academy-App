@@ -2824,6 +2824,9 @@ const setLanguage = (lang: LanguageCode) => setLanguageState(lang);
     if (!client || session?.role !== 'super_admin') throw new Error('Super Admin permission required.');
     const weekIds = Array.from(new Set([...(override.weekStudentIds ?? []), ...(override.weekStudentId ? [override.weekStudentId] : [])].filter(Boolean)));
     const monthIds = Array.from(new Set([...(override.monthStudentIds ?? []), ...(override.monthStudentId ? [override.monthStudentId] : [])].filter(Boolean)));
+    const selectedIds = [...weekIds, ...monthIds];
+    const invalidConsentStudent = selectedIds.find((id) => !students.some((student) => student.id === id && student.publicShowcaseConsent));
+    if (invalidConsentStudent) throw new Error('Spotlight sirf un students ke liye publish ho sakti hai jinki public showcase consent active hai.');
     const normalized: SpotlightOverride = {
       ...override,
       weekStudentIds: weekIds.length > 0 ? weekIds : undefined,
@@ -2846,6 +2849,7 @@ const setLanguage = (lang: LanguageCode) => setLanguageState(lang);
     if (!client || !session || !['super_admin','batch_admin'].includes(session.role)) throw new Error('Admin login required.');
     const student = students.find((item) => item.id === entry.studentId);
     if (!student) throw new Error('Student record not found.');
+    if (!student.publicShowcaseConsent) throw new Error('Hall of Fame publication ke liye student ki active public showcase consent required hai.');
     const { data, error } = await client.from('hall_of_fame').insert({
       cycle_type: entry.cycleType,
       cycle_label: entry.cycleLabel,
