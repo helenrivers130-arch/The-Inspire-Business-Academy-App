@@ -567,7 +567,8 @@ export const TypingEngine: React.FC<Props> = ({
                 lastKeystrokeAt.current = 0;
                 setStatus('running');
               }}
-              className="min-h-[30px] px-3 rounded-sm bg-light-primary text-light-on-primary font-label text-[11.5px] inline-flex items-center gap-1 hover:bg-midnight-navy transition-colors"
+              disabled={status === 'running' || status === 'finished'}
+              className="min-h-[30px] px-3 rounded-sm bg-light-primary text-light-on-primary font-label text-[11.5px] inline-flex items-center gap-1 hover:bg-midnight-navy transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
             >
               <span className="material-symbols-outlined text-[15px]" aria-hidden="true">play_arrow</span>
               <span>{status === 'paused' ? 'Resume' : 'Start'}</span>
@@ -575,7 +576,8 @@ export const TypingEngine: React.FC<Props> = ({
             <button
               type="button"
               onClick={() => setStatus((s) => (s === 'running' ? 'paused' : s))}
-              className="min-h-[30px] px-2.5 rounded-sm border border-light-outline-variant text-midnight-navy font-label text-[11.5px] inline-flex items-center gap-1 hover:bg-mist transition-colors"
+              disabled={status !== 'running'}
+              className="min-h-[30px] px-2.5 rounded-sm border border-light-outline-variant text-midnight-navy font-label text-[11.5px] inline-flex items-center gap-1 hover:bg-mist transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
             >
               <span className="material-symbols-outlined text-[15px]" aria-hidden="true">pause</span>
               <span>Pause</span>
