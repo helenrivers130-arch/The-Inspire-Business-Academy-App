@@ -15,7 +15,7 @@
 ## Milestone 2 — Supabase foundation and security
 
 - [x] Reuse the existing EU Supabase project `xunmyolqmmqdroopzsnm`.
-- [x] Apply 50 forward-only migrations; all 50 applied versions match timestamped SQL files in GitHub.
+- [x] Apply 51 forward-only migrations; all 51 applied versions match timestamped SQL files in GitHub.
 - [x] Verify 44 public tables, 98 RLS policies and 0 public tables without RLS.
 - [x] Seed academy configuration only: four batches, All-in-One program/12 modules, weekday schedule, Asia/Karachi timezone and PKR currency.
 - [x] Assign `theinspirebusinessacademy@gmail.com` the protected `super_admin` role.
@@ -68,12 +68,12 @@
 - [~] Daily tests: Supabase CRUD, secure student-safe question delivery, timed server attempts, answer autosave, server-side scoring, one-attempt lock and 19:00 PKT answer release are implemented; live student verification remains.
 - [x] Daily Typing: 10 published lessons are database-backed; the first 20 minutes of each batch class are the slot; Asia/Karachi weekday, holiday and attendance checks run server-side; start requires at least 12 minutes remaining; server heartbeats persist session time; WPM/accuracy are calculated server-side from submitted passage text and server-counted active time; direct client writes are denied.
 - [~] Student Daily Typing UI uses database lessons/history, has no fixed date or preview state, resumes per-session passage autosave, and Super Admin JSON curriculum imports persist to Supabase. No real student account exists yet, so end-to-end acceptance remains pending. Weak-key/finger telemetry, a full inline lesson editor and typing certificate issuance remain open.
-- [ ] Learning resources and resource progress.
-- [ ] Announcements and read acknowledgements.
+- [~] Learning resources are database-backed; resource progress still needs persistence.
+- [~] Announcement publishing is database-backed; student read acknowledgements still need persistence.
 - [~] Persist portfolio projects, student CRUD, private R2 media references, admin visibility moderation and consent-scoped public showcase reads. Live student/admin browser acceptance remains pending; no fake portfolio rows were created.
 - [ ] Certificates and public verification.
 - [x] Internal student notes and manual award badges are database-backed with batch-scoped admin RLS; students can read their own badges, while internal notes remain admin-only.
-- [ ] Persistent audit logs.
+- [x] Persistent audit events through authenticated-only RPC; Super Admin reads append-only audit log.
 - [ ] Batch Admin management/assignment.
 - [ ] Parent magic-link portal only if the owner confirms it is intended (PRD currently says no parent accounts).
 - [ ] Hall of fame and remaining dashboard aggregates.
