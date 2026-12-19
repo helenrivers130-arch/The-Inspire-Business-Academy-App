@@ -82,7 +82,6 @@ export const AdminSettingsPage: React.FC = () => {
                     </div>
                     <div className="flex items-center gap-2">
                       <span className="font-label text-label-sm text-inspire-teal uppercase">{ba.status}</span>
-                      <span className="font-label text-label-xs text-light-on-surface-variant">Supabase Auth reset</span>
                     </div>
                   </div>
                 );
