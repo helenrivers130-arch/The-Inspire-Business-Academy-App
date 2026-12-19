@@ -117,7 +117,7 @@ export const StudentDailyTestPage: React.FC = () => {
 
   // Tab switch / focus-loss tracking during active test
   useEffect(() => {
-    if (viewMode !== 'active' || existingAttempt) return;
+    if (viewMode !== 'active' || currentAttempt?.status !== 'in_progress') return;
     const handleVisibility = () => {
       if (document.hidden) setTabSwitchCount((c) => c + 1);
     };
@@ -130,7 +130,7 @@ export const StudentDailyTestPage: React.FC = () => {
       document.removeEventListener('visibilitychange', handleVisibility);
       window.removeEventListener('blur', handleBlur);
     };
-  }, [viewMode, existingAttempt]);
+  }, [viewMode, currentAttempt?.id, currentAttempt?.status]);
 
   // Offline drop count & cumulative offline seconds tracking
   useEffect(() => {
@@ -201,6 +201,11 @@ export const StudentDailyTestPage: React.FC = () => {
   return (
     <StudentShell title={`Daily Test — ${activeTest?.date || 'Today'}`} subtitle="Rozana ka test — answer key sham 7:00 PM PKT par release hoti hai.">
       <div className="flex flex-col gap-3.5">
+        {submitError && (
+          <div role="alert" className="rounded-lg border border-danger/30 bg-danger/5 px-3 py-2 text-label-sm text-danger">
+            {submitError}
+          </div>
+        )}
         {isAbsentOrLeaveToday && (
           <div className="p-3 rounded bg-soft-cream border border-warm-amber/60 flex items-start gap-2.5">
             <span className="material-symbols-outlined text-light-tertiary text-[20px] shrink-0" aria-hidden="true">
@@ -438,7 +443,7 @@ export const StudentDailyTestPage: React.FC = () => {
               <div className="flex items-center gap-3 text-light-secondary">
                 <span className="material-symbols-outlined text-[28px]">check_circle</span>
                 <h2 className="font-headline text-headline-md text-midnight-navy">
-                  {existingAttempt ? 'Daily Test Submitted & Locked (Single Attempt)' : 'No Submission Recorded Yet'}
+                  {existingAttempt ? 'Daily Test Submitted & Locked (Single Attempt)' : currentAttempt?.status === 'expired' ? 'Test Time Expired — Attempt Locked' : 'No Submission Recorded Yet'}
                 </h2>
               </div>
               {existingAttempt?.integrityFlagged && (
