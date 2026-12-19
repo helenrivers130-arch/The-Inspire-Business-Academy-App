@@ -10,12 +10,12 @@
 - [x] Move 59 AI Studio/Stitch reference files out of public assets.
 - [x] Configure npm lockfile, `.npmrc`, remove Bun lockfiles and add patched dependency overrides.
 - [x] Add CI for TypeScript, unit tests, dependency audit and production build.
-- [~] Current `main` commit `756447a` has a CI run queued at last check; last completed CI for `0c8319e` passed with zero npm vulnerabilities.
+- [~] Latest CI for `9119bd2` passed: TypeScript, 27 unit tests, production build and npm audit with zero vulnerabilities.
 
 ## Milestone 2 — Supabase foundation and security
 
 - [x] Reuse the existing EU Supabase project `xunmyolqmmqdroopzsnm`.
-- [x] Apply 23 forward-only migrations and keep matching timestamped SQL files in GitHub.
+- [x] Apply 28 forward-only migrations and keep matching timestamped SQL files in GitHub.
 - [x] Verify 42 public tables, 88 RLS policies and 0 public tables without RLS.
 - [x] Seed academy configuration only: four batches, All-in-One program/12 modules, weekday schedule, Asia/Karachi timezone and PKR currency.
 - [x] Assign `theinspirebusinessacademy@gmail.com` the protected `super_admin` role.
@@ -31,8 +31,8 @@
 - [x] Configure Pages Supabase URL/anon-key variables; no service-role key or R2 credential is exposed to the browser.
 - [x] Implement health, media upload/read/delete, student provisioning and admissions Pages routes.
 - [x] Store media bytes in R2 and media metadata/object keys in Supabase.
-- [~] Previous production deployment succeeded with Functions and both R2 bindings; newest deployment for `756447a` was queued at last check.
-- [ ] Verify newest deployment success and live health route.
+- [~] Production deployment for `9119bd2` succeeded with Pages Functions and both EU R2 bindings.
+- [ ] Live health route could not be fetched through the connected verification surface; retry from a browser or direct HTTP test.
 - [ ] Live-test private media upload/read/delete under student, Batch Admin and Super Admin scopes.
 - [!] Add a custom public-media domain only after owner approval.
 
@@ -63,7 +63,7 @@
 ## Milestone 6 — Remaining business modules
 
 - [~] Expenses: latest code includes academy-local month handling and removes a false receipt-attestation claim; confirm persistence before marking complete.
-- [ ] Daily tests, attempts, answer keys and server-side scoring.
+- [ ] Daily tests: UI/import exists; Supabase CRUD, secure student question delivery, attempts and server-side scoring remain pending.
 - [ ] Typing sessions and authoritative WPM/accuracy history.
 - [ ] Learning resources and resource progress.
 - [ ] Announcements and read acknowledgements.
