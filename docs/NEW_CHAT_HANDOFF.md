@@ -3,7 +3,7 @@
 Last updated: 2026-12-19  
 Repository: https://github.com/helenrivers130-arch/The-Inspire-Business-Academy-App  
 Working branch: `main`  
-Current main commit at last check: `9119bd2672076c68e6c8d0ad55d7fb135a6ad8dd` (daily test import fixture tests aligned)
+Current main commit at last check: `19c055db0e4eb633788d4e100919bd4b64d00c3a` (server-timed daily test attempts and auto-submit)
 
 ## 1. Project and infrastructure
 
@@ -26,7 +26,7 @@ Current main commit at last check: `9119bd2672076c68e6c8d0ad55d7fb135a6ad8dd` (d
   - `PRIVATE_BUCKET` → `inspire-academy-private`
   - `PUBLIC_BUCKET` → `inspire-academy-public`
 - Only the public Supabase anon/publishable key is used in browser/Pages configuration. No service-role key is committed to GitHub or exposed to the frontend. Supabase Edge Functions use their server-side managed secret.
-- The latest successful production deployment checked was `f05b0422-27d9-4d92-9aca-79be85683827` for commit `9119bd2`, with `uses_functions=true` and both R2 bindings. A newer deployment for commit `0c8319e` was queued at the last check; verify it finishes and reports `uses_functions=true`.
+- The latest successful production deployment checked was `f618bc0e-b498-4995-a785-0b1c2da6c88b` for commit `19c055d`, with `uses_functions=true` and both EU R2 bindings.
 
 ## 2. Supabase status
 
@@ -46,7 +46,7 @@ Current main commit at last check: `9119bd2672076c68e6c8d0ad55d7fb135a6ad8dd` (d
 - Supabase Auth Site URL and invite redirect allowlist still need a manual dashboard check. Required invite redirect:
   `https://the-inspire-business-academy-app.pages.dev/student/login?type=invite`.
 
-### Applied migrations (28)
+### Applied migrations (33)
 
 All applied versions have matching timestamped SQL files under `supabase/migrations/`:
 
@@ -121,7 +121,33 @@ All applied versions have matching timestamped SQL files under `supabase/migrati
 - Receipt verification hash/nonce are stored and shown on the receipt, but a public receipt-verification page/endpoint is still pending.
 - Fee plan/payment flows have not been live-tested with a real student account.
 
-23. Additional applied migrations: `20261218215909_seed_operating_expense_categories`, `20261218220139_announcement_display_metadata`, `20261218220332_scope_resource_management_to_assigned_batch`, `20261218220448_resource_media_batch_scoped_policies`, `20261218220924_prevent_deleting_referenced_media`.
+23. `20261218215743_optimize_fee_payment_batch_policy`.
+24. `20261218215909_seed_operating_expense_categories`.
+25. `20261218220139_announcement_display_metadata`.
+26. `20261218220332_scope_resource_management_to_assigned_batch`.
+27. `20261218220448_resource_media_batch_scoped_policies`.
+28. `20261218220924_prevent_deleting_referenced_media`.
+29. `20261219065224_secure_daily_test_delivery_and_server_scoring`.
+30. `20261219065506_daily_test_question_module_code`.
+31. `20261219065532_guard_daily_test_publish_completeness`.
+32. `20261219065600_daily_test_visibility_and_expired_history`.
+33. `20261219065701_daily_test_attempt_lifecycle_and_answer_autosave`.
+
+### Daily tests
+
+- Admin manual entry and JSON import persist tests and questions to Supabase; all-batches scope is Super Admin-only.
+- Publishing is blocked until the complete 20–40 question set exists.
+- Student question delivery uses a security-definer RPC; correct-option keys are omitted until the database release timestamp (19:00 PKT).
+- Start, answer-save and submit RPCs bind the attempt to the authenticated student's own batch and one unique attempt per test.
+- The 25-minute timer is enforced server-side from `started_at`; answers autosave to `daily_test_answers`, and the server computes the score from the answer key.
+- Student answers are not stored in browser localStorage; offline edits remain only in the active page memory and cannot be submitted offline.
+- RPC execute grants were verified: anon cannot call them, authenticated can; direct client INSERT on attempts/answers is denied. No test/student rows were inserted.
+- TypeScript, 27 unit tests and production build pass; the matching commit is deployed. Real student manual journey remains unverified.
+
+### Expenses
+
+- Expense category lookup, creation and Super Admin-only voiding are backed by Supabase.
+- RLS limits expense access to Super Admin. No fake expense rows were inserted.
 
 ## 3. Cloudflare Pages Functions and R2
 
@@ -147,7 +173,7 @@ R2 bucket keys remain server-side. Database stores media metadata/object keys, n
 - PWA install/offline/update behavior still needs Android/iPhone and desktop verification.
 - Root `.npmrc` contains `legacy-peer-deps=true`; `package-lock.json` is used; `bun.lock`/ `bun.lockb` are removed.
 - npm overrides pin patched transitive `glob` and `minimatch`; last verified dependency audit reported zero vulnerabilities.
-- CI runs npm install, dependency audit summary, TypeScript check, unit tests and production build. CI for commit `9119bd2` passed: TypeScript, all 27 unit tests, production build, and npm audit with 0 vulnerabilities. Matching Cloudflare deployment succeeded with Pages Functions and both EU R2 bindings.
+- CI runs npm install, dependency audit summary, TypeScript check, unit tests and production build. CI for commit `19c055d` passed: TypeScript, all 27 unit tests, production build and npm audit. Matching Cloudflare deployment succeeded with Pages Functions and both EU R2 bindings.
 - Build output: Vite `dist`; Pages Functions are compiled/deployed with the Pages project.
 
 ## 5. Remaining work — next actions
