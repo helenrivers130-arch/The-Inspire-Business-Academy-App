@@ -143,6 +143,20 @@ All applied versions have matching timestamped SQL files under `supabase/migrati
 42. `20261219081525_keep_blocked_typing_incomplete`
 43. `20261219081648_index_typing_session_foreign_keys`.
 
+### Daily typing
+
+- Ten lessons from the existing academy curriculum are seeded in `public.typing_lessons`; the seed uses `ON CONFLICT DO NOTHING` so later Super Admin edits are not overwritten.
+- Batch typing slots are the first 20 minutes of the class, Monday–Friday, using `Asia/Karachi` and the live `public.batches.start_time`:
+  - Batch 1: 10:00–10:20 AM; Batch 2: 12:00–12:20 PM.
+  - Batch 3: 2:00–2:20 PM; Batch 4: 5:00–5:20 PM.
+- Start is blocked if fewer than 12 minutes remain in the slot (so start is allowed only in its first 8 minutes). Minimum server-counted active time is 720 seconds; the slot ends at 1,200 seconds.
+- `get_student_typing_status()` checks the authenticated student's active record, active batch, weekday, holiday calendar, attendance and today's existing session. `start_student_typing_session()` serializes duplicate starts and creates/resumes the one-session-per-student/day record.
+- `heartbeat_student_typing_session()` validates session ownership and sequence, re-checks attendance/holiday/slot expiry, stores the submitted passage text and calculates WPM/accuracy/errors in PostgreSQL. Active seconds are credited only when text changes within the bounded heartbeat interval (4–15 seconds, capped at 10 seconds per heartbeat); the browser does not submit score counters or active seconds.
+- Direct client INSERT/UPDATE/DELETE on `typing_sessions` is revoked. Students/admins have scoped SELECT only. `typing_heartbeats` denies anon/authenticated table access; heartbeats are written by the protected RPC.
+- Student page now loads published lessons and session history from Supabase, has no fixed date/preview state, and keeps only a per-session local passage autosave for reload recovery. The database remains the score/time source.
+- No student or typing-session rows exist yet; real-student journey and slot timing cannot be accepted until an authorized real student account is available. Do not create fake student records.
+- Not yet implemented: weak-key/finger diagnostics persistence, Super Admin lesson editor UI, and typing milestone certificate issuance.
+
 ### Daily tests
 
 - Admin manual entry and JSON import persist tests and questions to Supabase; all-batches scope is Super Admin-only.
