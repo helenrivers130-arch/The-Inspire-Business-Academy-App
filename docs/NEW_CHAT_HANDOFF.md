@@ -163,6 +163,8 @@ All applied versions have matching timestamped SQL files under `supabase/migrati
 - Disabled the unsafe browser-only JSON restore; JSON export is now clearly labelled as a partial local snapshot, not a database backup.
 - Admin Settings loads active Batch Admin assignments from Supabase. The live table currently has zero assignments; fake client-generated reset tokens were removed. Secure account provisioning/reset is not yet implemented.
 - Added `docs/ONE_WEEK_MANUAL_TEST_PLAN.md`; it contains the planned seven-day manual QA sequence and cleanup safety gate. It must not be treated as owner acceptance.
+- Added `20261219145304_persist_typing_diagnostics.sql`; weak keys/fingers and layout confusion are persisted as coaching-only telemetry through a guarded heartbeat wrapper. Score/time/attendance/completion remain server-calculated.
+- Migration parity rechecked: 55 live applied versions exactly match 55 SQL files in GitHub. CI #408 passed for latest code checkpoint `bda3a63`; its Pages deployment was queued at last check.
 - Remaining local-only workflows: Lecture Archive, syllabus pacing/checkpoints, Hall of Fame/spotlight snapshots. Batch Admin assignment listing is now database-backed; creating assignments and secure Auth provisioning/reset remain pending. Typing weak-key/finger telemetry and full lesson editor remain pending.
 - Parent portal conflict: product requirements say no parent accounts, but a parent portal/magic-link route exists in code. Keep it unchanged until owner resolves the conflict.
 
