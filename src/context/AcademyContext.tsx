@@ -212,7 +212,6 @@ interface AcademyContextValue {
   addDailyTest: (test: Omit<DailyTest, 'id'>) => Promise<DailyTest>;
   updateDailyTestStatus: (testId: string, status: DailyTest['status']) => Promise<void>;
   deleteDailyTest: (testId: string) => Promise<void>;
-  importTypingLessons: (lessons: TypingLesson[]) => void;
   addResource: (resource: Omit<LearningResource, 'id'>) => Promise<LearningResource>;
   deleteResource: (resourceId: string) => Promise<boolean>;
   addAnnouncement: (ann: Omit<AnnouncementItem, 'id'>) => Promise<AnnouncementItem>;
@@ -2218,11 +2217,6 @@ const setLanguage = (lang: LanguageCode) => setLanguageState(lang);
     appendAudit('DELETED_DAILY_TEST', 'daily_test', testId, target.title);
   };
 
-  const importTypingLessons = (lessons: TypingLesson[]) => {
-    setTypingLessons(lessons);
-    appendAudit('IMPORTED_TYPING_CURRICULUM', 'typing_lessons', `${lessons.length}-lessons`);
-  };
-
   const addResource: AcademyContextValue['addResource'] = async (resource) => {
     const client = supabase;
     if (!client || (session?.role !== 'super_admin' && session?.role !== 'batch_admin')) {
@@ -2781,7 +2775,6 @@ const setLanguage = (lang: LanguageCode) => setLanguageState(lang);
         addDailyTest,
         updateDailyTestStatus,
         deleteDailyTest,
-        importTypingLessons,
         addResource,
         deleteResource,
         addAnnouncement,
