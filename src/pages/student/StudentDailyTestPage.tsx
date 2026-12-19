@@ -29,7 +29,7 @@ export const StudentDailyTestPage: React.FC = () => {
     availablePublishedTests[0] ??
     dailyTests.find((t) => t.status === 'published') ??
     dailyTests[0];
-  const historicalTests = dailyTests.filter((t) => t.status === 'closed');
+  const historicalTests = dailyTests.filter((test) => test.status === 'closed' || testAttempts.some((attempt) => attempt.testId === test.id && attempt.status === 'expired'));
 
   const currentAttempt = testAttempts.find(
     (a) => a.testId === activeTest?.id && a.studentId === student.id
@@ -496,7 +496,7 @@ export const StudentDailyTestPage: React.FC = () => {
               </>
             ) : (
               <p className="font-body text-body-sm text-light-on-surface-variant">
-                Switch to Active Test (25m) above when ready to start your single attempt.
+                {currentAttempt?.status === 'expired' ? 'The 25-minute attempt has expired and cannot be restarted.' : 'Switch to Active Test (25m) above when ready to start your single attempt.'}
               </p>
             )}
           </div>
@@ -516,19 +516,25 @@ export const StudentDailyTestPage: React.FC = () => {
                     {ht.date} · Released After 19:00 PKT
                   </span>
                 </div>
-                <div className="flex flex-col gap-2">
-                  {ht.questions.map((q, idx) => (
-                    <div key={q.id} className="p-3 rounded bg-light-surface border border-light-outline-variant">
-                      <div className="font-body text-body-sm text-midnight-navy font-medium">
-                        {idx + 1}. {q.prompt}
+                {ht.answerKeyReleased ? (
+                  <div className="flex flex-col gap-2">
+                    {ht.questions.map((q, idx) => (
+                      <div key={q.id} className="p-3 rounded bg-light-surface border border-light-outline-variant">
+                        <div className="font-body text-body-sm text-midnight-navy font-medium">
+                          {idx + 1}. {q.prompt}
+                        </div>
+                        <div className="font-label text-label-sm text-success mt-1">
+                          Verified Answer: Option {q.correctKey} (
+                          {q.options.find((o) => o.key === q.correctKey)?.text})
+                        </div>
                       </div>
-                      <div className="font-label text-label-sm text-success mt-1">
-                        Verified Answer: Option {q.correctKey} (
-                        {q.options.find((o) => o.key === q.correctKey)?.text})
-                      </div>
-                    </div>
-                  ))}
-                </div>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="rounded-lg bg-light-tertiary-container px-3 py-2 text-label-sm text-midnight-navy">
+                    Answer key release time tak yeh questions read-only hain; correct answers abhi locked hain.
+                  </p>
+                )}
               </div>
             ))}
           </div>
