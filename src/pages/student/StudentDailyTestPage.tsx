@@ -48,7 +48,7 @@ export const StudentDailyTestPage: React.FC = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState('');
 
-  // Sync test selection and autosave when activeTest changes (e.g., new JSON test approved)
+  // Sync test selection and in-memory answer state when activeTest changes
   useEffect(() => {
     if (!activeTest) return;
     setCurrentIdx(0);
