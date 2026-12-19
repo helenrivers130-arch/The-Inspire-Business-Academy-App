@@ -99,6 +99,9 @@ export const StudentDailyTypingPage: React.FC = () => {
   const milestoneSummary = evaluateTypingMilestones(validCompletedCount);
   const thresholdPct = Math.min(100, Math.round((liveActiveSec / DAILY_TYPING_MIN_ACTIVE_SECONDS) * 100));
   const minBenchmarkWpm = todaysLanguage === 'en' ? wpmConfig.enMinWpm : wpmConfig.urMinWpm;
+  const slotRemainingSeconds = slotStatus?.slotEnd
+    ? Math.max(1, Math.min(DAILY_TYPING_SLOT_SECONDS, Math.floor((new Date(slotStatus.slotEnd).getTime() - Date.now()) / 1000)))
+    : DAILY_TYPING_SLOT_SECONDS;
 
   const handleStart = async (): Promise<boolean> => {
     if (!supabase) {
@@ -319,7 +322,7 @@ export const StudentDailyTypingPage: React.FC = () => {
                     initialLanguage={todaysLanguage}
                     lockLanguage
                     passageOverride={currentLesson.content}
-                    durationSeconds={DAILY_TYPING_SLOT_SECONDS}
+                    durationSeconds={slotRemainingSeconds}
                     onStart={handleStart}
                     onHeartbeat={(metrics) => { void handleHeartbeat(metrics); }}
                     onComplete={handleComplete}
