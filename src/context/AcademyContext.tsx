@@ -639,7 +639,7 @@ export const AcademyProvider: React.FC<{ children: React.ReactNode }> = ({ child
 
       const [testResult, attemptResult] = await Promise.all([
         client.from('daily_tests')
-          .select('id,test_date,batch_id,target_all_batches,title,duration_seconds,status,batches(batch_number),daily_test_questions(id,prompt,options,correct_option_key,display_order)')
+          .select('id,test_date,batch_id,target_all_batches,title,duration_seconds,status,batches(batch_number),daily_test_questions(id,prompt,options,correct_option_key,display_order,module_code)')
           .order('test_date', { ascending: false }),
         client.from('daily_test_attempts')
           .select('id,test_id,student_id,submitted_at,server_score,status,integrity_flags,daily_test_answers(question_id,selected_option_key)')
@@ -667,6 +667,7 @@ export const AcademyProvider: React.FC<{ children: React.ReactNode }> = ({ child
             prompt: question.prompt,
             options: question.options ?? [],
             correctKey: question.correct_option_key,
+            moduleCode: question.module_code ?? undefined,
           })),
       })));
       setTestAttempts((attemptResult.data ?? []).map((row: any) => ({
