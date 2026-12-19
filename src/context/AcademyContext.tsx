@@ -277,6 +277,7 @@ export const AcademyProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const [resources, setResources] = useState<LearningResource[]>([]);
   const [announcements, setAnnouncements] = useState<AnnouncementItem[]>([]);
   const [portfolioProjects, setPortfolioProjects] = useState<PortfolioProject[]>([]);
+  const portfolioMediaUrlsRef = React.useRef<string[]>([]);
   const [inquiries, setInquiries] = useState<AdmissionInquiry[]>([]);
   const [batchAdmins, setBatchAdmins] = useState<BatchAdminAssignment[]>([]);
   const [holidays, setHolidays] = useState<HolidayRecord[]>([]);
@@ -435,6 +436,69 @@ export const AcademyProvider: React.FC<{ children: React.ReactNode }> = ({ child
   useEffect(() => {
     void refreshStudentAdminRecords();
   }, [refreshStudentAdminRecords]);
+
+  const refreshPortfolioProjects = React.useCallback(async () => {
+    const client = supabase;
+    if (!client || !session) {
+      portfolioMediaUrlsRef.current.forEach((url) => URL.revokeObjectURL(url));
+      portfolioMediaUrlsRef.current = [];
+      setPortfolioProjects([]);
+      return;
+    }
+    let active = true;
+    const { data, error } = await client
+      .from('portfolio_projects')
+      .select('id,student_id,title,description,skills,category,media_type,image_url,image_object_id,external_video_url,live_url,visibility,created_at')
+      .order('created_at', { ascending: false });
+    if (!active) return;
+    if (error) {
+      setPortfolioProjects([]);
+      return;
+    }
+    const mapped: PortfolioProject[] = (data ?? []).map((row) => ({
+      id: row.id,
+      studentId: row.student_id,
+      title: row.title,
+      description: row.description,
+      skills: row.skills ?? [],
+      category: row.category as PortfolioProject['category'],
+      mediaType: row.media_type as PortfolioProject['mediaType'],
+      createdAt: String(row.created_at).slice(0, 10),
+      imageUrl: row.image_url ?? ACADEMY_ASSETS.webAiTrack,
+      imageMediaId: row.image_object_id ?? undefined,
+      externalVideoUrl: row.external_video_url ?? undefined,
+      liveUrl: row.live_url ?? undefined,
+      visibility: row.visibility,
+      origin: 'student_authored',
+    }));
+    const resolved = await Promise.all(mapped.filter((project) => project.imageMediaId).map(async (project) => {
+      try {
+        return [project.id, await fetchPrivateMediaObjectUrl(project.imageMediaId!)] as const;
+      } catch {
+        return [project.id, null] as const;
+      }
+    }));
+    if (!active) {
+      resolved.forEach(([, url]) => { if (url) URL.revokeObjectURL(url); });
+      return;
+    }
+    const urlMap = new Map(resolved.filter((entry): entry is readonly [string, string] => Boolean(entry[1])));
+    portfolioMediaUrlsRef.current.forEach((url) => URL.revokeObjectURL(url));
+    portfolioMediaUrlsRef.current = [...urlMap.values()];
+    setPortfolioProjects(mapped.map((project) => ({
+      ...project,
+      imageUrl: urlMap.get(project.id) ?? project.imageUrl,
+    })));
+  }, [session]);
+
+  useEffect(() => {
+    void refreshPortfolioProjects();
+  }, [refreshPortfolioProjects]);
+
+  useEffect(() => () => {
+    portfolioMediaUrlsRef.current.forEach((url) => URL.revokeObjectURL(url));
+    portfolioMediaUrlsRef.current = [];
+  }, []);
 
   const loadAuthSession = async (authSession: Session | null): Promise<AuthUserSession | null> => {
     const client = supabase;
