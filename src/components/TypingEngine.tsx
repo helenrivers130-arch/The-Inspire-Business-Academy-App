@@ -163,6 +163,7 @@ interface Props {
   onComplete?: (metrics: TypingMetricsSnapshot) => void;
   onHeartbeat?: (metrics: TypingMetricsSnapshot) => void;
   onStart?: () => Promise<boolean> | boolean;
+  autosaveKey?: string;
 }
 
 export const TypingEngine: React.FC<Props> = ({
@@ -176,6 +177,7 @@ export const TypingEngine: React.FC<Props> = ({
   onComplete,
   onHeartbeat,
   onStart,
+  autosaveKey,
 }) => {
   const [typingLang, setTypingLang] = useState<LanguageCode>(initialLanguage);
   const [durationSec, setDurationSec] = useState<number>(controlledDuration ?? 60);
@@ -201,6 +203,20 @@ export const TypingEngine: React.FC<Props> = ({
       setDurationSec(controlledDuration);
     }
   }, [controlledDuration]);
+
+  useEffect(() => {
+    if (mode !== 'student' || !autosaveKey) return;
+    try {
+      const saved = localStorage.getItem(`iba_typing_autosave_${autosaveKey}`);
+      if (!saved) return;
+      const parsed = JSON.parse(saved) as { typedText?: string; elapsedSeconds?: number };
+      if (typeof parsed.typedText === 'string') setTypedText(parsed.typedText);
+      if (typeof parsed.elapsedSeconds === 'number') setElapsedSeconds(Math.max(0, parsed.elapsedSeconds));
+      setActiveSeconds(0);
+    } catch {
+      // Ignore malformed or unavailable local autosave; the database session remains authoritative.
+    }
+  }, [autosaveKey, mode]);
 
   const passage = useMemo(() => {
     if (passageOverride) return passageOverride;
@@ -262,7 +278,7 @@ export const TypingEngine: React.FC<Props> = ({
     if (status === 'finished' && onComplete) {
       if (mode === 'student') {
         try {
-          localStorage.removeItem('iba_typing_autosave');
+          if (autosaveKey) localStorage.removeItem(`iba_typing_autosave_${autosaveKey}`);
         } catch {
           // ignore storage errors
         }
@@ -309,7 +325,7 @@ export const TypingEngine: React.FC<Props> = ({
     layoutConfusionCountRef.current = 0;
     if (mode === 'student') {
       try {
-        localStorage.removeItem('iba_typing_autosave');
+        if (autosaveKey) localStorage.removeItem(`iba_typing_autosave_${autosaveKey}`);
       } catch {
         // ignore storage errors
       }
@@ -320,6 +336,7 @@ export const TypingEngine: React.FC<Props> = ({
 
   const handleInputChange = (val: string) => {
     lastKeystrokeAt.current = Date.now();
+    if (status === 'ready' && mode === 'student') return;
     if (status === 'ready') setStatus('running');
     if (status === 'finished') return;
     if (val.length > typedText.length) {
@@ -346,10 +363,12 @@ export const TypingEngine: React.FC<Props> = ({
     setTypedText(val);
     if (mode === 'student') {
       try {
-        localStorage.setItem(
-          'iba_typing_autosave',
-          JSON.stringify({ typedLength: val.length, elapsedSeconds, activeSeconds, savedAt: Date.now() })
-        );
+        if (autosaveKey) {
+          localStorage.setItem(
+            `iba_typing_autosave_${autosaveKey}`,
+            JSON.stringify({ typedText: val, elapsedSeconds, savedAt: Date.now() })
+          );
+        }
       } catch {
         // ignore storage quota errors
       }
@@ -568,7 +587,8 @@ export const TypingEngine: React.FC<Props> = ({
             <button
               type="button"
               onClick={handleRestart}
-              className="min-h-[30px] px-2.5 rounded-sm border border-light-outline-variant text-midnight-navy font-label text-[11.5px] inline-flex items-center gap-1 hover:bg-mist transition-colors"
+              disabled={mode === 'student' && status !== 'ready'}
+              className="min-h-[30px] px-2.5 rounded-sm border border-light-outline-variant text-midnight-navy font-label text-[11.5px] inline-flex items-center gap-1 hover:bg-mist transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
             >
               <span className="material-symbols-outlined text-[15px]" aria-hidden="true">refresh</span>
               <span>Restart</span>
@@ -606,7 +626,8 @@ export const TypingEngine: React.FC<Props> = ({
                 onClick={() => {
                   setStatus('finished');
                 }}
-                className="min-h-[30px] px-3 rounded-sm bg-midnight-navy text-pure-white font-label text-[11px] hover:bg-light-primary transition-colors"
+                disabled={status === 'ready' || status === 'finished'}
+                className="min-h-[30px] px-3 rounded-sm bg-midnight-navy text-pure-white font-label text-[11px] hover:bg-light-primary transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
               >
                 Save &amp; End Slot
               </button>
@@ -629,13 +650,15 @@ export const TypingEngine: React.FC<Props> = ({
                 <strong>{stats.errors}</strong> • Active Time: <strong>{formatClock(activeSeconds)}</strong>
               </p>
             </div>
-            <button
-              type="button"
-              onClick={handleRestart}
-              className="min-h-[30px] px-3 rounded-sm bg-midnight-navy text-pure-white font-label text-[11.5px]"
-            >
-              Next Passage
-            </button>
+            {mode === 'public' && (
+              <button
+                type="button"
+                onClick={handleRestart}
+                className="min-h-[30px] px-3 rounded-sm bg-midnight-navy text-pure-white font-label text-[11.5px]"
+              >
+                Next Passage
+              </button>
+            )}
           </div>
         )}
       </div>
