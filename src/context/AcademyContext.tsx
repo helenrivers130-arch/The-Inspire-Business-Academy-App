@@ -114,14 +114,14 @@ interface AcademyContextValue {
   deleteDraftDiaryEntry: (entryId: string) => Promise<void>;
   reviewDiaryEntry: (entryId: string, feedback: string) => Promise<void>;
   moderateDeleteDiaryEntry: (entryId: string, reason: string) => Promise<boolean>;
-  addPortfolioProject: (project: Omit<PortfolioProject, 'id'>) => void;
+  addPortfolioProject: (project: Omit<PortfolioProject, 'id'>) => Promise<PortfolioProject>;
   updatePortfolioProject: (
     projectId: string,
     updates: Partial<Omit<PortfolioProject, 'id' | 'studentId'>>
-  ) => void;
-  deletePortfolioProject: (projectId: string) => void;
-  moderatePortfolioVisibility: (projectId: string, visibility: 'private' | 'public') => void;
-  toggleStudentShowcaseConsent: (studentId: string, consent: boolean) => void;
+  ) => Promise<boolean>;
+  deletePortfolioProject: (projectId: string) => Promise<boolean>;
+  moderatePortfolioVisibility: (projectId: string, visibility: 'private' | 'public') => Promise<boolean>;
+  toggleStudentShowcaseConsent: (studentId: string, consent: boolean) => Promise<boolean>;
   updateStudentPhotoUrl: (studentId: string, photoUrl: string) => void;
   updateStudentProfileMedia: (
     studentId: string,
