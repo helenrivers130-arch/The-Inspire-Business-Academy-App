@@ -100,12 +100,16 @@ Deno.serve(async (request: Request) => {
       preferred_language: "en",
       is_active: true,
     }, { onConflict: "id" });
-    if (profileInsertError) return json({ ok: false, error: "Invite was sent but the staff profile could not be created. Contact the Super Admin before retrying." }, 500);
+    if (profileInsertError) {
+      await admin.auth.admin.deleteUser(userId);
+      return json({ ok: false, error: "Staff profile creation failed; the incomplete invite was rolled back. Check Auth configuration and retry." }, 500);
+    }
   }
 
-  if (await admin.from("students").select("id").eq("user_id", userId).maybeSingle().then((x) => Boolean(x.data))) {
-    return json({ ok: false, error: "A student account cannot be assigned as a Batch Admin." }, 409);
-  }
+  const { data: studentProfile, error: studentLookupError } = await admin
+    .from("students").select("id").eq("user_id", userId).maybeSingle();
+  if (studentLookupError) return json({ ok: false, error: "Could not verify whether this account is a student." }, 500);
+  if (studentProfile) return json({ ok: false, error: "A student account cannot be assigned as a Batch Admin." }, 409);
 
   const { data: existingRoles, error: existingRoleError } = await admin
     .from("user_roles")
@@ -113,8 +117,13 @@ Deno.serve(async (request: Request) => {
     .eq("user_id", userId);
   if (existingRoleError) return json({ ok: false, error: "Could not verify staff role." }, 500);
   if ((existingRoles ?? []).some((row) => row.role !== "batch_admin")) {
+    if (invited) {
+      await admin.from("profiles").delete().eq("id", userId);
+      await admin.auth.admin.deleteUser(userId);
+    }
     return json({ ok: false, error: "This account already has another academy role." }, 409);
   }
+  const alreadyHasBatchAdminRole = (existingRoles ?? []).some((row) => row.role === "batch_admin");
 
   const { data: activeAssignment, error: assignmentLookupError } = await admin
     .from("batch_admin_assignments")
@@ -130,7 +139,13 @@ Deno.serve(async (request: Request) => {
     role: "batch_admin",
     created_by: caller.id,
   }, { onConflict: "user_id,role" });
-  if (roleInsertError) return json({ ok: false, error: "Could not assign the Batch Admin role." }, 500);
+  if (roleInsertError) {
+    if (invited) {
+      await admin.from("profiles").delete().eq("id", userId);
+      await admin.auth.admin.deleteUser(userId);
+    }
+    return json({ ok: false, error: "Could not assign the Batch Admin role." }, 500);
+  }
 
   const { data: assignment, error: assignmentInsertError } = await admin
     .from("batch_admin_assignments")
@@ -138,8 +153,12 @@ Deno.serve(async (request: Request) => {
     .select("id")
     .single();
   if (assignmentInsertError || !assignment) {
-    await admin.from("user_roles").delete().eq("user_id", userId).eq("role", "batch_admin");
-    return json({ ok: false, error: "Could not create the batch assignment. The account remains invited; verify it before retrying." }, 500);
+    if (!alreadyHasBatchAdminRole) await admin.from("user_roles").delete().eq("user_id", userId).eq("role", "batch_admin");
+    if (invited) {
+      await admin.from("profiles").delete().eq("id", userId);
+      await admin.auth.admin.deleteUser(userId);
+    }
+    return json({ ok: false, error: "Could not create the batch assignment. Any new incomplete invite was rolled back." }, 500);
   }
 
   return json({
