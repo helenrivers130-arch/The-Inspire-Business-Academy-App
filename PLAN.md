@@ -50,8 +50,8 @@
 - [x] Reuse the existing Supabase project; do not create a second project.
 - [x] Confirm the specified owner Auth account exists and assign its protected `super_admin` role.
 - [x] Apply 70 forward-only Supabase migrations; all 70 applied versions match timestamped SQL files in `supabase/migrations/`.
-- [x] Verify 44 public base tables, 98 public RLS policies and 0 public tables without RLS.
-- [x] Live row-count audit of all 44 public tables and both R2 buckets: operational/test record tables and both buckets are empty (students, admissions inquiries, attendance, diary, fees/installments, expenses, tests/attempts, resources, announcements, portfolio, holidays, typing sessions/heartbeats, notes, badges, certificates, snapshots and read/progress receipts). No demo operational records were found to delete. Retained academy configuration: 4 batches, 100 class-schedule rows, 10 courses, 12 course modules/program modules, 1 All-in-One program, 6 expense categories, 10 published typing curriculum lessons, 4 academy settings, 1 owner profile and 1 Super Admin role. These are configuration/curriculum, not demo student records.
+- [x] Verify 52 public base tables, 124 public RLS policies and 0 public tables without RLS.
+- [x] Live row-count audit of all 52 public tables and both R2 buckets: operational/test record tables and both buckets are empty (students, admissions inquiries, attendance, diary, fees/installments, expenses, tests/attempts, resources, announcements, portfolio, holidays, typing sessions/heartbeats, notes, badges, certificates, snapshots and read/progress receipts). No demo operational records were found to delete. Retained academy configuration: 4 batches, 100 class-schedule rows, 10 courses, 12 course modules/program modules, 1 All-in-One program, 6 expense categories, 10 published typing curriculum lessons, 4 academy settings, 1 owner profile and 1 Super Admin role. These are configuration/curriculum, not demo student records.
 - [x] Create private and public R2 buckets in EU jurisdiction.
 - [x] Configure Pages project with Supabase public URL/anon key variables and R2 bindings.
 - [x] Latest code Pages deployment for `cbc0825` completed successfully (`87478e23-5668-46f7-a2c6-8dfc4a026205`) with `uses_functions=true` and both EU R2 bindings.
@@ -131,7 +131,7 @@
 - [~] PWA install/update/offline behavior still needs Android, iPhone and desktop verification.
 - [ ] Verify mobile/tablet/desktop layouts, Urdu RTL, accessibility and every route.
 - [!] The separate Stitch UI code ZIP is not attached; the supplied planning ZIP contains the six Markdown planning documents. Pixel-level comparison to the Stitch HTML/CSS source remains blocked until the UI ZIP is provided.
-- [!] PRD says “No parent accounts” while existing code contains a parent magic-link portal. Keep it unchanged until the owner confirms whether this read-only portal is intended.
+- [x] PRD says “No parent accounts”; stale parent token/Hall of Fame fixtures and browser-only magic-link references have been removed. Parent View remains disabled.
 
 ## 9. Remaining Supabase integration
 
@@ -153,8 +153,8 @@
 ## 10. Security and quality follow-up
 
 - [x] Security advisor no longer reports public execution on the RLS auto-enable function. Current findings: nine authenticated-callable SECURITY DEFINER RPC warnings (daily-test, typing and protected admin/report RPCs); review each function, preserve auth checks and keep anon execution denied, leaked-password protection disabled, and one informational finding for private `admission_submission_limits` with no client policies.
-- [x] Current security findings include leaked-password protection plus eight authenticated-callable SECURITY DEFINER RPC warnings; the private rate-limit table finding is informational.
-- [x] Performance advisor currently reports 35 multiple-permissive-policy warnings, 53 unindexed foreign-key findings and 14 unused-index findings; auth RLS init-plan warnings for the new student admin tables were removed.
+- [x] Current security findings: leaked-password protection is disabled; nine authenticated-callable SECURITY DEFINER warnings remain; one RLS-enabled private table has no client policy by design. Keep reviewing without weakening access.
+- [x] Performance advisor currently reports 41 multiple-permissive-policy warnings, 43 unindexed foreign-key findings and 40 unused-index findings; auth RLS init-plan warnings for the new student admin tables were removed.
 - [ ] Review/consolidate the remaining 35 permissive-policy warnings without weakening RLS.
 - [!] Owner confirmed Supabase Free plan has no built-in backup system. No automatic backup/recovery guarantee; before important operational data is entered, consider manual exports or a plan with managed backups.
 - [ ] Run a complete role/batch isolation review across every API and table.
