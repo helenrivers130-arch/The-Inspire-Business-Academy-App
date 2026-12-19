@@ -6,6 +6,7 @@ import {
   calculateUnifiedOverallScore,
   canAdminAccessBatch,
   formatPKR,
+  getAcademyToday,
   type BatchNumber,
   type Role,
 } from './domain';
@@ -20,7 +21,6 @@ import type {
   InstallmentRow,
   LearningResource,
   MinimumWpmConfig,
-  ParentMagicToken,
   PortfolioProject,
   SpotlightOverride,
   StudentRecord,
@@ -1002,7 +1002,7 @@ export function buildInstallmentSchedule(params: {
   const baseAmt = Math.floor(net / count);
   const remainder = net - baseAmt * count;
 
-  const start = new Date(params.startDateStr || '2026-09-01');
+  const start = new Date(params.startDateStr || getAcademyToday());
   return Array.from({ length: count }, (_, idx) => {
     const dt = new Date(start.getTime());
     dt.setMonth(dt.getMonth() + idx);
@@ -1022,44 +1022,6 @@ export function validateInstallmentPlanSum(netPayable: number, rows: Installment
   const sum = rows.reduce((s, r) => s + (Number.isFinite(r.amount) ? r.amount : 0), 0);
   const diff = Math.round((netPayable - sum) * 100) / 100;
   return { valid: Math.abs(diff) < 1, diff };
-}
-
-export function createParentMagicToken(studentId: string, createdBy: string, nowMs = Date.now()): ParentMagicToken {
-  const expiresMs = nowMs + 24 * 60 * 60 * 1000; // Strict TTL <= 24 hours
-  return {
-    id: `pmt-${nowMs}`,
-    token: `ptk-${generateVerificationNonce().slice(0, 20)}`,
-    studentId,
-    createdAt: new Date(nowMs).toISOString(),
-    expiresAt: new Date(expiresMs).toISOString(),
-    createdBy,
-    revoked: false,
-  };
-}
-
-export function validateParentMagicToken(
-  tokens: ParentMagicToken[],
-  tokenStr: string,
-  nowMs = Date.now()
-): { valid: boolean; tokenRecord?: ParentMagicToken; reason?: string } {
-  const rec = tokens.find((t) => t.token === tokenStr);
-  if (!rec) return { valid: false, reason: 'Parent Portal link not found or invalid.' };
-  if (rec.revoked) return { valid: false, reason: 'Parent Portal link was revoked by administration.' };
-  if (new Date(rec.expiresAt).getTime() < nowMs) {
-    return { valid: false, reason: 'Parent Portal link expired (24-hour TTL reached). Request a fresh link from admin.' };
-  }
-  return { valid: true, tokenRecord: rec };
-}
-
-export function buildWeeklyParentWhatsAppDigest(params: {
-  student: StudentRecord;
-  evalMetrics: StudentCompositeEvaluation;
-  remainingBalance: number;
-  magicLink: string;
-}): string {
-  const { student, evalMetrics, remainingBalance, magicLink } = params;
-  const text = `The Inspire Business Academy — Weekly Parent Update\nStudent: ${student.fullName} (Batch ${student.batchNumber})\n1. Attendance & Punctuality: ${evalMetrics.presentDays} Present, ${evalMetrics.absentDays} Absent, ${evalMetrics.leaveDays} Leave (${evalMetrics.attendanceConsistency}% consistency, ${evalMetrics.totalLateMinutes}m late)\n2. Fee Status: Remaining Balance ${formatPKR(remainingBalance)}\n3. Progress Score: ${evalMetrics.compositeScore}% Unified Score · ${evalMetrics.completedTypingCount} typing sessions\nParent Portal Link (24h TTL): ${magicLink}`;
-  return buildWhatsAppReportDraftUrl(student.guardianPhone || student.phone, text);
 }
 
 export function evaluateSyllabusNodeStatus(params: {
