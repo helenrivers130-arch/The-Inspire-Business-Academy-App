@@ -277,13 +277,6 @@ export const TypingEngine: React.FC<Props> = ({
 
   useEffect(() => {
     if (status === 'finished' && onComplete) {
-      if (mode === 'student') {
-        try {
-          if (autosaveKey) localStorage.removeItem(`iba_typing_autosave_${autosaveKey}`);
-        } catch {
-          // ignore storage errors
-        }
-      }
       onComplete(buildSnapshot());
     }
   }, [status]);
