@@ -54,6 +54,16 @@ export interface AttendanceRecord {
   origin?: RecordOrigin;
 }
 
+export interface TypingQuestion {
+  id?: string;
+  questionType: 'mcq' | 'short' | 'long';
+  prompt: string;
+  options?: Array<{ key: string; text: string }>;
+  answerKey?: string | { correctKey?: string; expected?: string; acceptableAnswers?: string[]; rubric?: string };
+  maxScore?: number;
+  displayOrder?: number;
+}
+
 export interface TypingLesson {
   id: string;
   lessonNumber: number;
@@ -62,6 +72,7 @@ export interface TypingLesson {
   content: string;
   targetWpm: number;
   questionCount: number;
+  questions?: TypingQuestion[];
 }
 
 export interface TypingSessionRecord {
