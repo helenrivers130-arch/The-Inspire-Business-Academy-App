@@ -57,10 +57,11 @@ export const StudentLearningHubPage: React.FC = () => {
   };
 
   const visibleResources = useMemo(() => {
-    if (!student) return [];
+    const currentStudent = student;
+    if (!currentStudent) return [];
     const q = search.trim().toLowerCase();
     return resources.filter((res) => {
-      const inScope = res.batchScope === 'all' || res.batchScope === student.batchNumber;
+      const inScope = res.batchScope === 'all' || res.batchScope === currentStudent.batchNumber;
       const matchesType = typeFilter === 'all' || res.resourceType === typeFilter;
       const matchesQuery =
         !q ||
@@ -72,11 +73,12 @@ export const StudentLearningHubPage: React.FC = () => {
   }, [resources, student?.batchNumber, search, typeFilter]);
 
   const visibleLectures = useMemo(() => {
-    if (!student) return [];
+    const currentStudent = student;
+    if (!currentStudent) return [];
     const q = search.trim().toLowerCase();
     return lectureArchive.filter((lec) => {
-      const inScope = lec.batchScope === 'all' || lec.batchScope === student.batchNumber;
-      const isWatched = lec.watchedByStudentIds.includes(student.id);
+      const inScope = lec.batchScope === 'all' || lec.batchScope === currentStudent.batchNumber;
+      const isWatched = lec.watchedByStudentIds.includes(currentStudent.id);
       const matchesWatched =
         watchedFilter === 'all' ||
         (watchedFilter === 'watched' && isWatched) ||
@@ -91,11 +93,12 @@ export const StudentLearningHubPage: React.FC = () => {
   }, [lectureArchive, student?.batchNumber, student?.id, search, watchedFilter]);
 
   const visibleNotices = useMemo(() => {
-    if (!student) return [];
+    const currentStudent = student;
+    if (!currentStudent) return [];
     const q = search.trim().toLowerCase();
     return announcements
       .filter((a) => {
-        const inScope = a.scope === 'academy' || a.batchNumber === student.batchNumber;
+        const inScope = a.scope === 'academy' || a.batchNumber === currentStudent.batchNumber;
         const cat = a.category ?? 'General';
         const matchesCat = noticeCategory === 'all' || cat === noticeCategory;
         const matchesQuery = !q || a.title.toLowerCase().includes(q) || a.body.toLowerCase().includes(q);
@@ -121,10 +124,11 @@ export const StudentLearningHubPage: React.FC = () => {
   };
 
   const handleExportStudyPack = (lecturesToExport: LectureArchiveEntry[]) => {
-    if (!student) return;
+    const currentStudent = student;
+    if (!currentStudent) return;
     const lines = [
       `The Inspire Business Academy — Offline Study Pack`,
-      `Student: ${student.fullName} (${student.studentCode})`,
+      `Student: ${currentStudent.fullName} (${currentStudent.studentCode})`,
       ``,
       ...lecturesToExport.map(
         (l) =>
@@ -137,7 +141,7 @@ export const StudentLearningHubPage: React.FC = () => {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `study-pack-${student.studentCode}.md`;
+    a.download = `study-pack-${currentStudent.studentCode}.md`;
     a.click();
     URL.revokeObjectURL(url);
   };
