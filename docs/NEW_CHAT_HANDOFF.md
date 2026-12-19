@@ -236,9 +236,9 @@ R2 bucket keys remain server-side. Database stores media metadata/object keys, n
 
 ## 7. Latest continuation checkpoint — 2026-12-19
 
-- Latest code-bearing `main` commit verified at this checkpoint: `eaf1894ea98c9314c77029537ea74f77cfa2bc7f`; documentation sync commits follow it.
-- GitHub Actions CI run #339: successful for code commit `eaf1894` (TypeScript, unit tests, dependency audit step and production build).
-- Cloudflare production deployment: `190a6657-ddc6-49fc-98f2-fb48256fe1a2`, commit `eaf1894`, build and deploy successful, `uses_functions=true`, both EU R2 buckets present.
+- Latest code-bearing `main` commit verified at this checkpoint: `eaf1894ea98c9314c77029537ea74f77cfa2bc7f`; latest docs-sync commit at this checkpoint: `a28c4668d5a8e7447fda6f9f45dd0117294be189`.
+- GitHub Actions CI run #339: successful for code commit `eaf1894`; docs-sync CI run #342: successful for docs commit `a28c466` (TypeScript, unit tests, dependency audit step and production build).
+- Cloudflare code deployment: `190a6657-ddc6-49fc-98f2-fb48256fe1a2`, commit `eaf1894`; latest docs-sync deployment: `55289751-5d0a-4ef1-a0a4-4c5c79c77421`, commit `a28c466`. Both build/deploy successful, `uses_functions=true`, both EU R2 buckets present.
 - Supabase project `xunmyolqmmqdroopzsnm` remains `ACTIVE_HEALTHY`; 48 migration files and 48 applied migration versions match exactly.
 - Latest read-only database audit: 44 public tables, all 44 have RLS enabled and 96 public RLS policies exist. Students, inquiries, diary entries, payments, attendance, typing sessions, typing heartbeats, student admin notes and manual award badges remain at zero rows. The 10 typing lessons are curriculum content, not demo student records.
 - Current advisor review: 7 authenticated-callable SECURITY DEFINER RPC warnings (4 daily-test + 3 typing; typing RPCs reject anon and enforce authenticated student/session ownership), leaked-password protection disabled, 35 multiple-permissive-policy warnings, 53 unindexed-FK findings, 14 unused indexes, and one informational private-table RLS/no-policy finding. Student-admin RLS auth-initplan warnings are cleared. Do not weaken RLS to clear warnings.
