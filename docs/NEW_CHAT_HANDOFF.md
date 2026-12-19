@@ -46,7 +46,7 @@ Current main commit at last check: `83cb6b062897d1ea4f3eb196920222b146d094a2` (h
 - Supabase Auth Site URL and invite redirect allowlist still need a manual dashboard check. Required invite redirect:
   `https://the-inspire-business-academy-app.pages.dev/student/login?type=invite`.
 
-### Applied migrations (33)
+### Applied migrations (43)
 
 All applied versions have matching timestamped SQL files under `supabase/migrations/`:
 
@@ -131,7 +131,17 @@ All applied versions have matching timestamped SQL files under `supabase/migrati
 30. `20261219065506_daily_test_question_module_code`.
 31. `20261219065532_guard_daily_test_publish_completeness`.
 32. `20261219065600_daily_test_visibility_and_expired_history`.
-33. `20261219065701_daily_test_attempt_lifecycle_and_answer_autosave`.
+33. `20261219065701_daily_test_attempt_lifecycle_and_answer_autosave`
+34. `20261219080312_secure_daily_typing_slots_and_heartbeat`
+35. `20261219080558_fix_typing_status_resume_lesson`
+36. `20261219080623_finalize_expired_typing_sessions`
+37. `20261219080740_persist_typing_heartbeat_sequence`
+38. `20261219080856_calculate_typing_scores_from_passage`
+39. `20261219081021_enforce_typing_attendance_each_heartbeat`
+40. `20261219081047_complete_threshold_met_typing_on_expiry`
+41. `20261219081328_return_typing_slot_end_on_start`
+42. `20261219081525_keep_blocked_typing_incomplete`
+43. `20261219081648_index_typing_session_foreign_keys`.
 
 ### Daily tests
 
@@ -173,17 +183,17 @@ R2 bucket keys remain server-side. Database stores media metadata/object keys, n
 - PWA install/offline/update behavior still needs Android/iPhone and desktop verification.
 - Root `.npmrc` contains `legacy-peer-deps=true`; `package-lock.json` is used; `bun.lock`/ `bun.lockb` are removed.
 - npm overrides pin patched transitive `glob` and `minimatch`; last verified dependency audit reported zero vulnerabilities.
-- CI runs npm install, dependency audit summary, TypeScript check, unit tests and production build. CI run #275 for commit `83cb6b0` passed: TypeScript, all 27 unit tests, production build and npm audit. Matching Cloudflare deployment `e7c77533-cd30-46e6-83fc-1c62d4fc86e3` succeeded with Pages Functions and both EU R2 bindings.
+- CI runs npm install, dependency audit summary, TypeScript check, unit tests and production build. CI run #317 for code commit `09a8c7e` passed all steps. Matching Cloudflare deployment `55d290da-2281-4407-8ffb-5c5c79c77421` succeeded with Pages Functions enabled and both EU R2 bindings.
 - Build output: Vite `dist`; Pages Functions are compiled/deployed with the Pages project.
 
 ## 5. Remaining work — next actions
 
-1. Continue implementing the remaining business modules; latest CI run #275 and Cloudflare deployment for `83cb6b0` are verified successful.
+1. Continue implementing remaining business modules and live QA; latest code CI run #317 and Cloudflare deployment for `09a8c7e` are verified successful.
 2. Manually verify Supabase Auth Site URL and allowed redirect URLs, and enable leaked-password protection.
 3. Live-test Super Admin login, student invite/activation, public admissions, attendance, diary/R2 upload-read-delete, fee plan/payment/reversal using authorized real/test accounts. Do not create fake production student or inquiry records without approval.
 4. Add a public receipt-verification endpoint/page using the stored nonce/hash.
 5. Add Cloudflare Turnstile to public admissions if the owner wants CAPTCHA protection.
-6. Continue Supabase integration for remaining modules: expenses, daily tests/attempts, typing sessions, learning resources, announcements, portfolio, certificates, student notes/badges, batch-admin management, audit logs, parent magic links and hall-of-fame records.
+6. Continue Supabase integration for remaining modules: learning resources, announcements, portfolio, certificates, student notes/badges, batch-admin management, audit logs, parent magic links and hall-of-fame records. Typing core is database-backed; remaining typing work is real-student acceptance, weak-key telemetry, admin lesson editing and certificate issuance.
 7. Review the 35 remaining multiple-permissive-policy performance warnings without weakening RLS.
 8. Complete responsive visual QA and PWA install/offline/update testing on Android, iPhone and desktop.
 
@@ -200,10 +210,20 @@ R2 bucket keys remain server-side. Database stores media metadata/object keys, n
 
 ## 7. Latest continuation checkpoint — 2026-12-19
 
-- Current `main`: `83cb6b062897d1ea4f3eb196920222b146d094a2`.
-- GitHub Actions CI run #275: successful for this exact commit.
-- Cloudflare production deployment: `e7c77533-cd30-46e6-83fc-1c62d4fc86e3`, commit `83cb6b0`, build and deploy stages successful, Pages Functions enabled, both EU R2 bindings present.
-- Supabase project remains `ACTIVE_HEALTHY`; 33 migration files are listed in the repository and applied migration history.
-- Latest read-only database audit: 42 public tables, all 42 have RLS enabled; operational tables checked (students, inquiries, diary entries, payments, attendance, expenses and daily tests) remain empty.
-- Current advisor review: 4 SECURITY DEFINER daily-test RPC warnings for authenticated execution, leaked-password protection disabled, 35 multiple-permissive-policy performance warnings and 56 unindexed-FK findings. Review RPC grants/guards and policies without weakening authorization.
-- Typing module remains a demo/local-state implementation with a hard-coded date and preview slot selector. Owner confirmation is required on whether each 20-minute typing window is the first 20 minutes of the batch's scheduled class before implementing server-authoritative timing.
+- Latest code-bearing `main` commit verified at this checkpoint: `09a8c7e983a451c0b8315177b2e0f3cc0ae1da40`; documentation sync commits follow it.
+- GitHub Actions CI run #317: successful for code commit `09a8c7e` (TypeScript, unit tests, dependency audit step and production build).
+- Cloudflare production deployment: `55d290da-2281-4407-8ffb-5c5c79c77421`, commit `09a8c7e`, build and deploy successful, `uses_functions=true`, both EU R2 buckets present.
+- Supabase project `xunmyolqmmqdroopzsnm` remains `ACTIVE_HEALTHY`; 43 migration files and 43 applied migration versions match exactly.
+- Latest read-only database audit: 42 public tables, all 42 have RLS enabled. Students, inquiries, diary entries, payments, attendance, typing sessions and typing heartbeats remain at zero rows. The 10 typing lessons are curriculum content, not demo student records.
+- Current advisor review: 7 authenticated-callable SECURITY DEFINER RPC warnings (4 daily-test + 3 typing; typing RPCs reject anon and enforce authenticated student/session ownership), leaked-password protection disabled, 35 multiple-permissive-policy warnings, 53 unindexed-FK findings, 10 unused indexes, and one informational private-table RLS/no-policy finding. Do not weaken RLS to clear warnings.
+- Daily Typing core is now database-backed. Owner confirmed the first 20 minutes of each class are the typing slot:
+  - Batch 1: 10:00–10:20 AM
+  - Batch 2: 12:00–12:20 PM
+  - Batch 3: 2:00–2:20 PM
+  - Batch 4: 5:00–5:20 PM
+  Slots use `Asia/Karachi`, Monday–Friday, batch start times from `public.batches`, academy holidays and attendance. A student must start while at least 12 minutes remain (first 8 minutes of the 20-minute slot); minimum counted active time is 12 minutes.
+- Typing RPCs: `get_student_typing_status`, `start_student_typing_session`, `heartbeat_student_typing_session`. Status/start/heartbeat are authenticated-only; anon execute is false. `typing_sessions` is student/admin scoped SELECT-only for clients; client INSERT/UPDATE/DELETE are revoked. `typing_heartbeats` has a deny-client RLS policy and no authenticated table privileges.
+- Server stores slot end, heartbeat sequence, last typed passage text and server-calculated WPM/accuracy/error counts. Active time is credited only when submitted text changes within a bounded server heartbeat interval; the client cannot submit WPM, accuracy or active seconds. This is server-validated timing/scoring, not perfect anti-cheat against a scripted client.
+- Student page now loads lesson/session history from Supabase; removed hard-coded date, lesson 7 selection, demo active-time state, slot preview selector, fake trend graph and local certificate/badge fallback. Per-session local autosave supports passage resume but is not the score source.
+- Remaining typing work: live test with an authorized real student, weak-key/finger telemetry persistence, admin lesson editor and certificate issuance. No real student exists in the current DB, so no operational test record was created.
+- Owner confirmed Supabase Free plan has no built-in backup system. No managed backup/recovery guarantee; consider manual exports or plan upgrade before important operational data is entered.
