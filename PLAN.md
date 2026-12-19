@@ -28,20 +28,20 @@
 - [x] Use npm lockfile only; `.npmrc` contains `legacy-peer-deps=true`; remove Bun lockfiles.
 - [x] Pin patched transitive `glob` and `minimatch` dependencies through npm overrides.
 - [x] CI checks TypeScript, unit tests, dependency audit and production build.
-- [x] Latest code CI run #339 for `eaf1894` and docs-sync CI run #342 for `a28c466` passed: TypeScript check, unit tests, dependency audit step and production build.
-- [x] Latest code-bearing commit `eaf1894` passed CI #339 and Pages deployment `190a6657-ddc6-49fc-98f2-fb48256fe1a2`; latest docs-sync commit `a28c466` passed CI #342 and Pages deployment `55289751-cd9c-4f1d-b788-75ac9047ae50`. Both deployments have Pages Functions and both EU R2 bindings.
+- [x] Latest code CI run #354 for `88e6ae9` passed: TypeScript check, unit tests, dependency audit step and production build.
+- [x] Latest commit `88e6ae9` passed CI #354 and Pages deployment `c88806db-d33f-4367-bbfc-bfa4b2682609`; Pages Functions and both EU R2 bindings are enabled.
 - [x] Keep changes directly on `main`; do not create pull requests.
 
 ## 2. Live infrastructure baseline
 
 - [x] Reuse the existing Supabase project; do not create a second project.
 - [x] Confirm the specified owner Auth account exists and assign its protected `super_admin` role.
-- [x] Apply 48 forward-only Supabase migrations; all 48 applied versions match timestamped SQL files in `supabase/migrations/`.
-- [x] Verify 44 public base tables, 96 public RLS policies and 0 public tables without RLS.
+- [x] Apply 50 forward-only Supabase migrations; all 50 applied versions match timestamped SQL files in `supabase/migrations/`.
+- [x] Verify 44 public base tables, 98 public RLS policies and 0 public tables without RLS.
 - [x] Confirm no demo operational records: students 0, inquiries 0, diary entries 0, fee payments 0, attendance 0, typing sessions 0, typing heartbeats 0, student admin notes 0 and manual award badges 0. Ten typing lessons are curriculum content, not demo student records.
 - [x] Create private and public R2 buckets in EU jurisdiction.
 - [x] Configure Pages project with Supabase public URL/anon key variables and R2 bindings.
-- [x] Latest Pages deployment for docs-sync commit `a28c466` completed successfully (`55289751-cd9c-4f1d-b788-75ac9047ae50`) with `uses_functions=true` and both EU R2 bindings.
+- [x] Latest Pages deployment for `88e6ae9` completed successfully (`c88806db-d33f-4367-bbfc-bfa4b2682609`) with `uses_functions=true` and both EU R2 bindings.
 - [!] Supabase Auth leaked-password protection is still disabled; owner must enable it in the Dashboard.
 - [!] Supabase Auth Site URL and invite redirect allowlist require manual Dashboard verification:
   `https://the-inspire-business-academy-app.pages.dev/student/login?type=invite`.
@@ -128,7 +128,7 @@
 - [~] Daily Typing: UI loads real lessons/history, removes fixed date and preview states, resumes per-session passage autosave, and Super Admin JSON curriculum import persists to Supabase (lesson edits are blocked while a session is active). Real-student end-to-end acceptance remains pending because no real student account exists. Weak-key/finger telemetry, full inline lesson editor and typing certificate issuance remain open.
 - [ ] Learning resources and resource progress.
 - [ ] Announcements and read acknowledgements.
-- [ ] Portfolio projects and profile media.
+- [~] Portfolio projects: Supabase persistence, private R2 media-object references, student CRUD, admin visibility moderation and explicit consent-scoped public reads are implemented. Live student/admin browser acceptance remains pending; no demo portfolio or consent rows exist.
 - [ ] Certificates and public certificate verification.
 - [x] Internal student notes and manual award badges are database-backed with batch-scoped admin RLS; students can read their own badges, while internal notes remain admin-only.
 - [ ] Persistent audit logs.
@@ -150,7 +150,7 @@
 
 ## Immediate next actions
 
-1. Continue portfolio/showcase, Hall of Fame and batch-admin persistence; code CI #339 and latest docs CI/deployment #342 / `55289751` are verified successful.
+1. Continue live portfolio/showcase acceptance, Hall of Fame and batch-admin persistence; CI #354 and Pages deployment `c88806db` are verified successful.
 2. Manually configure Supabase Auth Site URL/redirect allowlist and enable leaked-password protection in the Dashboard.
 3. Live-test student invite, admissions, attendance, diary/R2 and fees using authorized test accounts; do not create fake production data.
 4. Implement receipt verification and Turnstile if approved.
