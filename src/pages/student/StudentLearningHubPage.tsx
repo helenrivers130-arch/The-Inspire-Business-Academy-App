@@ -69,7 +69,7 @@ export const StudentLearningHubPage: React.FC = () => {
         res.description.toLowerCase().includes(q);
       return inScope && matchesType && matchesQuery;
     });
-  }, [resources, student.batchNumber, search, typeFilter]);
+  }, [resources, student?.batchNumber, search, typeFilter]);
 
   const visibleLectures = useMemo(() => {
     if (!student) return [];
@@ -88,7 +88,7 @@ export const StudentLearningHubPage: React.FC = () => {
         lec.summary.toLowerCase().includes(q);
       return inScope && matchesWatched && matchesQuery;
     });
-  }, [lectureArchive, student.batchNumber, student.id, search, watchedFilter]);
+  }, [lectureArchive, student?.batchNumber, student?.id, search, watchedFilter]);
 
   const visibleNotices = useMemo(() => {
     if (!student) return [];
@@ -102,7 +102,7 @@ export const StudentLearningHubPage: React.FC = () => {
         return inScope && matchesCat && matchesQuery;
       })
       .sort((a, b) => Number(Boolean(b.pinned)) - Number(Boolean(a.pinned)) || b.publishAt.localeCompare(a.publishAt));
-  }, [announcements, student.batchNumber, noticeCategory, search]);
+  }, [announcements, student?.batchNumber, noticeCategory, search]);
 
   const unreadNoticesCount = visibleNotices.filter((n) => !readNoticeIds.includes(n.id)).length;
 
@@ -121,6 +121,7 @@ export const StudentLearningHubPage: React.FC = () => {
   };
 
   const handleExportStudyPack = (lecturesToExport: LectureArchiveEntry[]) => {
+    if (!student) return;
     const lines = [
       `The Inspire Business Academy — Offline Study Pack`,
       `Student: ${student.fullName} (${student.studentCode})`,
