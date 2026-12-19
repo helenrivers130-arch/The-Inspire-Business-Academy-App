@@ -173,6 +173,9 @@ export const StudentDailyTypingPage: React.FC = () => {
       p_sequence: sequence,
       p_typed_text: metrics.typedText,
       p_finish: finish,
+      p_weak_keys: metrics.weakKeys,
+      p_weak_fingers: metrics.weakFingers,
+      p_layout_confusion_count: metrics.layoutConfusionCount,
     });
     if (error || !data?.ok) {
       setActionError(data?.reason || error?.message || 'Typing progress could not be saved.');
@@ -508,10 +511,18 @@ export const StudentDailyTypingPage: React.FC = () => {
                 </div>
               )}
               <div className="p-3.5 rounded-lg bg-mist border border-light-outline-variant text-body-sm">
-                <div className="font-label text-label-sm text-midnight-navy">Keystroke Diagnostics</div>
-                <div className="text-light-on-surface-variant mt-1">
-                  Weak-key and finger telemetry is not yet stored in the server session record.
-                </div>
+                <div className="font-label text-label-sm text-midnight-navy">Saved Keystroke Diagnostics</div>
+                {mySessions[0] ? (
+                  <div className="text-light-on-surface-variant mt-1 flex flex-col gap-1">
+                    <div>Latest session: {mySessions[0].date}</div>
+                    <div>Weak keys: {mySessions[0].weakKeys?.length ? mySessions[0].weakKeys.join(', ') : 'No weak keys recorded'}</div>
+                    <div>Finger zones: {mySessions[0].weakFingers?.length ? mySessions[0].weakFingers.join(', ') : 'No weak finger zones recorded'}</div>
+                    <div>Layout confusion: {mySessions[0].layoutConfusionCount ?? 0}</div>
+                    <div className="text-label-xs">Coaching telemetry only; official score and ranking remain server-calculated.</div>
+                  </div>
+                ) : (
+                  <div className="text-light-on-surface-variant mt-1">Verified typing session abhi available nahi.</div>
+                )}
               </div>
             </div>
 
