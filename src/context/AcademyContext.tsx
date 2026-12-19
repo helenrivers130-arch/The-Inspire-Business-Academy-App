@@ -19,10 +19,7 @@ import {
   evaluateTestIntegrity,
   generateVerificationNonce,
 } from '../lib/intelligence';
-import {
-  INITIAL_SYLLABUS_NODES,
-  INITIAL_WPM_CONFIG,
-} from '../data/seedData';
+import { INITIAL_WPM_CONFIG } from '../data/seedData';
 import type {
   AdmissionInquiry,
   AnnouncementItem,
@@ -216,16 +213,16 @@ interface AcademyContextValue {
   addResource: (resource: Omit<LearningResource, 'id'>) => Promise<LearningResource>;
   deleteResource: (resourceId: string) => Promise<boolean>;
   addAnnouncement: (ann: Omit<AnnouncementItem, 'id'>) => Promise<AnnouncementItem>;
-  addLectureArchiveEntry: (entry: Omit<LectureArchiveEntry, 'id' | 'watchedByStudentIds' | 'publishedAt'>) => LectureArchiveEntry;
-  toggleLectureWatched: (lectureId: string, studentId: string) => void;
-  toggleSyllabusBatchCompletion: (nodeId: string, batchId: string) => void;
-  signOffStudentCheckpoint: (nodeId: string, studentId: string) => void;
-  reorderSyllabusNode: (nodeId: string, direction: 'up' | 'down') => void;
-  updateSyllabusCheckpointRule: (nodeId: string, rule: CheckpointRule) => void;
+  addLectureArchiveEntry: (entry: Omit<LectureArchiveEntry, 'id' | 'watchedByStudentIds' | 'publishedAt'>) => Promise<LectureArchiveEntry>;
+  toggleLectureWatched: (lectureId: string, studentId: string) => Promise<void>;
+  toggleSyllabusBatchCompletion: (nodeId: string, batchId: string) => Promise<void>;
+  signOffStudentCheckpoint: (nodeId: string, studentId: string) => Promise<void>;
+  reorderSyllabusNode: (nodeId: string, direction: 'up' | 'down') => Promise<void>;
+  updateSyllabusCheckpointRule: (nodeId: string, rule: CheckpointRule) => Promise<void>;
   generateParentMagicLink: (studentId: string) => ParentMagicToken;
-  setSpotlightOverride: (override: SpotlightOverride, auditReason?: string) => void;
-  archiveSpotlightToHallOfFame: (entry: Omit<HallOfFameEntry, 'id' | 'archivedAt'>) => void;
-  updateWpmConfig: (cfg: MinimumWpmConfig) => void;
+  setSpotlightOverride: (override: SpotlightOverride, auditReason?: string) => Promise<void>;
+  archiveSpotlightToHallOfFame: (entry: Omit<HallOfFameEntry, 'id' | 'archivedAt'>) => Promise<void>;
+  updateWpmConfig: (cfg: MinimumWpmConfig) => Promise<void>;
   exportBackupJson: () => string;
   importBackupJson: (jsonText: string) => { ok: boolean; message: string };
   // Admin-manual Student Profile sub-records
@@ -286,11 +283,122 @@ export const AcademyProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const [certificates, setCertificates] = useState<CertificateRecord[]>([]);
   const [installmentPlans, setInstallmentPlans] = useState<InstallmentPlan[]>([]);
   const [lectureArchive, setLectureArchive] = useState<LectureArchiveEntry[]>([]);
-  const [syllabusNodes, setSyllabusNodes] = useState<SyllabusNode[]>(INITIAL_SYLLABUS_NODES.map((node) => ({ ...node, completedBatchIds: [], signedOffStudentIds: [] })));
+  const [syllabusNodes, setSyllabusNodes] = useState<SyllabusNode[]>([]);
   const [parentMagicTokens, setParentMagicTokens] = useState<ParentMagicToken[]>([]);
   const [hallOfFame, setHallOfFame] = useState<HallOfFameEntry[]>([]);
   const [spotlightOverride, setSpotlightOverrideState] = useState<SpotlightOverride>({ weekStudentIds: [], weekNote: '', monthStudentIds: [], monthNote: '' });
   const [wpmConfig, setWpmConfig] = useState<MinimumWpmConfig>(INITIAL_WPM_CONFIG);
+
+  const refreshLearningOpsData = React.useCallback(async () => {
+    const client = supabase;
+    if (!client) {
+      setLectureArchive([]);
+      setSyllabusNodes([]);
+      setHallOfFame([]);
+      setSpotlightOverrideState({ weekStudentIds: [], monthStudentIds: [] });
+      setWpmConfig(INITIAL_WPM_CONFIG);
+      return;
+    }
+
+    const [lectureResult, watchResult, nodeResult, progressResult, signoffResult, hallResult, settingsResult, batchResult] = await Promise.all([
+      client.from('lecture_archive').select('id,lecture_date,batch_scope,batch_id,module_code,syllabus_topic_id,title,instructor_name,summary,external_video_url,key_takeaways,revision_prompt,attached_resource_ids,published_at').order('lecture_date', { ascending: false }).order('created_at', { ascending: false }),
+      client.from('lecture_watches').select('lecture_id,student_id'),
+      client.from('syllabus_nodes').select('id,display_order,module_code,module_name,module_name_ur,phase_label,title,sub_topics,estimated_days,checkpoint_rule,archived').order('display_order', { ascending: true }),
+      client.from('syllabus_batch_progress').select('node_id,batch_number,completed'),
+      client.from('syllabus_student_signoffs').select('node_id,student_id'),
+      client.from('hall_of_fame').select('id,cycle_type,cycle_label,student_id,student_name_snapshot,batch_label_snapshot,composite_score,highlight_summary,archived_at').order('archived_at', { ascending: false }),
+      client.from('academy_settings').select('key,value').in('key', ['wpm_config','spotlight_override']),
+      client.from('batches').select('id,batch_number'),
+    ]);
+
+    if (!lectureResult.error && !watchResult.error) {
+      const watchedByLecture = new Map<string, string[]>();
+      for (const row of watchResult.data ?? []) {
+        const ids = watchedByLecture.get(row.lecture_id) ?? [];
+        ids.push(row.student_id);
+        watchedByLecture.set(row.lecture_id, ids);
+      }
+      const batchNumberById = new Map((batchResult.data ?? []).map((row) => [row.id, Number(row.batch_number)]));
+      setLectureArchive((lectureResult.data ?? []).map((row) => ({
+        id: row.id,
+        date: row.lecture_date,
+        batchScope: row.batch_scope === 'all' ? 'all' : (batchNumberById.get(row.batch_id) ?? 1) as BatchNumber,
+        moduleCode: row.module_code,
+        syllabusTopicId: row.syllabus_topic_id,
+        title: row.title,
+        instructorName: row.instructor_name,
+        summary: row.summary ?? '',
+        externalVideoUrl: row.external_video_url,
+        keyTakeaways: row.key_takeaways ?? [],
+        revisionPrompt: row.revision_prompt ?? '',
+        attachedResourceIds: row.attached_resource_ids ?? [],
+        watchedByStudentIds: watchedByLecture.get(row.id) ?? [],
+        publishedAt: row.published_at,
+      })));
+    } else {
+      setLectureArchive([]);
+    }
+
+    if (!nodeResult.error && !progressResult.error && !signoffResult.error) {
+      const completedByNode = new Map<string, string[]>();
+      for (const row of progressResult.data ?? []) {
+        if (row.completed) {
+          const ids = completedByNode.get(row.node_id) ?? [];
+          ids.push(`batch-${row.batch_number}`);
+          completedByNode.set(row.node_id, ids);
+        }
+      }
+      const signedByNode = new Map<string, string[]>();
+      for (const row of signoffResult.data ?? []) {
+        const ids = signedByNode.get(row.node_id) ?? [];
+        ids.push(row.student_id);
+        signedByNode.set(row.node_id, ids);
+      }
+      setSyllabusNodes((nodeResult.data ?? []).map((row) => ({
+        id: row.id,
+        order: row.display_order,
+        moduleCode: row.module_code,
+        moduleName: row.module_name,
+        moduleNameUr: row.module_name_ur,
+        phaseLabel: row.phase_label,
+        title: row.title,
+        subTopics: row.sub_topics ?? [],
+        estimatedDays: row.estimated_days,
+        checkpointRule: (row.checkpoint_rule ?? {}) as CheckpointRule,
+        completedBatchIds: completedByNode.get(row.id) ?? [],
+        signedOffStudentIds: signedByNode.get(row.id) ?? [],
+        archived: row.archived,
+      })));
+    } else {
+      setSyllabusNodes([]);
+    }
+
+    setHallOfFame(hallResult.error ? [] : (hallResult.data ?? []).map((row) => ({
+      id: row.id,
+      cycleType: row.cycle_type,
+      cycleLabel: row.cycle_label,
+      studentId: row.student_id,
+      studentName: row.student_name_snapshot,
+      batchLabel: row.batch_label_snapshot,
+      compositeScore: Number(row.composite_score),
+      highlightSummary: row.highlight_summary ?? '',
+      archivedAt: row.archived_at,
+    })));
+
+    if (!settingsResult.error) {
+      const settings = new Map((settingsResult.data ?? []).map((row) => [row.key, row.value]));
+      const savedWpm = settings.get('wpm_config');
+      const savedSpotlight = settings.get('spotlight_override');
+      setWpmConfig(savedWpm && typeof savedWpm === 'object' ? { ...INITIAL_WPM_CONFIG, ...savedWpm } as MinimumWpmConfig : INITIAL_WPM_CONFIG);
+      setSpotlightOverrideState(savedSpotlight && typeof savedSpotlight === 'object'
+        ? savedSpotlight as SpotlightOverride
+        : { weekStudentIds: [], monthStudentIds: [] });
+    }
+  }, [session?.userId, session?.role]);
+
+  useEffect(() => {
+    void refreshLearningOpsData();
+  }, [refreshLearningOpsData]);
 
   const refreshTypingData = React.useCallback(async () => {
     const client = supabase;
@@ -2603,85 +2711,104 @@ const setLanguage = (lang: LanguageCode) => setLanguageState(lang);
     return created;
   };
 
-  const addLectureArchiveEntry: AcademyContextValue['addLectureArchiveEntry'] = (entry) => {
-    const created: LectureArchiveEntry = {
-      ...entry,
-      id: `lec-${Date.now()}`,
-      watchedByStudentIds: [],
-      publishedAt: new Date().toISOString().slice(0, 10),
-    };
+  const addLectureArchiveEntry: AcademyContextValue['addLectureArchiveEntry'] = async (entry) => {
+    const client = supabase;
+    if (!client || !session || !['super_admin','batch_admin'].includes(session.role)) throw new Error('Admin login required.');
+    const batchId = entry.batchScope === 'all' ? null : (await client.from('batches').select('id').eq('batch_number', entry.batchScope).single()).data?.id ?? null;
+    if (entry.batchScope !== 'all' && !batchId) throw new Error('Selected batch not found.');
+    const { data, error } = await client.from('lecture_archive').insert({
+      lecture_date: entry.date,
+      batch_scope: entry.batchScope === 'all' ? 'all' : 'batch',
+      batch_id: batchId,
+      module_code: entry.moduleCode,
+      syllabus_topic_id: entry.syllabusTopicId,
+      title: entry.title.trim(),
+      instructor_name: entry.instructorName.trim() || session.displayName,
+      summary: entry.summary.trim(),
+      external_video_url: entry.externalVideoUrl.trim(),
+      key_takeaways: entry.keyTakeaways,
+      revision_prompt: entry.revisionPrompt,
+      attached_resource_ids: entry.attachedResourceIds,
+      created_by: session.userId,
+    }).select('id,published_at').single();
+    if (error || !data) throw new Error(error?.message || 'Lecture database mein save nahi hui.');
+    const created: LectureArchiveEntry = { ...entry, id: data.id, watchedByStudentIds: [], publishedAt: data.published_at };
     setLectureArchive((prev) => [created, ...prev]);
     appendAudit('PUBLISHED_DAILY_LECTURE', 'lecture_archive', created.id, created.title);
     return created;
   };
 
-  const toggleLectureWatched = (lectureId: string, studentId: string) => {
-    setLectureArchive((prev) =>
-      prev.map((l) => {
-        if (l.id !== lectureId) return l;
-        const exists = l.watchedByStudentIds.includes(studentId);
-        return {
-          ...l,
-          watchedByStudentIds: exists
-            ? l.watchedByStudentIds.filter((id) => id !== studentId)
-            : [...l.watchedByStudentIds, studentId],
-        };
-      })
-    );
+  const toggleLectureWatched = async (lectureId: string, studentId: string) => {
+    const client = supabase;
+    if (!client || session?.role !== 'student' || session.studentId !== studentId) throw new Error('Student account required.');
+    const { data: existing, error: readError } = await client.from('lecture_watches').select('id').eq('lecture_id', lectureId).eq('student_id', studentId).maybeSingle();
+    if (readError) throw new Error(readError.message);
+    if (existing) {
+      const { error } = await client.from('lecture_watches').delete().eq('id', existing.id);
+      if (error) throw new Error(error.message);
+      setLectureArchive((prev) => prev.map((l) => l.id === lectureId ? { ...l, watchedByStudentIds: l.watchedByStudentIds.filter((id) => id !== studentId) } : l));
+    } else {
+      const { error } = await client.from('lecture_watches').insert({ lecture_id: lectureId, student_id: studentId });
+      if (error) throw new Error(error.message);
+      setLectureArchive((prev) => prev.map((l) => l.id === lectureId ? { ...l, watchedByStudentIds: [...new Set([...l.watchedByStudentIds, studentId])] } : l));
+    }
   };
 
-  const toggleSyllabusBatchCompletion = (nodeId: string, batchId: string) => {
-    setSyllabusNodes((prev) =>
-      prev.map((n) => {
-        if (n.id !== nodeId) return n;
-        const done = n.completedBatchIds.includes(batchId);
-        return {
-          ...n,
-          completedBatchIds: done
-            ? n.completedBatchIds.filter((id) => id !== batchId)
-            : [...n.completedBatchIds, batchId],
-        };
-      })
-    );
-    appendAudit('TOGGLED_SYLLABUS_BATCH_PACING', 'syllabus_node', `${nodeId}:${batchId}`);
+  const toggleSyllabusBatchCompletion = async (nodeId: string, batchId: string) => {
+    const client = supabase;
+    if (!client || !session || !['super_admin','batch_admin'].includes(session.role)) throw new Error('Admin login required.');
+    const batchNumber = Number(batchId.replace('batch-', ''));
+    if (!Number.isInteger(batchNumber) || batchNumber < 1 || batchNumber > 4) throw new Error('Invalid batch.');
+    const node = syllabusNodes.find((item) => item.id === nodeId);
+    if (!node) throw new Error('Syllabus node not found.');
+    const completed = !node.completedBatchIds.includes(`batch-${batchNumber}`);
+    const { error } = await client.from('syllabus_batch_progress').upsert({
+      node_id: nodeId, batch_number: batchNumber, completed, updated_by: session.userId,
+    }, { onConflict: 'node_id,batch_number' });
+    if (error) throw new Error(error.message);
+    setSyllabusNodes((prev) => prev.map((item) => item.id === nodeId ? {
+      ...item,
+      completedBatchIds: completed
+        ? [...new Set([...item.completedBatchIds, `batch-${batchNumber}`])]
+        : item.completedBatchIds.filter((id) => id !== `batch-${batchNumber}`),
+    } : item));
+    appendAudit('TOGGLED_SYLLABUS_BATCH_PACING', 'syllabus_node', `${nodeId}:batch-${batchNumber}`);
   };
 
-  const signOffStudentCheckpoint = (nodeId: string, studentId: string) => {
-    setSyllabusNodes((prev) =>
-      prev.map((n) => {
-        if (n.id !== nodeId) return n;
-        const signed = n.signedOffStudentIds.includes(studentId);
-        return {
-          ...n,
-          signedOffStudentIds: signed
-            ? n.signedOffStudentIds.filter((id) => id !== studentId)
-            : [...n.signedOffStudentIds, studentId],
-        };
-      })
-    );
+  const signOffStudentCheckpoint = async (nodeId: string, studentId: string) => {
+    const client = supabase;
+    if (!client || !session || !['super_admin','batch_admin'].includes(session.role)) throw new Error('Admin login required.');
+    const { data: existing, error: readError } = await client.from('syllabus_student_signoffs').select('id').eq('node_id', nodeId).eq('student_id', studentId).maybeSingle();
+    if (readError) throw new Error(readError.message);
+    if (existing) {
+      const { error } = await client.from('syllabus_student_signoffs').delete().eq('id', existing.id);
+      if (error) throw new Error(error.message);
+      setSyllabusNodes((prev) => prev.map((n) => n.id === nodeId ? { ...n, signedOffStudentIds: n.signedOffStudentIds.filter((id) => id !== studentId) } : n));
+    } else {
+      const { error } = await client.from('syllabus_student_signoffs').insert({ node_id: nodeId, student_id: studentId, signed_by: session.userId });
+      if (error) throw new Error(error.message);
+      setSyllabusNodes((prev) => prev.map((n) => n.id === nodeId ? { ...n, signedOffStudentIds: [...new Set([...n.signedOffStudentIds, studentId])] } : n));
+    }
     appendAudit('SIGNED_OFF_SYLLABUS_CHECKPOINT', 'syllabus_checkpoint', `${nodeId}:${studentId}`);
   };
 
-  const reorderSyllabusNode = (nodeId: string, direction: 'up' | 'down') => {
-    setSyllabusNodes((prev) => {
-      const sorted = [...prev].sort((a, b) => a.order - b.order);
-      const idx = sorted.findIndex((n) => n.id === nodeId);
-      if (idx < 0) return prev;
-      const swapIdx = direction === 'up' ? idx - 1 : idx + 1;
-      if (swapIdx < 0 || swapIdx >= sorted.length) return prev;
-      const copy = [...sorted];
-      const tempOrder = copy[idx].order;
-      copy[idx] = { ...copy[idx], order: copy[swapIdx].order };
-      copy[swapIdx] = { ...copy[swapIdx], order: tempOrder };
-      return copy.sort((a, b) => a.order - b.order);
-    });
+  const reorderSyllabusNode = async (nodeId: string, direction: 'up' | 'down') => {
+    const client = supabase;
+    if (!client || session?.role !== 'super_admin') throw new Error('Super Admin permission required.');
+    const { error } = await client.rpc('reorder_syllabus_node', { p_node_id: nodeId, p_direction: direction });
+    if (error) throw new Error(error.message);
+    await refreshLearningOpsData();
     appendAudit('REORDERED_SYLLABUS_NODE', 'syllabus_node', nodeId, direction);
   };
 
-  const updateSyllabusCheckpointRule = (nodeId: string, rule: CheckpointRule) => {
-    setSyllabusNodes((prev) =>
-      prev.map((n) => (n.id === nodeId ? { ...n, checkpointRule: rule } : n))
-    );
+  const updateSyllabusCheckpointRule = async (nodeId: string, rule: CheckpointRule) => {
+    const client = supabase;
+    if (!client || session?.role !== 'super_admin') throw new Error('Super Admin permission required.');
+    const { error } = await client.from('syllabus_nodes').update({
+      checkpoint_rule: rule, updated_by: session.userId, updated_at: new Date().toISOString(),
+    }).eq('id', nodeId);
+    if (error) throw new Error(error.message);
+    setSyllabusNodes((prev) => prev.map((n) => n.id === nodeId ? { ...n, checkpointRule: rule } : n));
     appendAudit('UPDATED_CHECKPOINT_RULE', 'syllabus_node', nodeId);
   };
 
@@ -2692,42 +2819,56 @@ const setLanguage = (lang: LanguageCode) => setLanguageState(lang);
     return tok;
   };
 
-  const setSpotlightOverride = (override: SpotlightOverride, auditReason?: string) => {
-    const weekIds = Array.from(
-      new Set([
-        ...(override.weekStudentIds ?? []),
-        ...(override.weekStudentId ? [override.weekStudentId] : []),
-      ].filter(Boolean))
-    );
-    const monthIds = Array.from(
-      new Set([
-        ...(override.monthStudentIds ?? []),
-        ...(override.monthStudentId ? [override.monthStudentId] : []),
-      ].filter(Boolean))
-    );
-    setSpotlightOverrideState({
+  const setSpotlightOverride: AcademyContextValue['setSpotlightOverride'] = async (override, auditReason) => {
+    const client = supabase;
+    if (!client || session?.role !== 'super_admin') throw new Error('Super Admin permission required.');
+    const weekIds = Array.from(new Set([...(override.weekStudentIds ?? []), ...(override.weekStudentId ? [override.weekStudentId] : [])].filter(Boolean)));
+    const monthIds = Array.from(new Set([...(override.monthStudentIds ?? []), ...(override.monthStudentId ? [override.monthStudentId] : [])].filter(Boolean)));
+    const normalized: SpotlightOverride = {
       ...override,
       weekStudentIds: weekIds.length > 0 ? weekIds : undefined,
       weekStudentId: weekIds[0],
       monthStudentIds: monthIds.length > 0 ? monthIds : undefined,
       monthStudentId: monthIds[0],
-      updatedAt: new Date().toISOString().slice(0, 10),
-      updatedBy: session?.displayName ?? 'Super Admin',
-    });
+      updatedAt: new Date().toISOString(),
+      updatedBy: session.displayName,
+    };
+    const { error } = await client.from('academy_settings').upsert({
+      key: 'spotlight_override', value: normalized, updated_by: session.userId,
+    }, { onConflict: 'key' });
+    if (error) throw new Error(error.message);
+    setSpotlightOverrideState(normalized);
     appendAudit('UPDATED_SPOTLIGHT_OVERRIDE', 'home_spotlight', 'override', auditReason || 'Admin showcase override');
   };
 
-  const archiveSpotlightToHallOfFame = (entry: Omit<HallOfFameEntry, 'id' | 'archivedAt'>) => {
-    const created: HallOfFameEntry = {
-      ...entry,
-      id: `hof-${Date.now()}`,
-      archivedAt: new Date().toISOString().slice(0, 10),
-    };
+  const archiveSpotlightToHallOfFame: AcademyContextValue['archiveSpotlightToHallOfFame'] = async (entry) => {
+    const client = supabase;
+    if (!client || !session || !['super_admin','batch_admin'].includes(session.role)) throw new Error('Admin login required.');
+    const student = students.find((item) => item.id === entry.studentId);
+    if (!student) throw new Error('Student record not found.');
+    const { data, error } = await client.from('hall_of_fame').insert({
+      cycle_type: entry.cycleType,
+      cycle_label: entry.cycleLabel,
+      student_id: entry.studentId,
+      student_name_snapshot: entry.studentName,
+      batch_label_snapshot: entry.batchLabel,
+      composite_score: entry.compositeScore,
+      highlight_summary: entry.highlightSummary,
+      archived_by: session.userId,
+    }).select('id,archived_at').single();
+    if (error || !data) throw new Error(error?.message || 'Hall of Fame record save nahi hua.');
+    const created: HallOfFameEntry = { ...entry, id: data.id, archivedAt: data.archived_at };
     setHallOfFame((prev) => [created, ...prev]);
     appendAudit('ARCHIVED_HALL_OF_FAME', 'hall_of_fame', created.studentId, created.cycleLabel);
   };
 
-  const updateWpmConfig = (cfg: MinimumWpmConfig) => {
+  const updateWpmConfig: AcademyContextValue['updateWpmConfig'] = async (cfg) => {
+    const client = supabase;
+    if (!client || session?.role !== 'super_admin') throw new Error('Super Admin permission required.');
+    const { error } = await client.from('academy_settings').upsert({
+      key: 'wpm_config', value: cfg, updated_by: session.userId,
+    }, { onConflict: 'key' });
+    if (error) throw new Error(error.message);
     setWpmConfig(cfg);
     appendAudit('UPDATED_WPM_AND_SPOTLIGHT_THRESHOLDS', 'settings', 'wpm_config', `EN ${cfg.enMinWpm} / UR ${cfg.urMinWpm}`);
   };
@@ -3021,6 +3162,7 @@ const setLanguage = (lang: LanguageCode) => setLanguageState(lang);
         updateInquiryStatus,
         refreshTypingData,
         importTypingLessons,
+        refreshLearningOpsData,
         startDailyTestAttempt,
         saveDailyTestAttemptAnswers,
         submitDailyTestAttempt,
