@@ -3,7 +3,7 @@
 Last updated: 2026-12-19  
 Repository: https://github.com/helenrivers130-arch/The-Inspire-Business-Academy-App  
 Working branch: `main`  
-Current main commit at this checkpoint: `0e4286a126bdaae554dc62542ef69fd575c2ba0e` (Admin Settings date default fix); preceding code fix `7cf1ac6a53bd0b45b90bbf41237808a2b5853f8c` updates Student Progress attendance date. CI #380/#381 passed; both exact commits deployed successfully with Pages Functions enabled.
+Current main commit at this checkpoint: `0e4286a126bdaae554dc62542ef69fd575c2ba0e` (Admin Settings date default fix); preceding code fix `7cf1ac6a53bd0b45b90bbf41237808a2b5853f8c` updates Student Progress attendance date. CI #380/#381 passed; both exact commits deployed successfully with Pages Functions enabled. Latest code commit `fef6768` passed CI #398; its Pages deployment was queued at last check (previous `d224bf9` deployment succeeded).
 
 ## 1. Project and infrastructure
 
@@ -162,6 +162,7 @@ All applied versions have matching timestamped SQL files under `supabase/migrati
 - Fixed Admin Settings holiday date default to use `getAcademyToday()` rather than a hardcoded date.
 - Disabled the unsafe browser-only JSON restore; JSON export is now clearly labelled as a partial local snapshot, not a database backup.
 - Admin Settings loads active Batch Admin assignments from Supabase. The live table currently has zero assignments; fake client-generated reset tokens were removed. Secure account provisioning/reset is not yet implemented.
+- Added `docs/ONE_WEEK_MANUAL_TEST_PLAN.md`; it contains the planned seven-day manual QA sequence and cleanup safety gate. It must not be treated as owner acceptance.
 - Remaining local-only workflows: Lecture Archive, syllabus pacing/checkpoints, Hall of Fame/spotlight snapshots. Batch Admin assignment listing is now database-backed; creating assignments and secure Auth provisioning/reset remain pending. Typing weak-key/finger telemetry and full lesson editor remain pending.
 - Parent portal conflict: product requirements say no parent accounts, but a parent portal/magic-link route exists in code. Keep it unchanged until owner resolves the conflict.
 
