@@ -371,16 +371,6 @@ export interface CertificateRecord {
   origin: 'admin_manual' | 'system_generated';
 }
 
-export interface ParentMagicToken {
-  id: string;
-  token: string;
-  studentId: string;
-  createdAt: string;
-  expiresAt: string;
-  createdBy: string;
-  revoked?: boolean;
-}
-
 export interface HallOfFameEntry {
   id: string;
   cycleType: 'week' | 'month';
