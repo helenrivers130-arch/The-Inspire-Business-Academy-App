@@ -1,7 +1,8 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { ColorfulStatCard } from '../../components/ColorfulStatCard';
 import { StudentShell } from '../../components/StudentShell';
 import { useAcademy } from '../../context/AcademyContext';
+import { supabase } from '../../lib/supabase';
 import type { AnnouncementItem, LearningResource, LectureArchiveEntry } from '../../types/academy';
 
 type HubTab = 'sources' | 'lectures' | 'notices';
@@ -12,13 +13,14 @@ export const StudentLearningHubPage: React.FC = () => {
   const {
     activeStudent,
     students,
+    session,
     resources,
     lectureArchive,
     announcements,
     attendance,
     toggleLectureWatched,
   } = useAcademy();
-  const student = activeStudent ?? students[0];
+  const student = activeStudent ?? students.find((item) => item.id === session?.studentId) ?? null;
 
   const [hubTab, setHubTab] = useState<HubTab>('sources');
   const [search, setSearch] = useState('');
@@ -29,7 +31,33 @@ export const StudentLearningHubPage: React.FC = () => {
   const [previewItem, setPreviewItem] = useState<LearningResource | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
+  useEffect(() => {
+    let active = true;
+    const loadReadReceipts = async () => {
+      if (!supabase || session?.role !== 'student' || !session.userId) {
+        setReadNoticeIds([]);
+        return;
+      }
+      const { data, error } = await supabase.from('announcement_reads')
+        .select('announcement_id')
+        .eq('user_id', session.userId);
+      if (active && !error) setReadNoticeIds((data ?? []).map((row) => row.announcement_id));
+    };
+    void loadReadReceipts();
+    return () => { active = false; };
+  }, [session?.userId, session?.role]);
+
+  const markAnnouncementRead = async (announcementId: string) => {
+    if (!supabase || session?.role !== 'student' || !session.userId) return;
+    const { error } = await supabase.from('announcement_reads').upsert(
+      { announcement_id: announcementId, user_id: session.userId },
+      { onConflict: 'announcement_id,user_id', ignoreDuplicates: true }
+    );
+    if (!error) setReadNoticeIds((prev) => prev.includes(announcementId) ? prev : [...prev, announcementId]);
+  };
+
   const visibleResources = useMemo(() => {
+    if (!student) return [];
     const q = search.trim().toLowerCase();
     return resources.filter((res) => {
       const inScope = res.batchScope === 'all' || res.batchScope === student.batchNumber;
@@ -44,6 +72,7 @@ export const StudentLearningHubPage: React.FC = () => {
   }, [resources, student.batchNumber, search, typeFilter]);
 
   const visibleLectures = useMemo(() => {
+    if (!student) return [];
     const q = search.trim().toLowerCase();
     return lectureArchive.filter((lec) => {
       const inScope = lec.batchScope === 'all' || lec.batchScope === student.batchNumber;
@@ -62,6 +91,7 @@ export const StudentLearningHubPage: React.FC = () => {
   }, [lectureArchive, student.batchNumber, student.id, search, watchedFilter]);
 
   const visibleNotices = useMemo(() => {
+    if (!student) return [];
     const q = search.trim().toLowerCase();
     return announcements
       .filter((a) => {
@@ -110,6 +140,10 @@ export const StudentLearningHubPage: React.FC = () => {
     a.click();
     URL.revokeObjectURL(url);
   };
+
+  if (!student) {
+    return <StudentShell title="Learning Hub" subtitle="Student account required"><div className="rounded-xl border border-light-outline-variant bg-light-surface p-6 text-midnight-navy">Student profile load nahi ho saka. Please sign in again or contact academy administration.</div></StudentShell>;
+  }
 
   return (
     <StudentShell
@@ -496,7 +530,7 @@ export const StudentLearningHubPage: React.FC = () => {
                   {!isRead && (
                     <button
                       type="button"
-                      onClick={() => setReadNoticeIds((prev) => [...prev, ann.id])}
+                      onClick={() => void markAnnouncementRead(ann.id)}
                       className="min-h-[38px] px-3.5 rounded-lg border border-light-outline-variant font-label text-label-sm text-midnight-navy hover:bg-mist"
                     >
                       Mark Read
