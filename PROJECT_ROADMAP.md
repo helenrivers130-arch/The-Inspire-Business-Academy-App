@@ -1,6 +1,6 @@
 # Project Roadmap — The Inspire Business Academy App
 
-**Current phase:** Backend integration, production verification and completion of remaining business modules.  
+**Current phase:** Backend integration, persistence of remaining modules, production verification and owner manual-testing preparation.  
 **Overall status:** Secure Supabase foundation, Cloudflare Pages/R2 runtime and several core workflows are implemented. The app is **not yet production-ready**.
 
 ## Milestone 1 — Repository and delivery foundation
@@ -10,7 +10,7 @@
 - [x] Move 59 AI Studio/Stitch reference files out of public assets.
 - [x] Configure npm lockfile, `.npmrc`, remove Bun lockfiles and add patched dependency overrides.
 - [x] Add CI for TypeScript, unit tests, dependency audit and production build.
-- [x] Latest CI #354 for `88e6ae9` passed: TypeScript, unit tests, dependency audit step and production build.
+- [~] Latest date-fix commits `7cf1ac6` and `0e4286a` are on `main`; CI #380/#381 were in progress at the last check. Exact-commit deployments remain to be verified.
 
 ## Milestone 2 — Supabase foundation and security
 
@@ -19,7 +19,7 @@
 - [x] Verify 44 public tables, 98 RLS policies and 0 public tables without RLS.
 - [x] Seed academy configuration only: four batches, All-in-One program/12 modules, weekday schedule, Asia/Karachi timezone and PKR currency.
 - [x] Assign `theinspirebusinessacademy@gmail.com` the protected `super_admin` role.
-- [x] Keep operational tables empty; no fake students, payments, inquiries, attendance, diary, typing sessions, internal notes or manual badge rows. Ten typing lessons are curriculum content only.
+- [x] Audit all 44 public tables: no demo/operational student records exist to delete. Preserve academy setup, four batches, class schedule, program/course catalogue, expense categories, owner role and ten typing curriculum lessons.
 - [x] Clear public EXECUTE access to the RLS auto-enable helper and restrict admission submission RPC to service role.
 - [!] Enable leaked-password protection manually in Supabase Auth.
 - [!] Supabase Free plan has no built-in backup system (owner-confirmed); consider manual exports or a managed-backup plan before important operational data is entered.
@@ -92,5 +92,13 @@
 - [!] Separate Stitch UI source ZIP is not attached; only the six planning documents were supplied. Pixel-level comparison remains blocked until the Stitch HTML/CSS ZIP is available.
 - [ ] Obtain owner manual acceptance; do not call the app production-ready before this.
 - [ ] Run a real-student typing slot test for each batch schedule once an authorized student account exists; do not create fake production student records.
+
+## Latest continuation checkpoint (2026-12-19)
+
+- [x] Verified no demo operational rows are present; no destructive cleanup was necessary.
+- [x] Replaced fixed dates in Student Progress attendance and Admin Settings holiday default with the academy-local current date.
+- [ ] Persist Lecture Archive, syllabus/checkpoint progress, Hall of Fame and Batch Admin assignment workflows.
+- [ ] Complete remaining typing diagnostics/editor and configure certificate rules before issuance.
+- [!] Parent portal is inconsistent with PRD's “No parent accounts” rule; leave the existing flow unchanged pending owner decision.
 
 See `PLAN.md` for the detailed task checklist and `docs/NEW_CHAT_HANDOFF.md` for current infrastructure identifiers, migration versions and implementation details.
