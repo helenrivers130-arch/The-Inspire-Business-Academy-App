@@ -1,5 +1,6 @@
 import React, { useEffect } from 'react';
 import { ACADEMY_ASSETS } from '../lib/assets';
+import { getAcademyToday } from '../lib/domain';
 import type { StudentRecord } from '../types/academy';
 
 interface PrintableBadgeModalProps {
@@ -52,7 +53,7 @@ export const PrintableBadgeModal: React.FC<PrintableBadgeModalProps> = ({
   icon = 'military_tech',
   tierLabel = 'Honor Roll',
   badgeCode,
-  issuedAt = '2026-12-18',
+  issuedAt = getAcademyToday(),
   unlocked = true,
   progressPercent = 100,
   accent = 'gold',
