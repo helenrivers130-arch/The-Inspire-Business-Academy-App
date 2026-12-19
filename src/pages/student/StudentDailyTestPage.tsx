@@ -7,7 +7,7 @@ import { deterministicShuffleForBatch, evaluateTestIntegrity } from '../../lib/i
 type TestViewMode = 'active' | 'locked' | 'submitted_before_release' | 'historical';
 
 export const StudentDailyTestPage: React.FC = () => {
-  const { activeStudent, students, dailyTests, testAttempts, attendance, submitDailyTestAttempt } = useAcademy();
+  const { activeStudent, students, dailyTests, testAttempts, attendance, startDailyTestAttempt, saveDailyTestAttemptAnswers, submitDailyTestAttempt } = useAcademy();
   const student = activeStudent ?? students[0];
 
   const availablePublishedTests = useMemo(
@@ -31,9 +31,10 @@ export const StudentDailyTestPage: React.FC = () => {
     dailyTests[0];
   const historicalTests = dailyTests.filter((t) => t.status === 'closed');
 
-  const existingAttempt = testAttempts.find(
-    (a) => a.testId === activeTest?.id && a.studentId === student.id && a.status === 'submitted'
+  const currentAttempt = testAttempts.find(
+    (a) => a.testId === activeTest?.id && a.studentId === student.id
   );
+  const existingAttempt = currentAttempt?.status === 'submitted' ? currentAttempt : undefined;
 
   const todayAtt = attendance.find((a) => a.studentId === student.id && a.date === getAcademyToday());
   const isAbsentOrLeaveToday = todayAtt?.status === 'absent' || todayAtt?.status === 'leave';
@@ -48,31 +49,54 @@ export const StudentDailyTestPage: React.FC = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState('');
 
-  // Sync test selection and in-memory answer state when activeTest changes
+  // Sync the test timer and in-memory answers with the server attempt.
   useEffect(() => {
     if (!activeTest) return;
     setCurrentIdx(0);
-    setSecondsLeft(activeTest.durationSeconds ?? 1500);
-    const hasAttempt = testAttempts.some(
-      (a) => a.testId === activeTest.id && a.studentId === student.id && a.status === 'submitted'
-    );
-    if (hasAttempt) {
-      setViewMode('submitted_before_release');
-      setAnswers({});
-    } else if (activeTest.status === 'closed') {
-      setViewMode('historical');
-      setAnswers({});
+    setAnswers(currentAttempt?.answers ?? {});
+    if (currentAttempt?.startedAt && currentAttempt.status === 'in_progress') {
+      const elapsed = Math.floor((Date.now() - new Date(currentAttempt.startedAt).getTime()) / 1000);
+      setSecondsLeft(Math.max(0, (activeTest.durationSeconds ?? 1500) - elapsed));
     } else {
-      setViewMode((prev) => (prev === 'locked' || prev === 'historical' ? prev : 'active'));
-      setAnswers({});
+      setSecondsLeft(activeTest.durationSeconds ?? 1500);
     }
-  }, [activeTest?.id, student.id]);
+    if (currentAttempt?.status === 'submitted') {
+      setViewMode('submitted_before_release');
+    } else if (currentAttempt?.status === 'expired' || activeTest.status === 'closed') {
+      setViewMode('historical');
+    } else {
+      setViewMode('active');
+    }
+  }, [activeTest?.id, activeTest?.status, currentAttempt?.id, currentAttempt?.startedAt, student.id]);
 
   // Anti-cheating & Offline Resilience telemetry
   const [tabSwitchCount, setTabSwitchCount] = useState(0);
   const [offlineDropCount, setOfflineDropCount] = useState(0);
   const [offlineSeconds, setOfflineSeconds] = useState(0);
   const [isOnline, setIsOnline] = useState(() => (typeof navigator !== 'undefined' ? navigator.onLine : true));
+
+  useEffect(() => {
+    if (!activeTest || activeTest.status !== 'published' || currentAttempt || !isOnline) return;
+    void startDailyTestAttempt(activeTest.id).catch((error) => {
+      setSubmitError(error instanceof Error ? error.message : 'Test start nahi ho saka.');
+    });
+  }, [activeTest?.id, activeTest?.status, currentAttempt?.id, student.id, isOnline]);
+
+  useEffect(() => {
+    if (!activeTest || currentAttempt?.status !== 'in_progress' || !Object.keys(answers).length || !isOnline) return;
+    const saveTimer = window.setTimeout(() => {
+      void saveDailyTestAttemptAnswers(activeTest.id, answers, {
+        tabSwitchCount,
+        offlineSeconds,
+        offlineDropCount,
+      }).then((saved) => {
+        if (!saved) setSubmitError('Test ka waqt khatam ho chuka hai.');
+      }).catch((error) => {
+        setSubmitError(error instanceof Error ? error.message : 'Answers save nahi ho sakay.');
+      });
+    }, 450);
+    return () => window.clearTimeout(saveTimer);
+  }, [activeTest?.id, currentAttempt?.id, currentAttempt?.status, answers, isOnline, tabSwitchCount, offlineSeconds, offlineDropCount]);
 
   const shuffledQuestions = useMemo(() => {
     if (!activeTest) return [];
@@ -84,12 +108,12 @@ export const StudentDailyTestPage: React.FC = () => {
 
   // Countdown timer
   useEffect(() => {
-    if (viewMode !== 'active' || existingAttempt) return;
+    if (viewMode !== 'active' || currentAttempt?.status !== 'in_progress') return;
     const t = window.setInterval(() => {
       setSecondsLeft((s) => (s > 0 ? s - 1 : 0));
     }, 1000);
     return () => window.clearInterval(t);
-  }, [viewMode, existingAttempt]);
+  }, [viewMode, currentAttempt?.id, currentAttempt?.status]);
 
   // Tab switch / focus-loss tracking during active test
   useEffect(() => {
@@ -125,17 +149,17 @@ export const StudentDailyTestPage: React.FC = () => {
   }, [viewMode, existingAttempt]);
 
   useEffect(() => {
-    if (isOnline || viewMode !== 'active' || existingAttempt) return;
+    if (isOnline || viewMode !== 'active' || currentAttempt?.status !== 'in_progress') return;
     const tick = window.setInterval(() => {
       setOfflineSeconds((s) => s + 1);
     }, 1000);
     return () => window.clearInterval(tick);
-  }, [isOnline, viewMode, existingAttempt]);
+  }, [isOnline, viewMode, currentAttempt?.id, currentAttempt?.status]);
 
   const currentQuestion = shuffledQuestions[currentIdx];
 
   const handleSubmit = async () => {
-    if (!activeTest || existingAttempt || isSubmitting) return;
+    if (!activeTest || currentAttempt?.status !== 'in_progress' || isSubmitting) return;
     if (!isOnline) {
       setSubmitError('Internet connection restore hone ke baad hi test submit ho sakta hai.');
       return;
@@ -143,13 +167,18 @@ export const StudentDailyTestPage: React.FC = () => {
     setIsSubmitting(true);
     setSubmitError('');
     try {
-      await submitDailyTestAttempt(activeTest.id, answers, {
+      const attempt = await submitDailyTestAttempt(activeTest.id, answers, {
         tabSwitchCount,
         offlineSeconds,
         offlineDropCount,
       });
       setConfirmOpen(false);
-      setViewMode('submitted_before_release');
+      if (attempt.status === 'expired') {
+        setSubmitError('Test ka waqt khatam ho gaya. Ab attempt lock hai.');
+        setViewMode('historical');
+      } else {
+        setViewMode('submitted_before_release');
+      }
     } catch (error) {
       setSubmitError(error instanceof Error ? error.message : 'Test submit nahi ho saka. Dobara koshish karein.');
     } finally {
@@ -354,7 +383,7 @@ export const StudentDailyTestPage: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => { setSubmitError(''); setConfirmOpen(true); }}
-                        disabled={!isOnline || isSubmitting}
+                        disabled={!isOnline || isSubmitting || currentAttempt?.status !== 'in_progress' || secondsLeft <= 0}
                         className="min-h-[44px] px-5 rounded bg-midnight-navy text-pure-white font-label text-label-md disabled:opacity-50 disabled:cursor-not-allowed"
                       >
                         Submit Test
@@ -525,7 +554,7 @@ export const StudentDailyTestPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => { void handleSubmit(); }}
-                  disabled={!isOnline || isSubmitting}
+                  disabled={!isOnline || isSubmitting || currentAttempt?.status !== 'in_progress' || secondsLeft <= 0}
                   className="min-h-[44px] px-5 rounded bg-light-primary text-light-on-primary font-label text-label-md disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   {isSubmitting ? 'Submitting…' : 'Confirm Submit'}
