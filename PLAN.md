@@ -29,6 +29,8 @@
 - [x] Pin patched transitive `glob` and `minimatch` dependencies through npm overrides.
 - [x] CI checks TypeScript, unit tests, dependency audit and production build.
 - [x] Commits `7cf1ac6` and `0e4286a` fix stale Student Progress/holiday dates; CI #380/#381 passed and both exact commits deployed successfully with Pages Functions enabled.
+- [x] Added migration `20261219145304_persist_typing_diagnostics.sql`: weak-key, weak-finger and layout-confusion coaching telemetry now persists via a guarded heartbeat wrapper; server remains authoritative for score, active time, attendance and completion. CI #408 passed for the latest context ordering fix; exact latest Pages deployment is queued.
+- [x] Reconciled Supabase migration history with GitHub: 55 applied versions and 55 SQL files, exact 1:1 match.
 - [~] Latest safety follow-ups `45abbce`/`37172d6`/`173af1b`/`d711b74`/`51698ab`/`d224bf9` disable the misleading browser-only JSON restore, clarify that JSON export is not a database backup, load real active Batch Admin assignments from Supabase, and remove fake browser-generated reset tokens. CI #398 passed for the latest code commit `fef6768`. The prior code checkpoint `d224bf9` deployed successfully; deployment for `fef6768` is queued and must be checked before reporting it deployed.
 - [x] Latest commit `88e6ae9` passed CI #354 and Pages deployment `c88806db-d33f-4367-bbfc-bfa4b2682609`; Pages Functions and both EU R2 bindings are enabled.
 - [x] Keep changes directly on `main`; do not create pull requests.
