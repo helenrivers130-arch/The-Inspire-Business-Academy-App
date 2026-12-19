@@ -13,13 +13,13 @@ import { ACADEMY_ASSETS } from '../../lib/assets';
 import {
   ALL_IN_ONE_MODULES,
   BATCHES,
+  getAcademyToday,
   canAdminModifyStudentSubrecord,
   formatPKR,
   type AttendanceStatus,
   type BatchNumber,
 } from '../../lib/domain';
 import {
-  buildWeeklyParentWhatsAppDigest,
   calculatePredictiveRisk,
   evaluateMasteryTierAndRoles,
   evaluateStudentCompositeMetrics,
@@ -91,7 +91,6 @@ export const AdminStudentsPage: React.FC = () => {
     updateCertificate,
     revokeCertificate,
     signOffStudentCheckpoint,
-    generateParentMagicLink,
     updateInquiryStatus,
   } = useAcademy();
 
@@ -118,11 +117,10 @@ export const AdminStudentsPage: React.FC = () => {
   const [editBatchNumber, setEditBatchNumber] = useState<BatchNumber>(1);
   const [editTotalFee, setEditTotalFee] = useState(30000);
   const [photoUrlInput, setPhotoUrlInput] = useState('');
-  const [generatedParentToken, setGeneratedParentToken] = useState<string | null>(null);
   const [adminSelectedReceipt, setAdminSelectedReceipt] = useState<FeePayment | null>(null);
 
   // Manual Attendance quick form & inline edit
-  const [attDate, setAttDate] = useState('2026-12-18');
+  const [attDate, setAttDate] = useState(getAcademyToday());
   const [attStatus, setAttStatus] = useState<AttendanceStatus>('present');
   const [attCheckIn, setAttCheckIn] = useState('10:00');
   const [attReason, setAttReason] = useState('');
@@ -1161,60 +1159,11 @@ export const AdminStudentsPage: React.FC = () => {
                         </div>
                       </form>
 
-                      <div className="bg-light-surface border border-light-outline-variant rounded-xl p-5 flex flex-col gap-3">
-                        <h3 className="font-headline text-title-md text-midnight-navy">
-                          Parent Portal View &amp; Weekly WhatsApp Digest
-                        </h3>
+                      <div className="bg-mist border border-dashed border-light-outline-variant rounded-xl p-5 flex flex-col gap-2">
+                        <h3 className="font-headline text-title-md text-midnight-navy">Parent View — Temporarily Disabled</h3>
                         <p className="font-body text-body-sm text-light-on-surface-variant">
-                          Generate a 24-hour single-session Parent View link or send the Saturday WhatsApp digest to <span className="ltr-isolate tabular-nums">{selectedStudent.guardianPhone}</span>.
+                          Current approved requirements do not include parent accounts. The old browser-only magic link and simulated OTP were removed because they were not secure or persistent. Parent access can be re-enabled after the scope and a server-backed verification provider are approved.
                         </p>
-                        <div className="flex flex-wrap gap-2">
-                          <button
-                            type="button"
-                            onClick={() => {
-                              const tok = generateParentMagicLink(selectedStudent.id);
-                              setGeneratedParentToken(tok.token);
-                              setActionBanner(`Generated 24h Parent Magic Link: /parent/${tok.token}`);
-                            }}
-                            className="min-h-[38px] px-4 rounded-lg bg-light-primary text-light-on-primary font-label text-label-sm"
-                          >
-                            Generate 24h Parent Link
-                          </button>
-                          <a
-                            href={generatedParentToken ? buildWeeklyParentWhatsAppDigest({
-                              student: selectedStudent,
-                              evalMetrics: studentSummary.evalMetrics,
-                              remainingBalance: studentSummary.remaining,
-                              magicLink: `${window.location.origin}/parent/${generatedParentToken}`,
-                            }) : '#'}
-                            onClick={(event) => {
-                              if (!generatedParentToken) {
-                                event.preventDefault();
-                                setActionBanner('Pehle Generate 24h Parent Link par click karein; koi demo link use nahi hota.');
-                              }
-                            }}
-                            target={generatedParentToken ? '_blank' : undefined}
-                            rel={generatedParentToken ? 'noopener noreferrer' : undefined}
-                            aria-disabled={!generatedParentToken}
-                            className={`min-h-[38px] px-4 rounded-lg bg-inspire-teal text-midnight-navy font-label text-label-sm inline-flex items-center gap-1.5 ${generatedParentToken ? '' : 'opacity-50 cursor-not-allowed'}`}
-                          >
-                            <span className="material-symbols-outlined text-[16px]">chat</span>
-                            <span>Send Weekly Digest</span>
-                          </a>
-                        </div>
-                        {generatedParentToken && (
-                          <div className="p-2.5 rounded-lg bg-mist border border-light-outline-variant flex flex-wrap items-center justify-between gap-2 text-[12px]">
-                            <code className="font-mono text-midnight-navy break-all">
-                              /parent/{generatedParentToken}
-                            </code>
-                            <Link
-                              to={`/parent/${generatedParentToken}`}
-                              className="font-label text-light-primary hover:underline"
-                            >
-                              Open Parent Portal →
-                            </Link>
-                          </div>
-                        )}
                       </div>
                     </div>
 
