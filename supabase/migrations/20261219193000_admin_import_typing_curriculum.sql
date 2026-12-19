@@ -24,7 +24,7 @@ begin
   if (select auth.uid()) is null or not private.has_role('super_admin') then
     raise exception 'Super Admin permission required';
   end if;
-  if jsonb_typeof(p_lessons) <> 'array'
+  if jsonb_typeof(p_lessons) is distinct from 'array'
      or jsonb_array_length(p_lessons) < 1
      or jsonb_array_length(p_lessons) > 10 then
     raise exception 'Import must contain between 1 and 10 lessons.';
@@ -39,7 +39,7 @@ begin
     v_language := v_lesson->>'language';
     v_title := nullif(btrim(v_lesson->>'title'),'');
     v_content := nullif(btrim(v_lesson->>'content'),'');
-    if v_language not in ('en','ur') or v_title is null or v_content is null then
+    if v_language is null or v_language not in ('en','ur') or v_title is null or v_content is null then
       raise exception 'Each lesson needs valid language, title and passage content.';
     end if;
     if coalesce(v_lesson->>'targetWpm','') !~ '^[1-9][0-9]{0,2}$' then
@@ -61,7 +61,7 @@ begin
     v_lesson_count := v_lesson_count + 1;
 
     if v_lesson ? 'questions' then
-      if jsonb_typeof(v_lesson->'questions') <> 'array'
+      if jsonb_typeof(v_lesson->'questions') is distinct from 'array'
          or jsonb_array_length(v_lesson->'questions') <> 10 then
         raise exception 'Each configured lesson must contain exactly 10 questions.';
       end if;
@@ -71,7 +71,7 @@ begin
         select value, ordinality from jsonb_array_elements(v_lesson->'questions') with ordinality
       loop
         v_question_type := v_question->>'questionType';
-        if v_question_type not in ('mcq','short','long')
+        if v_question_type is null or v_question_type not in ('mcq','short','long')
            or nullif(btrim(v_question->>'prompt'),'') is null then
           raise exception 'Question type or prompt is invalid.';
         end if;
@@ -84,10 +84,10 @@ begin
         end if;
 
         if v_question_type = 'mcq' then
-          if jsonb_typeof(v_question->'options') <> 'array'
+          if jsonb_typeof(v_question->'options') is distinct from 'array'
              or jsonb_array_length(v_question->'options') < 2
              or jsonb_array_length(v_question->'options') > 6
-             or jsonb_typeof(v_question->'answerKey') <> 'object' then
+             or jsonb_typeof(v_question->'answerKey') is distinct from 'object' then
             raise exception 'MCQ needs 2–6 options and an answerKey object.';
           end if;
           v_correct_key := v_question->'answerKey'->>'correctKey';
