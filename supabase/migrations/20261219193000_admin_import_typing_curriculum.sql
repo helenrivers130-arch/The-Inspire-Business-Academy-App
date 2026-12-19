@@ -92,9 +92,9 @@ begin
           end if;
           v_correct_key := v_question->'answerKey'->>'correctKey';
           if v_correct_key is null or not exists (
-            select 1 from jsonb_array_elements(v_question->'options') option
-            where option->>'key' = v_correct_key
-              and nullif(btrim(option->>'text'),'') is not null
+            select 1 from jsonb_array_elements(v_question->'options') as option_rows(value)
+            where option_rows.value->>'key' = v_correct_key
+              and nullif(btrim(option_rows.value->>'text'),'') is not null
           ) then
             raise exception 'MCQ correctKey must match one of its options.';
           end if;
