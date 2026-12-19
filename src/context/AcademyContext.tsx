@@ -1661,43 +1661,95 @@ const setLanguage = (lang: LanguageCode) => setLanguageState(lang);
     return true;
   };
 
-  const addPortfolioProject = (project: Omit<PortfolioProject, 'id'>) => {
-    setPortfolioProjects((prev) => [
-      {
-        ...project,
-        id: `port-${Date.now()}`,
-        createdAt: project.createdAt || new Date().toISOString().slice(0, 10),
-        origin: 'student_authored',
-      },
-      ...prev,
-    ]);
+  const addPortfolioProject: AcademyContextValue['addPortfolioProject'] = async (project) => {
+    const client = supabase;
+    if (!client || session?.role !== 'student' || !session.studentId) throw new Error('Student sign-in required to add a portfolio project.');
+    if (!project.title.trim()) throw new Error('Project title is required.');
+    const { data, error } = await client.from('portfolio_projects').insert({
+      student_id: session.studentId, title: project.title.trim(), description: project.description?.trim() || null,
+      skills: project.skills ?? [], category: project.category ?? null,
+      media_type: project.mediaType ?? (project.externalVideoUrl ? 'video' : 'photo'),
+      image_object_id: project.imageMediaId ?? null,
+      image_url: project.imageMediaId ? null : (project.imageUrl?.startsWith('https://') ? project.imageUrl : null),
+      external_video_url: project.externalVideoUrl ?? null, live_url: project.liveUrl ?? null, visibility: 'private',
+    }).select('id,student_id,title,description,skills,category,media_type,image_url,image_object_id,external_video_url,live_url,visibility,created_at').single();
+    if (error || !data) throw new Error(error?.message || 'Portfolio project could not be saved.');
+    let imageUrl = data.image_url ?? ACADEMY_ASSETS.webAiTrack;
+    if (data.image_object_id) { try { imageUrl = await fetchPrivateMediaObjectUrl(data.image_object_id); } catch { imageUrl = ACADEMY_ASSETS.webAiTrack; } }
+    const created: PortfolioProject = {
+      id: data.id, studentId: data.student_id, title: data.title, description: data.description ?? '',
+      skills: data.skills ?? [], category: data.category as PortfolioProject['category'],
+      mediaType: data.media_type as PortfolioProject['mediaType'], createdAt: String(data.created_at).slice(0, 10),
+      imageUrl, imageMediaId: data.image_object_id ?? undefined, externalVideoUrl: data.external_video_url ?? undefined,
+      liveUrl: data.live_url ?? undefined, visibility: data.visibility, origin: 'student_authored',
+    };
+    setPortfolioProjects((prev) => [created, ...prev.filter((item) => item.id !== created.id)]);
+    appendAudit('CREATED_PORTFOLIO_PROJECT', 'portfolio_project', created.id, created.title);
+    return created;
   };
 
-  const updatePortfolioProject = (
-    projectId: string,
-    updates: Partial<Omit<PortfolioProject, 'id' | 'studentId'>>
-  ) => {
-    setPortfolioProjects((prev) =>
-      prev.map((p) => (p.id === projectId ? { ...p, ...updates } : p))
-    );
+  const updatePortfolioProject: AcademyContextValue['updatePortfolioProject'] = async (projectId, updates) => {
+    const client = supabase;
+    if (!client || !session || !portfolioProjects.some((project) => project.id === projectId)) return false;
+    const payload: Record<string, unknown> = {};
+    if (updates.title !== undefined) payload.title = updates.title.trim();
+    if (updates.description !== undefined) payload.description = updates.description.trim();
+    if (updates.skills !== undefined) payload.skills = updates.skills;
+    if (updates.category !== undefined) payload.category = updates.category;
+    if (updates.mediaType !== undefined) payload.media_type = updates.mediaType;
+    if (updates.imageMediaId !== undefined) payload.image_object_id = updates.imageMediaId || null;
+    if (updates.imageUrl !== undefined && updates.imageMediaId === undefined) payload.image_url = updates.imageUrl.startsWith('https://') ? updates.imageUrl : null;
+    if (updates.externalVideoUrl !== undefined) payload.external_video_url = updates.externalVideoUrl || null;
+    if (updates.liveUrl !== undefined) payload.live_url = updates.liveUrl || null;
+    if (!Object.keys(payload).length) return true;
+    payload.updated_at = new Date().toISOString();
+    const { data, error } = await client.from('portfolio_projects').update(payload).eq('id', projectId).select('id').maybeSingle();
+    if (error || !data) return false;
+    await refreshPortfolioProjects();
+    appendAudit('UPDATED_PORTFOLIO_PROJECT', 'portfolio_project', projectId);
+    return true;
   };
 
-  const deletePortfolioProject = (projectId: string) => {
-    setPortfolioProjects((prev) => prev.filter((p) => p.id !== projectId));
+  const deletePortfolioProject: AcademyContextValue['deletePortfolioProject'] = async (projectId) => {
+    const client = supabase;
+    const existing = portfolioProjects.find((project) => project.id === projectId);
+    if (!client || !existing) return false;
+    const { data, error } = await client.from('portfolio_projects').delete().eq('id', projectId).select('id').maybeSingle();
+    if (error || !data) return false;
+    setPortfolioProjects((prev) => prev.filter((project) => project.id !== projectId));
+    if (existing.imageMediaId) await deleteAcademyMedia(existing.imageMediaId).catch(() => undefined);
+    appendAudit('DELETED_PORTFOLIO_PROJECT', 'portfolio_project', projectId, existing.title);
+    return true;
   };
 
-  const moderatePortfolioVisibility = (projectId: string, visibility: 'private' | 'public') => {
-    setPortfolioProjects((prev) =>
-      prev.map((p) => (p.id === projectId ? { ...p, visibility } : p))
-    );
+  const moderatePortfolioVisibility: AcademyContextValue['moderatePortfolioVisibility'] = async (projectId, visibility) => {
+    const client = supabase;
+    if (!client || (session?.role !== 'super_admin' && session?.role !== 'batch_admin')) return false;
+    const { data, error } = await client.from('portfolio_projects').update({ visibility, updated_at: new Date().toISOString() })
+      .eq('id', projectId).select('id').maybeSingle();
+    if (error || !data) return false;
+    setPortfolioProjects((prev) => prev.map((project) => project.id === projectId ? { ...project, visibility } : project));
     appendAudit('MODERATED_PORTFOLIO_VISIBILITY', 'portfolio_project', projectId, visibility);
+    return true;
   };
 
-  const toggleStudentShowcaseConsent = (studentId: string, consent: boolean) => {
-    setStudents((prev) =>
-      prev.map((s) => (s.id === studentId ? { ...s, publicShowcaseConsent: consent } : s))
-    );
+  const toggleStudentShowcaseConsent: AcademyContextValue['toggleStudentShowcaseConsent'] = async (studentId, consent) => {
+    const client = supabase;
+    if (!client || !session || (session.role !== 'super_admin' && session.role !== 'batch_admin' && !(session.role === 'student' && session.studentId === studentId))) return false;
+    const { data: activeConsent, error: lookupError } = await client.from('showcase_consents').select('id')
+      .eq('student_id', studentId).eq('consent_type', 'public_showcase').is('revoked_at', null).maybeSingle();
+    if (lookupError) return false;
+    if (consent && !activeConsent) {
+      const { error } = await client.from('showcase_consents').insert({ student_id: studentId, consent_type: 'public_showcase', recorded_by: session.userId });
+      if (error) return false;
+    } else if (!consent && activeConsent) {
+      const { error } = await client.from('showcase_consents').update({ revoked_at: new Date().toISOString() }).eq('id', activeConsent.id);
+      if (error) return false;
+    }
+    setStudents((prev) => prev.map((student) => student.id === studentId ? { ...student, publicShowcaseConsent: consent } : student));
+    await refreshPortfolioProjects();
     appendAudit(consent ? 'GRANTED_SHOWCASE_CONSENT' : 'REVOKED_SHOWCASE_CONSENT', 'student', studentId);
+    return true;
   };
 
   const updateStudentPhotoUrl = (studentId: string, photoUrl: string) => {
