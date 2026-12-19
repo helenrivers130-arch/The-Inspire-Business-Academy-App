@@ -2901,6 +2901,7 @@ const setLanguage = (lang: LanguageCode) => setLanguageState(lang);
         issueBatchAdminResetToken,
         exportBackupJson,
         importBackupJson,
+        importTypingLessons,
         addStudentNote,
         updateStudentNote,
         deleteStudentNote,
