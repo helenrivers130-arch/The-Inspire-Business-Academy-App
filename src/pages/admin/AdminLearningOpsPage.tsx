@@ -10,6 +10,7 @@ import {
   filterDiaryEntries,
 } from '../../lib/diary';
 import { BATCHES, getAcademyToday, type BatchNumber } from '../../lib/domain';
+import { evaluateStudentCompositeMetrics } from '../../lib/intelligence';
 import {
   downloadSampleDailyTestJson,
   parseDailyTestJson,
@@ -49,6 +50,10 @@ export const AdminLearningOpsPage: React.FC = () => {
   const {
     session,
     visibleStudents,
+    attendance,
+    typingSessions,
+    testAttempts,
+    holidays,
     dailyTests,
     addDailyTest,
     updateDailyTestStatus,
@@ -491,7 +496,7 @@ export const AdminLearningOpsPage: React.FC = () => {
       moduleCode: lecModule,
       syllabusTopicId: matchingNode?.id ?? 'syl-1',
       title: lecTitle.trim(),
-      instructorName: session?.displayName ?? 'Mr Adeel Bhatti',
+      instructorName: session?.displayName ?? '',
       summary: lecSummary.trim(),
       externalVideoUrl: lecVideoUrl.trim(),
       keyTakeaways: lecTakeaways
@@ -2531,15 +2536,24 @@ export const AdminLearningOpsPage: React.FC = () => {
                       if (selectedWeekStudents.length === 0) return;
                       selectedWeekStudents.forEach((targetStu) => {
                         const batchObj = BATCHES.find((b) => b.batchNumber === targetStu.batchNumber);
+                        const metrics = evaluateStudentCompositeMetrics({
+                          student: targetStu,
+                          attendance,
+                          typingSessions,
+                          testAttempts,
+                          diaryEntries,
+                          holidays,
+                          wpmConfig,
+                        });
                         archiveSpotlightToHallOfFame({
                           cycleType: 'week',
-                          cycleLabel: 'Week of Dec 18, 2026',
+                          cycleLabel: `Week of ${getAcademyToday()}`,
                           studentId: targetStu.id,
                           studentName: targetStu.fullName,
                           batchLabel: batchObj?.label ?? `Batch ${targetStu.batchNumber}`,
-                          compositeScore: 94,
+                          compositeScore: metrics.compositeScore,
                           highlightSummary:
-                            spotWeekNote.trim() || 'Archived via Admin Spotlights control',
+                            spotWeekNote.trim() || 'Archived from the calculated academy performance score',
                         });
                       });
                       setSpotMsg(
