@@ -308,7 +308,7 @@ export const AcademyProvider: React.FC<{ children: React.ReactNode }> = ({ child
         .order('display_order', { ascending: true }),
       client
         .from('typing_sessions')
-        .select('id,student_id,batch_id,lesson_id,language,session_date,active_seconds,status,server_wpm,accuracy_percent,error_count,typing_lessons(lesson_number)')
+        .select('id,student_id,batch_id,lesson_id,language,session_date,active_seconds,status,server_wpm,accuracy_percent,error_count,weak_keys,weak_fingers,layout_confusion_count,typing_lessons(lesson_number)')
         .order('session_date', { ascending: false }),
     ]);
 
@@ -344,8 +344,9 @@ export const AcademyProvider: React.FC<{ children: React.ReactNode }> = ({ child
           wpm: Number(row.server_wpm),
           accuracy: Number(row.accuracy_percent),
           errors: row.error_count,
-          weakKeys: [],
-          weakFingers: [],
+          weakKeys: row.weak_keys ?? [],
+          weakFingers: row.weak_fingers ?? [],
+          layoutConfusionCount: row.layout_confusion_count ?? 0,
           origin: 'system_generated' as const,
         };
       }));
