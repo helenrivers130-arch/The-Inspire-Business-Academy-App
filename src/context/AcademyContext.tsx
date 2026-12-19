@@ -1296,20 +1296,54 @@ const setLanguage = (lang: LanguageCode) => setLanguageState(lang);
   const toggleLanguage = () => setLanguageState((prev) => (prev === 'en' ? 'ur' : 'en'));
   const t = (key: string) => TRANSLATIONS[language][key] ?? TRANSLATIONS.en[key] ?? key;
 
+  useEffect(() => {
+    const client = supabase;
+    if (!client || session?.role !== 'super_admin') {
+      setAuditLogs([]);
+      return;
+    }
+    let active = true;
+    const loadAuditLog = async () => {
+      const { data, error } = await client.from('audit_log')
+        .select('id,actor_user_id,action,entity_type,entity_id,reason,created_at')
+        .order('created_at', { ascending: false })
+        .limit(500);
+      if (!active || error) return;
+      setAuditLogs((data ?? []).map((row) => ({
+        id: row.id,
+        timestamp: new Date(row.created_at).toLocaleString('en-GB', { timeZone: 'Asia/Karachi', hour12: false }) + ' PKT',
+        actorName: row.actor_user_id === session.userId ? session.displayName : 'Academy user',
+        actorRole: row.actor_user_id === session.userId ? session.role : 'public',
+        action: row.action,
+        entityType: row.entity_type,
+        entityId: row.entity_id,
+        reason: row.reason ?? undefined,
+      })));
+    };
+    void loadAuditLog();
+    return () => { active = false; };
+  }, [session?.userId, session?.role]);
+
   const appendAudit = (action: string, entityType: string, entityId: string, reason?: string) => {
-    setAuditLogs((prev) => [
-      {
-        id: `aud-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-        timestamp: new Date().toLocaleString('en-GB', { timeZone: 'Asia/Karachi', hour12: false }) + ' PKT',
-        actorName: session?.displayName ?? 'System',
-        actorRole: session?.role ?? 'public',
-        action,
-        entityType,
-        entityId,
-        reason,
-      },
-      ...prev,
-    ]);
+    const event = {
+      id: `aud-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      timestamp: new Date().toLocaleString('en-GB', { timeZone: 'Asia/Karachi', hour12: false }) + ' PKT',
+      actorName: session?.displayName ?? 'System',
+      actorRole: session?.role ?? 'public',
+      action,
+      entityType,
+      entityId,
+      reason,
+    };
+    setAuditLogs((prev) => [event, ...prev]);
+    if (supabase && session?.userId) {
+      void supabase.rpc('append_audit_event', {
+        p_action: action,
+        p_entity_type: entityType,
+        p_entity_id: entityId,
+        p_reason: reason ?? null,
+      });
+    }
   };
 
   const loginAsStudent = async (email: string, password: string) => {
