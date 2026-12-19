@@ -1540,7 +1540,7 @@ export const AdminLearningOpsPage: React.FC = () => {
                         </div>
                       </div>
                       <span className="font-label text-[11.5px] font-bold text-inspire-teal uppercase whitespace-nowrap shrink-0">
-                        {lesson.language === 'en' ? 'English' : 'Urdu'} • {lesson.targetWpm} WPM
+                        {lesson.language === 'en' ? 'English' : 'Urdu'} • {lesson.targetWpm} WPM • {lesson.questionCount}/10 questions
                       </span>
                     </div>
                   ))}
@@ -1558,13 +1558,13 @@ export const AdminLearningOpsPage: React.FC = () => {
                   Import Typing Lessons JSON
                 </h2>
                 <p className="font-body text-body-sm text-light-on-surface-variant">
-                  10-lesson sequence update karne ke liye TypingLesson objects ka JSON array paste karein.
+                  1–10 lessons import karein. Har lesson ke `questions` array mein exactly 10 questions hon: `mcq`, `short` ya `long`. MCQ ke 2–6 options aur correctKey dein; short/long ke liye answerKey ya marking rubric dein. Existing questions tabhi replace honge jab `questions` property bhejein.
                 </p>
                 <textarea
                   rows={8}
                   value={jsonInput}
                   onChange={(e) => setJsonInput(e.target.value)}
-                  placeholder='[{"id":"tl-1","lessonNumber":1,"language":"en","title":"Lesson 1","content":"asdf jkl;","targetWpm":25,"questionCount":10}]'
+                  placeholder='[{"lessonNumber":1,"language":"en","title":"Lesson 1","content":"asdf jkl;","targetWpm":25,"questions":[{"questionType":"mcq","prompt":"Which key is on the home row?","options":[{"key":"A","text":"A"},{"key":"B","text":"Q"}],"answerKey":{"correctKey":"A"},"maxScore":10}]}]'
                   className="rounded-lg border border-light-outline-variant p-3 font-mono text-body-sm text-midnight-navy"
                 />
                 {jsonMsg && <div className="text-body-sm text-midnight-navy">{jsonMsg}</div>}
