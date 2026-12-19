@@ -7,8 +7,8 @@ export const AdminSettingsPage: React.FC = () => {
   const {
     session,
     batchAdmins,
-    assignableBatchAdminProfiles,
-    assignBatchAdmin,
+    inviteBatchAdmin,
+    sendBatchAdminPasswordReset,
     revokeBatchAdminAssignment,
     holidays,
     auditLogs,
@@ -21,8 +21,9 @@ export const AdminSettingsPage: React.FC = () => {
   const [holTitle, setHolTitle] = useState('');
   const [holDesc, setHolDesc] = useState('');
   const [backupMsg, setBackupMsg] = useState('');
-  const [assignUserId, setAssignUserId] = useState('');
-  const [assignBatchNumber, setAssignBatchNumber] = useState<number>(1);
+  const [inviteName, setInviteName] = useState('');
+  const [inviteEmail, setInviteEmail] = useState('');
+  const [inviteBatchNumber, setInviteBatchNumber] = useState<number>(1);
   const [teamBusy, setTeamBusy] = useState(false);
   const [teamMsg, setTeamMsg] = useState('');
 
@@ -72,57 +73,34 @@ export const AdminSettingsPage: React.FC = () => {
               <form
                 onSubmit={async (e) => {
                   e.preventDefault();
-                  const userId = assignUserId || assignableBatchAdminProfiles[0]?.userId || '';
-                  if (!userId) {
-                    setTeamMsg('Pehle Supabase Auth mein naya staff account create karein; phir woh yahan assignable list mein aa jayega.');
-                    return;
-                  }
                   setTeamBusy(true);
                   setTeamMsg('');
                   try {
-                    await assignBatchAdmin(userId, assignBatchNumber as 1 | 2 | 3 | 4);
-                    setAssignUserId('');
-                    setTeamMsg('Batch Admin assignment database mein save ho gayi.');
+                    await inviteBatchAdmin(inviteName, inviteEmail, inviteBatchNumber as 1 | 2 | 3 | 4);
+                    setInviteName('');
+                    setInviteEmail('');
+                    setTeamMsg('Staff invitation email send ho gayi aur Batch Admin assignment save ho gayi.');
                   } catch (error) {
-                    setTeamMsg(error instanceof Error ? error.message : 'Assignment save nahi hui.');
+                    setTeamMsg(error instanceof Error ? error.message : 'Staff invitation/assignment failed.');
                   } finally {
                     setTeamBusy(false);
                   }
                 }}
                 className="rounded-lg border border-light-outline-variant bg-mist p-3 flex flex-col gap-2"
               >
-                <div className="font-label text-label-sm text-midnight-navy">Assign an existing Auth account</div>
-                {assignableBatchAdminProfiles.length === 0 ? (
-                  <p className="text-body-sm text-light-on-surface-variant">
-                    Koi unassigned staff Auth profile available nahi. Pehle Supabase Dashboard → Authentication → Users mein staff account create karein. Yeh form khud password ya invite token generate nahi karta.
-                  </p>
-                ) : (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                    <select
-                      value={assignUserId || assignableBatchAdminProfiles[0]?.userId || ''}
-                      onChange={(e) => setAssignUserId(e.target.value)}
-                      className="min-h-[40px] rounded-lg border border-light-outline-variant bg-light-surface px-3 text-body-sm"
-                      required
-                    >
-                      {assignableBatchAdminProfiles.map((profile) => (
-                        <option key={profile.userId} value={profile.userId}>{profile.name} • {profile.email}</option>
-                      ))}
-                    </select>
-                    <select
-                      value={assignBatchNumber}
-                      onChange={(e) => setAssignBatchNumber(Number(e.target.value))}
-                      className="min-h-[40px] rounded-lg border border-light-outline-variant bg-light-surface px-3 text-body-sm"
-                    >
-                      {BATCHES.map((batch) => <option key={batch.id} value={batch.batchNumber}>{batch.label}</option>)}
-                    </select>
-                  </div>
-                )}
-                <button
-                  type="submit"
-                  disabled={teamBusy || assignableBatchAdminProfiles.length === 0}
-                  className="min-h-[40px] px-4 rounded-lg bg-midnight-navy text-pure-white font-label text-label-sm disabled:opacity-50"
-                >
-                  {teamBusy ? 'Saving…' : 'Assign Batch Admin'}
+                <div className="font-label text-label-sm text-midnight-navy">Invite and assign a Batch Admin</div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <input required minLength={2} maxLength={100} value={inviteName} onChange={(e) => setInviteName(e.target.value)} placeholder="Staff full name" className="min-h-[40px] rounded-lg border border-light-outline-variant bg-light-surface px-3 text-body-sm" />
+                  <input required type="email" value={inviteEmail} onChange={(e) => setInviteEmail(e.target.value)} placeholder="Staff email address" className="min-h-[40px] rounded-lg border border-light-outline-variant bg-light-surface px-3 text-body-sm" />
+                  <select value={inviteBatchNumber} onChange={(e) => setInviteBatchNumber(Number(e.target.value))} className="min-h-[40px] rounded-lg border border-light-outline-variant bg-light-surface px-3 text-body-sm">
+                    {BATCHES.map((batch) => <option key={batch.id} value={batch.batchNumber}>{batch.label}</option>)}
+                  </select>
+                </div>
+                <p className="text-body-sm text-light-on-surface-variant">
+                  Naya account invite email se activate hoga. Existing unassigned staff profile ho to usi ko assign kiya jayega. Password browser mein generate ya store nahi hota.
+                </p>
+                <button type="submit" disabled={teamBusy} className="min-h-[40px] px-4 rounded-lg bg-midnight-navy text-pure-white font-label text-label-sm disabled:opacity-50">
+                  {teamBusy ? 'Sending…' : 'Send Invite & Assign'}
                 </button>
                 {teamMsg && <p role="status" className="text-body-sm text-midnight-navy">{teamMsg}</p>}
               </form>
@@ -150,25 +128,46 @@ export const AdminSettingsPage: React.FC = () => {
                     <div className="flex items-center gap-2">
                       <span className="font-label text-label-sm text-inspire-teal uppercase">{ba.status}</span>
                       {isSuperAdmin && (
-                        <button
-                          type="button"
-                          disabled={teamBusy}
-                          onClick={async () => {
-                            setTeamBusy(true);
-                            setTeamMsg('');
-                            try {
-                              await revokeBatchAdminAssignment(ba.id);
-                              setTeamMsg(`${ba.name} ki Batch Admin assignment revoke ho gayi.`);
-                            } catch (error) {
-                              setTeamMsg(error instanceof Error ? error.message : 'Assignment revoke nahi hui.');
-                            } finally {
-                              setTeamBusy(false);
-                            }
-                          }}
-                          className="min-h-[34px] px-3 rounded-lg border border-red-300 text-red-700 font-label text-label-xs disabled:opacity-50"
-                        >
-                          Revoke
-                        </button>
+                        <>
+                          <button
+                            type="button"
+                            disabled={teamBusy}
+                            onClick={async () => {
+                              setTeamBusy(true);
+                              setTeamMsg('');
+                              try {
+                                await sendBatchAdminPasswordReset(ba.email);
+                                setTeamMsg(`Password reset email ${ba.email} par bhej di gayi.`);
+                              } catch (error) {
+                                setTeamMsg(error instanceof Error ? error.message : 'Password reset email send nahi hui.');
+                              } finally {
+                                setTeamBusy(false);
+                              }
+                            }}
+                            className="min-h-[34px] px-3 rounded-lg border border-light-outline-variant text-midnight-navy font-label text-label-xs disabled:opacity-50"
+                          >
+                            Send Reset Email
+                          </button>
+                          <button
+                            type="button"
+                            disabled={teamBusy}
+                            onClick={async () => {
+                              setTeamBusy(true);
+                              setTeamMsg('');
+                              try {
+                                await revokeBatchAdminAssignment(ba.id);
+                                setTeamMsg(`${ba.name} ki Batch Admin assignment revoke ho gayi.`);
+                              } catch (error) {
+                                setTeamMsg(error instanceof Error ? error.message : 'Assignment revoke nahi hui.');
+                              } finally {
+                                setTeamBusy(false);
+                              }
+                            }}
+                            className="min-h-[34px] px-3 rounded-lg border border-red-300 text-red-700 font-label text-label-xs disabled:opacity-50"
+                          >
+                            Revoke
+                          </button>
+                        </>
                       )}
                     </div>
                   </div>
