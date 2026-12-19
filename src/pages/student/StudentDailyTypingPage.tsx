@@ -58,7 +58,6 @@ export const StudentDailyTypingPage: React.FC = () => {
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [liveActiveSec, setLiveActiveSec] = useState(0);
   const sequenceRef = useRef(0);
-  const lastClientActiveRef = useRef(0);
 
   useEffect(() => {
     let mounted = true;
@@ -122,7 +121,6 @@ export const StudentDailyTypingPage: React.FC = () => {
     setSessionId(id);
     setLiveActiveSec(Number(data.session.activeSeconds ?? 0));
     sequenceRef.current = Number(data.session.lastSequence ?? 0);
-    lastClientActiveRef.current = 0;
     setSlotStatus((previous) => previous ? {
       ...previous,
       canStart: false,
@@ -142,15 +140,11 @@ export const StudentDailyTypingPage: React.FC = () => {
 
   const handleHeartbeat = async (metrics: TypingMetricsSnapshot, finish = false) => {
     if (!supabase || !sessionId) return;
-    const isActive = metrics.activeSeconds > lastClientActiveRef.current;
-    lastClientActiveRef.current = metrics.activeSeconds;
     const sequence = ++sequenceRef.current;
     const { data, error } = await supabase.rpc('heartbeat_student_typing_session', {
       p_session_id: sessionId,
       p_sequence: sequence,
-      p_is_active: isActive,
-      p_correct_chars: metrics.correctChars,
-      p_typed_chars: metrics.correctChars + metrics.errors,
+      p_typed_text: metrics.typedText,
       p_finish: finish,
     });
     if (error || !data?.ok) {
