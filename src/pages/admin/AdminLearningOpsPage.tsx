@@ -404,7 +404,7 @@ export const AdminLearningOpsPage: React.FC = () => {
         return;
       }
       await importTypingLessons(parsed);
-      setJsonMsg(`${parsed.length} typing lesson(s) Supabase mein save aur publish ho gaye.`);
+      setJsonMsg(`${parsed.length} lesson(s) aur ${parsed.reduce((sum, lesson) => sum + (lesson.questions?.length ?? 0), 0)} question(s) Supabase mein save aur publish ho gaye.`);
       setJsonInput('');
     } catch (error) {
       setJsonMsg(error instanceof Error ? error.message : 'JSON ya database import mein error aaya.');
@@ -1564,7 +1564,7 @@ export const AdminLearningOpsPage: React.FC = () => {
                   rows={8}
                   value={jsonInput}
                   onChange={(e) => setJsonInput(e.target.value)}
-                  placeholder='[{"lessonNumber":1,"language":"en","title":"Lesson 1","content":"asdf jkl;","targetWpm":25,"questions":[{"questionType":"mcq","prompt":"Which key is on the home row?","options":[{"key":"A","text":"A"},{"key":"B","text":"Q"}],"answerKey":{"correctKey":"A"},"maxScore":10}]}]'
+                  placeholder='[{"lessonNumber":1,"language":"en","title":"Lesson 1","content":"asdf jkl;","targetWpm":25,"questions":[{"questionType":"mcq","prompt":"Which key is on the home row?","options":[{"key":"A","text":"A"},{"key":"B","text":"Q"}],"answerKey":{"correctKey":"A"},"maxScore":10},{"questionType":"short","prompt":"Name the home row keys.","answerKey":{"expected":"ASDF JKL;","rubric":"Correct home row sequence."},"maxScore":10},{"questionType":"long","prompt":"Explain why correct finger placement matters.","answerKey":{"rubric":"Award marks for accuracy, ergonomics and speed."},"maxScore":10},{"questionType":"mcq","prompt":"Which hand types J?","options":[{"key":"A","text":"Left"},{"key":"B","text":"Right"}],"answerKey":{"correctKey":"B"},"maxScore":10},{"questionType":"short","prompt":"What is touch typing?","answerKey":{"expected":"Typing without looking at the keyboard."},"maxScore":10},{"questionType":"long","prompt":"Describe a safe typing posture.","answerKey":{"rubric":"Back, wrists, elbows and screen posture."},"maxScore":10},{"questionType":"mcq","prompt":"Which finger presses F?","options":[{"key":"A","text":"Left index"},{"key":"B","text":"Right index"}],"answerKey":{"correctKey":"A"},"maxScore":10},{"questionType":"short","prompt":"What is a typing accuracy percentage?","answerKey":{"expected":"Correct characters divided by total typed characters, multiplied by 100."},"maxScore":10},{"questionType":"long","prompt":"Give two ways to reduce typing errors.","answerKey":{"rubric":"Slow deliberate practice, correct posture, home row, proofreading."},"maxScore":10},{"questionType":"mcq","prompt":"What should a beginner prioritize?","options":[{"key":"A","text":"Accuracy"},{"key":"B","text":"Speed only"}],"answerKey":{"correctKey":"A"},"maxScore":10}]}]'
                   className="rounded-lg border border-light-outline-variant p-3 font-mono text-body-sm text-midnight-navy"
                 />
                 {jsonMsg && <div className="text-body-sm text-midnight-navy">{jsonMsg}</div>}
