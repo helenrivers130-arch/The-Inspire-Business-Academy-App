@@ -573,7 +573,7 @@ export const AdminFeesPage: React.FC = () => {
                               id: `inst-row-${Date.now()}`,
                               label: `Installment ${prev.length + 1}`,
                               amount: Math.max(0, sumValidation.diff),
-                              dueDate: '2027-01-15',
+                              dueDate: getAcademyToday(),
                               status: 'pending',
                             },
                           ]);
