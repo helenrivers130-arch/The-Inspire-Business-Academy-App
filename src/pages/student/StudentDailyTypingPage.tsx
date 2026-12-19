@@ -58,6 +58,7 @@ export const StudentDailyTypingPage: React.FC = () => {
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [liveActiveSec, setLiveActiveSec] = useState(0);
   const sequenceRef = useRef(0);
+  const finalMetricsRef = useRef<TypingMetricsSnapshot | null>(null);
 
   useEffect(() => {
     let mounted = true;
@@ -83,6 +84,9 @@ export const StudentDailyTypingPage: React.FC = () => {
       setSessionId(next.session?.id ?? null);
       setLiveActiveSec(next.session?.activeSeconds ?? 0);
       sequenceRef.current = Number(next.session?.lastSequence ?? 0);
+      if (next.session && next.session.status !== 'in_progress') {
+        try { localStorage.removeItem(`iba_typing_autosave_${next.session.id}`); } catch { /* ignore storage errors */ }
+      }
       setStatusLoading(false);
     };
     void loadStatus();
@@ -159,8 +163,11 @@ export const StudentDailyTypingPage: React.FC = () => {
       }
       return;
     }
+    setActionError('');
     setLiveActiveSec(Number(data.activeSeconds ?? 0));
     if (finish) {
+      finalMetricsRef.current = null;
+      try { localStorage.removeItem(`iba_typing_autosave_${sessionId}`); } catch { /* ignore storage errors */ }
       setSlotStatus((previous) => previous ? {
         ...previous,
         canStart: false,
@@ -179,6 +186,7 @@ export const StudentDailyTypingPage: React.FC = () => {
   };
 
   const handleComplete = (metrics: TypingMetricsSnapshot) => {
+    finalMetricsRef.current = metrics;
     void handleHeartbeat(metrics, true);
   };
 
@@ -309,8 +317,20 @@ export const StudentDailyTypingPage: React.FC = () => {
               currentLesson ? (
                 <>
                   {actionError && (
-                    <div className="p-3 rounded-lg bg-danger-soft/40 border border-danger/40 text-midnight-navy font-label text-label-sm">
-                      {actionError}
+                    <div className="p-3 rounded-lg bg-danger-soft/40 border border-danger/40 text-midnight-navy font-label text-label-sm flex flex-wrap items-center justify-between gap-2">
+                      <span>{actionError}</span>
+                      {finalMetricsRef.current && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const pendingMetrics = finalMetricsRef.current;
+                            if (pendingMetrics) void handleHeartbeat(pendingMetrics, true);
+                          }}
+                          className="underline font-bold"
+                        >
+                          Retry Save
+                        </button>
+                      )}
                     </div>
                   )}
                   <TypingEngine
