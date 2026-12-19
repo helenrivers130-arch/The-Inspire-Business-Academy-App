@@ -98,6 +98,7 @@ interface AcademyContextValue {
   submitAdmissionInquiry: (payload: Omit<AdmissionInquiry, 'id' | 'referenceCode' | 'createdAt' | 'status'>, website?: string) => Promise<AdmissionInquiry>;
   updateInquiryStatus: (inquiryId: string, status: NonNullable<AdmissionInquiry['status']>) => void;
   refreshTypingData: () => Promise<void>;
+  importTypingLessons: (lessons: TypingLesson[]) => Promise<void>;
   startDailyTestAttempt: (testId: string) => Promise<DailyTestAttempt>;
   saveDailyTestAttemptAnswers: (
     testId: string,
@@ -354,6 +355,38 @@ export const AcademyProvider: React.FC<{ children: React.ReactNode }> = ({ child
   useEffect(() => {
     void refreshTypingData();
   }, [refreshTypingData]);
+
+  const importTypingLessons = async (lessons: TypingLesson[]): Promise<void> => {
+    const client = supabase;
+    if (!client || session?.role !== 'super_admin') throw new Error('Typing curriculum sirf Super Admin update kar sakta hai.');
+    if (!Array.isArray(lessons) || lessons.length === 0 || lessons.length > 10) throw new Error('1 se 10 typing lessons import karein.');
+    const seen = new Set<string>();
+    const rows = lessons.map((lesson) => {
+      const language = lesson.language;
+      if (!Number.isInteger(lesson.lessonNumber) || lesson.lessonNumber < 1 || lesson.lessonNumber > 10
+        || (language !== 'en' && language !== 'ur')
+        || !lesson.title.trim() || !lesson.content.trim()
+        || !Number.isFinite(lesson.targetWpm) || lesson.targetWpm <= 0) {
+        throw new Error('Typing lesson data mein invalid number, language, title, passage ya target WPM hai.');
+      }
+      const key = `${lesson.lessonNumber}:${language}`;
+      if (seen.has(key)) throw new Error('Same lesson number/language duplicate hai.');
+      seen.add(key);
+      return {
+        lesson_number: lesson.lessonNumber,
+        language,
+        title: lesson.title.trim(),
+        content: lesson.content.trim(),
+        target_wpm: lesson.targetWpm,
+        is_published: true,
+        display_order: lesson.lessonNumber,
+      };
+    });
+    const { error } = await client.from('typing_lessons').upsert(rows, { onConflict: 'lesson_number,language' });
+    if (error) throw new Error(error.message || 'Typing curriculum database mein import nahi hua.');
+    await refreshTypingData();
+    appendAudit('IMPORTED_TYPING_CURRICULUM', 'typing_lessons', 'curriculum', `${rows.length}-lessons`);
+  };
 
   const refreshStudentAdminRecords = React.useCallback(async () => {
     const client = supabase;
@@ -2817,6 +2850,7 @@ const setLanguage = (lang: LanguageCode) => setLanguageState(lang);
         submitAdmissionInquiry,
         updateInquiryStatus,
         refreshTypingData,
+        importTypingLessons,
         startDailyTestAttempt,
         saveDailyTestAttemptAnswers,
         submitDailyTestAttempt,
