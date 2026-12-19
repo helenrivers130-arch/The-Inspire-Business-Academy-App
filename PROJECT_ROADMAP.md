@@ -24,7 +24,7 @@
 - [!] Enable leaked-password protection manually in Supabase Auth.
 - [!] Supabase Free plan has no built-in backup system (owner-confirmed); consider manual exports or a managed-backup plan before important operational data is entered.
 - [~] Security advisor: nine authenticated-callable SECURITY DEFINER function warnings remain; review each function and preserve authenticated ownership/role checks; anon execution is denied for protected RPCs. Performance advisor: 41 multiple-permissive policies, 43 unindexed FKs and 40 unused-index findings; the new student-admin RLS auth-initplan warnings were removed.
-- [ ] Review the 35 remaining multiple-permissive-policy performance warnings without weakening RLS.
+- [ ] Review the 41 remaining multiple-permissive-policy performance warnings without weakening RLS.
 
 ## Milestone 3 — Cloudflare Pages, Worker and R2
 
@@ -107,6 +107,6 @@
 - [x] Audited database records: no operational demo rows exist; baseline academy configuration and curriculum rows remain intentionally.
 - [x] Lecture Archive, watch receipts, syllabus nodes, per-batch pacing, student sign-offs, Hall of Fame and spotlight/WPM settings persist in Supabase. Batch Admin invitation/assignment/revoke/reset workflows are implemented.
 - [~] Typing weak-key/finger/layout diagnostics persist; validated 10-question bilingual curriculum import is implemented. Student assessment UI, inline lesson editor and explicit certificate completion rules remain to be finished.
-- [!] Parent portal is inconsistent with PRD's “No parent accounts” rule; leave the existing flow unchanged pending owner decision.
+- [x] Parent View remains disabled per the approved PRD (no parent accounts); stale parent token/OTP fixtures were removed.
 
 See `PLAN.md` for the detailed task checklist and `docs/NEW_CHAT_HANDOFF.md` for current infrastructure identifiers, migration versions and implementation details.
