@@ -112,7 +112,7 @@ export const StudentProgressPage: React.FC = () => {
   const myCerts = certificates.filter((c) => c.studentId === student.id);
   const myBadges = studentBadges.filter((b) => b.studentId === student.id);
   const typingMilestones = evaluateTypingMilestones(myMetrics.completedTypingCount);
-  const todayAtt = attendance.find((a) => a.studentId === student.id && a.date === '2026-12-18');
+  const todayAtt = attendance.find((a) => a.studentId === student.id && a.date === getAcademyToday());
   const coachingRecs = useMemo(
     () => generateProactiveCoaching({ student, typingSessions, testAttempts, resources }),
     [student, typingSessions, testAttempts, resources]
