@@ -1,98 +1,197 @@
-import React, { useState } from 'react';
-import { Link } from 'react-router-dom';
+import React, { useEffect, useRef, useState } from 'react';
 import { StudentShell } from '../../components/StudentShell';
 import { TypingEngine, type TypingMetricsSnapshot } from '../../components/TypingEngine';
 import { useAcademy } from '../../context/AcademyContext';
+import { supabase } from '../../lib/supabase';
 import {
   DAILY_TYPING_MIN_ACTIVE_SECONDS,
   DAILY_TYPING_SLOT_SECONDS,
-  getDailyTypingLanguage,
-  isDailyTypingComplete,
 } from '../../lib/domain';
-import { checkTypingSlotStartEligibility, evaluateTypingMilestones } from '../../lib/intelligence';
+import { evaluateTypingMilestones } from '../../lib/intelligence';
 
 type TabKey = 'today' | 'lessons' | 'history';
-type SlotStatePreview = 'active' | 'ready' | 'minimum' | 'under12' | 'late_locked' | 'locked' | 'completed';
+
+interface TypingSlotStatus {
+  ok: boolean;
+  today?: string;
+  timezone?: string;
+  batchNumber?: number;
+  slotStart?: string;
+  slotEnd?: string;
+  canStart: boolean;
+  canResume: boolean;
+  reason?: string;
+  attendanceStatus?: string;
+  completedLessons: number;
+  lesson?: {
+    id: string;
+    lessonNumber: number;
+    language: 'en' | 'ur';
+    title: string;
+    content: string;
+    targetWpm: number;
+  } | null;
+  session?: {
+    id: string;
+    status: 'in_progress' | 'completed' | 'incomplete';
+    activeSeconds: number;
+    wpm: number;
+    accuracy: number;
+    errors: number;
+  } | null;
+}
 
 export const StudentDailyTypingPage: React.FC = () => {
   const {
     activeStudent,
-    students,
     typingLessons,
     typingSessions,
-    attendance,
-    certificates,
     wpmConfig,
-    recordTypingSession,
+    refreshTypingData,
   } = useAcademy();
-  const student = activeStudent ?? students[0];
+  const student = activeStudent;
   const [tab, setTab] = useState<TabKey>('today');
-  const [slotState, setSlotState] = useState<SlotStatePreview>('active');
-  const [liveActiveSec, setLiveActiveSec] = useState(580);
-  const [unlockedLevelModal, setUnlockedLevelModal] = useState<{
-    levelTitle: string;
-    wpm: number;
-    accuracy: number;
-    certNumber: string;
-  } | null>(null);
+  const [slotStatus, setSlotStatus] = useState<TypingSlotStatus | null>(null);
+  const [statusLoading, setStatusLoading] = useState(true);
+  const [actionError, setActionError] = useState('');
+  const [sessionId, setSessionId] = useState<string | null>(null);
+  const [liveActiveSec, setLiveActiveSec] = useState(0);
+  const sequenceRef = useRef(0);
+  const lastClientActiveRef = useRef(0);
 
-  const instructionalDayIndex = 7;
-  const todaysLanguage = getDailyTypingLanguage(instructionalDayIndex);
-  const currentLesson = typingLessons.find((l) => l.lessonNumber === 7) ?? typingLessons[0];
+  useEffect(() => {
+    let mounted = true;
+    const loadStatus = async () => {
+      if (!student || !supabase) {
+        if (mounted) {
+          setSlotStatus(null);
+          setStatusLoading(false);
+        }
+        return;
+      }
+      setStatusLoading(true);
+      const { data, error } = await supabase.rpc('get_student_typing_status');
+      if (!mounted) return;
+      if (error || !data?.ok) {
+        setActionError(data?.reason || error?.message || 'Typing slot status could not be loaded.');
+        setSlotStatus(data?.ok ? data as TypingSlotStatus : null);
+        setStatusLoading(false);
+        return;
+      }
+      const next = data as TypingSlotStatus;
+      setSlotStatus(next);
+      setSessionId(next.session?.id ?? null);
+      setLiveActiveSec(next.session?.activeSeconds ?? 0);
+      setStatusLoading(false);
+    };
+    void loadStatus();
+    return () => { mounted = false; };
+  }, [student?.id]);
 
-  const todayAtt = attendance.find((a) => a.studentId === student.id && a.date === '2026-12-18');
-  const isAbsentOrLeaveToday = todayAtt?.status === 'absent' || todayAtt?.status === 'leave';
+  const currentLesson = slotStatus?.lesson
+    ? { ...slotStatus.lesson, questionCount: 0 }
+    : typingLessons.find((lesson) => lesson.lessonNumber === Math.min((slotStatus?.completedLessons ?? 0) + 1, 10));
+  const todaysLanguage = currentLesson?.language ?? 'en';
+  const isAbsentOrLeaveToday = ['absent', 'leave', 'holiday'].includes(slotStatus?.attendanceStatus ?? '');
 
-  const slotEligibility = checkTypingSlotStartEligibility(slotState === 'late_locked' ? 600 : 1080);
-
-  const mySessions = typingSessions.filter((s) => s.studentId === student.id);
-  const validCompletedCount = mySessions.filter((s) => s.status === 'completed' && s.activeSeconds >= 720).length;
+  const mySessions = student ? typingSessions.filter((session) => session.studentId === student.id) : [];
+  const validCompletedCount = mySessions.filter((session) => session.status === 'completed' && session.activeSeconds >= DAILY_TYPING_MIN_ACTIVE_SECONDS).length;
   const milestoneSummary = evaluateTypingMilestones(validCompletedCount);
   const thresholdPct = Math.min(100, Math.round((liveActiveSec / DAILY_TYPING_MIN_ACTIVE_SECONDS) * 100));
-  const slotPct = Math.min(100, Math.round((liveActiveSec / DAILY_TYPING_SLOT_SECONDS) * 100));
   const minBenchmarkWpm = todaysLanguage === 'en' ? wpmConfig.enMinWpm : wpmConfig.urMinWpm;
 
-  const handleComplete = (metrics: TypingMetricsSnapshot) => {
-    const verifiedActive = Math.max(liveActiveSec, metrics.activeSeconds);
-    const complete = isDailyTypingComplete(verifiedActive);
-    const prevCertCount = certificates.filter((c) => c.studentId === student.id).length;
-    recordTypingSession({
-      studentId: student.id,
-      batchId: student.batchId,
-      lessonNumber: currentLesson.lessonNumber,
-      language: todaysLanguage,
-      date: '2026-12-18',
-      activeSeconds: verifiedActive,
-      tabFocusSeconds: metrics.activeSeconds,
-      status: complete ? 'completed' : 'incomplete',
-      wpm: metrics.wpm,
-      accuracy: metrics.accuracy,
-      errors: metrics.errors,
-      weakKeys: metrics.weakKeys,
-      weakFingers: metrics.weakFingers,
-      layoutConfusionCount: metrics.layoutConfusionCount,
-    });
-    setSlotState(complete ? 'completed' : 'under12');
+  const handleStart = async (): Promise<boolean> => {
+    if (!supabase) {
+      setActionError('Secure connection is unavailable. Please retry when online.');
+      return false;
+    }
+    if (sessionId) return true;
+    setActionError('');
+    const { data, error } = await supabase.rpc('start_student_typing_session');
+    if (error || !data?.ok || !data?.session?.id) {
+      setActionError(data?.reason || error?.message || 'Typing session could not be started.');
+      if (data?.ok) setSlotStatus(data as TypingSlotStatus);
+      return false;
+    }
+    const id = data.session.id as string;
+    setSessionId(id);
+    setLiveActiveSec(Number(data.session.activeSeconds ?? 0));
+    sequenceRef.current = 0;
+    lastClientActiveRef.current = 0;
+    setSlotStatus((previous) => previous ? {
+      ...previous,
+      canStart: false,
+      canResume: true,
+      lesson: data.lesson ?? previous.lesson,
+      session: {
+        id,
+        status: 'in_progress',
+        activeSeconds: Number(data.session.activeSeconds ?? 0),
+        wpm: 0,
+        accuracy: 0,
+        errors: 0,
+      },
+    } : previous);
+    return true;
+  };
 
-    const nextValidCount = complete ? validCompletedCount + 1 : validCompletedCount;
-    const nextMilestones = evaluateTypingMilestones(nextValidCount);
-    if (complete && nextMilestones.currentLevel > milestoneSummary.currentLevel) {
-      const top = nextMilestones.milestones.filter((m) => m.unlocked).slice(-1)[0];
-      setUnlockedLevelModal({
-        levelTitle: top?.title ?? 'Typing Level Milestone',
-        wpm: metrics.wpm,
-        accuracy: metrics.accuracy,
-        certNumber: `IBA-TYP-L${top?.level ?? 1}-${student.studentCode.slice(-3)}`,
-      });
-    } else if (complete && nextValidCount >= 10 && prevCertCount === 0) {
-      setUnlockedLevelModal({
-        levelTitle: 'Typing Level 1 – Foundation',
-        wpm: metrics.wpm,
-        accuracy: metrics.accuracy,
-        certNumber: `IBA-TYP-L1-${student.studentCode.slice(-3)}`,
-      });
+  const handleHeartbeat = async (metrics: TypingMetricsSnapshot, finish = false) => {
+    if (!supabase || !sessionId) return;
+    const isActive = metrics.activeSeconds > lastClientActiveRef.current;
+    lastClientActiveRef.current = metrics.activeSeconds;
+    const sequence = ++sequenceRef.current;
+    const { data, error } = await supabase.rpc('heartbeat_student_typing_session', {
+      p_session_id: sessionId,
+      p_sequence: sequence,
+      p_is_active: isActive,
+      p_correct_chars: metrics.correctChars,
+      p_typed_chars: metrics.correctChars + metrics.errors,
+      p_finish: finish,
+    });
+    if (error || !data?.ok) {
+      setActionError(data?.reason || error?.message || 'Typing progress could not be saved.');
+      if (data?.code === 'SLOT_EXPIRED' || data?.code === 'SESSION_CLOSED') {
+        setSlotStatus((previous) => previous ? {
+          ...previous,
+          canStart: false,
+          canResume: false,
+          session: previous.session ? { ...previous.session, status: data?.status ?? 'incomplete', activeSeconds: Number(data?.activeSeconds ?? previous.session.activeSeconds) } : previous.session,
+        } : previous);
+      }
+      return;
+    }
+    setLiveActiveSec(Number(data.activeSeconds ?? 0));
+    if (finish) {
+      setSlotStatus((previous) => previous ? {
+        ...previous,
+        canStart: false,
+        canResume: false,
+        session: {
+          id: sessionId,
+          status: data.status,
+          activeSeconds: Number(data.activeSeconds ?? 0),
+          wpm: Number(data.wpm ?? 0),
+          accuracy: Number(data.accuracy ?? 0),
+          errors: Number(data.errors ?? 0),
+        },
+      } : previous);
+      await refreshTypingData();
     }
   };
+
+  const handleComplete = (metrics: TypingMetricsSnapshot) => {
+    void handleHeartbeat(metrics, true);
+  };
+
+  if (!student) {
+    return (
+      <StudentShell compact title="Daily Typing" subtitle="Student account required">
+        <div className="rounded-xl border border-light-outline-variant bg-light-surface p-6 text-midnight-navy">
+          Active student profile load nahi hua. Please sign out karke dobara sign in karein.
+        </div>
+      </StudentShell>
+    );
+  }
 
   return (
     <StudentShell
@@ -109,10 +208,10 @@ export const StudentDailyTypingPage: React.FC = () => {
               </span>
               <div>
                 <div className="font-headline text-title-md text-midnight-navy">
-                  Pause-on-Absence Notice ({todayAtt?.status === 'leave' ? 'Approved Leave' : 'Marked Absent'})
+                  Pause-on-Absence Notice ({slotStatus?.attendanceStatus === 'leave' ? 'Approved Leave' : slotStatus?.attendanceStatus === 'holiday' ? 'Academy Holiday' : 'Marked Absent'})
                 </div>
                 <p className="font-body text-body-sm text-light-on-surface-variant">
-                  Attendance on 2026-12-18 is marked <strong>{todayAtt?.status}</strong>. Zero backlog accrues today—you will resume directly from Lesson #{currentLesson.lessonNumber} on your next active class day.
+                  Attendance on {slotStatus?.today} is marked <strong>{slotStatus?.attendanceStatus}</strong>. Aaj typing backlog accrue nahi hoga.
                 </p>
               </div>
             </div>
@@ -175,97 +274,79 @@ export const StudentDailyTypingPage: React.FC = () => {
             ))}
           </div>
 
-          <div className="flex items-center gap-2">
-            <label htmlFor="typing-state-preview" className="font-label text-[11.5px] text-midnight-navy">
-              Slot State:
-            </label>
-            <select
-              id="typing-state-preview"
-              value={slotState}
-              onChange={(e) => {
-                const v = e.target.value as SlotStatePreview;
-                setSlotState(v);
-                if (v === 'minimum') setLiveActiveSec(725);
-                else if (v === 'under12') setLiveActiveSec(420);
-                else if (v === 'completed') setLiveActiveSec(900);
-                else setLiveActiveSec(580);
-              }}
-              className="min-h-[30px] rounded-sm border border-light-outline-variant bg-light-surface px-2.5 font-label text-[11.5px] text-midnight-navy"
-            >
-              <option value="active">Active (09:40 / 12:00)</option>
-              <option value="ready">Ready to Start</option>
-              <option value="minimum">Minimum Reached (12:05)</option>
-              <option value="under12">Under 12m Active (Incomplete)</option>
-              <option value="late_locked">&lt; 12m Remaining (LOCKED_LATE_ARRIVAL)</option>
-              <option value="locked">Outside Class Hours (Locked)</option>
-              <option value="completed">Completed &amp; Verified</option>
-            </select>
+          <div className="flex items-center gap-2 rounded-sm border border-light-outline-variant bg-light-surface px-2.5 py-1">
+            <span className="font-label text-[11.5px] text-midnight-navy">Batch {slotStatus?.batchNumber ?? '—'}</span>
+            <span className="font-label text-[11.5px] text-light-on-surface-variant">
+              {slotStatus?.slotStart ? new Intl.DateTimeFormat('en-PK', { timeZone: 'Asia/Karachi', hour: '2-digit', minute: '2-digit', hour12: true }).format(new Date(slotStatus.slotStart)) : '—'}
+              {' – '}
+              {slotStatus?.slotEnd ? new Intl.DateTimeFormat('en-PK', { timeZone: 'Asia/Karachi', hour: '2-digit', minute: '2-digit', hour12: true }).format(new Date(slotStatus.slotEnd)) : '—'}
+            </span>
           </div>
         </div>
 
         {/* TAB 1: TODAY */}
         {tab === 'today' && (
           <>
-            {!slotEligibility.allowed ? (
-              <div className="bg-danger-soft/40 border border-danger/40 rounded-xl p-8 text-center flex flex-col items-center gap-3">
-                <span className="material-symbols-outlined text-[42px] text-danger">timer_off</span>
-                <h3 className="font-headline text-headline-sm text-midnight-navy">
-                  Session Locked — Late Arrival (LOCKED_LATE_ARRIVAL)
-                </h3>
-                <p className="font-body text-body-md text-midnight-navy max-w-lg">
-                  {slotEligibility.reason}
-                </p>
+            {statusLoading ? (
+              <div className="bg-light-surface border border-light-outline-variant rounded-xl p-8 text-center text-midnight-navy">
+                Daily Typing slot status load ho raha hai...
               </div>
-            ) : slotState === 'locked' ? (
+            ) : actionError && !slotStatus ? (
+              <div className="bg-danger-soft/40 border border-danger/40 rounded-xl p-6 text-center text-midnight-navy">
+                {actionError}
+              </div>
+            ) : slotStatus?.session?.status === 'completed' ? (
+              <div className="p-6 rounded-xl bg-success-soft text-success border border-success/30 font-label text-label-md">
+                Aaj ka Daily Typing slot database mein complete aur record ho chuka hai.
+                <div className="mt-2 text-midnight-navy tabular-nums">
+                  {slotStatus.session.activeSeconds} active seconds · {slotStatus.session.wpm} WPM · {slotStatus.session.accuracy}% accuracy
+                </div>
+              </div>
+            ) : slotStatus?.session?.status === 'incomplete' ? (
+              <div className="p-6 rounded-xl bg-warning-soft text-midnight-navy border border-warning/40 font-label text-label-md">
+                Aaj ka session incomplete record hua. 12-minute active threshold poora nahi hua ya slot expire ho gaya.
+              </div>
+            ) : slotStatus?.canStart || slotStatus?.canResume ? (
+              currentLesson ? (
+                <>
+                  {actionError && (
+                    <div className="p-3 rounded-lg bg-danger-soft/40 border border-danger/40 text-midnight-navy font-label text-label-sm">
+                      {actionError}
+                    </div>
+                  )}
+                  <TypingEngine
+                    mode="student"
+                    initialLanguage={todaysLanguage}
+                    lockLanguage
+                    passageOverride={currentLesson.content}
+                    durationSeconds={DAILY_TYPING_SLOT_SECONDS}
+                    onStart={handleStart}
+                    onHeartbeat={(metrics) => { void handleHeartbeat(metrics); }}
+                    onComplete={handleComplete}
+                  />
+                </>
+              ) : (
+                <div className="bg-light-surface border border-light-outline-variant rounded-xl p-8 text-center text-midnight-navy">
+                  Typing curriculum abhi publish nahi hua.
+                </div>
+              )
+            ) : (
               <div className="bg-light-surface border border-light-outline-variant rounded-xl p-8 text-center flex flex-col items-center gap-3">
                 <span className="material-symbols-outlined text-[40px] text-light-tertiary">lock_clock</span>
                 <h3 className="font-headline text-headline-sm text-midnight-navy">
-                  Daily Typing Locked Outside Class Hours
+                  Daily Typing Slot Locked
                 </h3>
                 <p className="font-body text-body-md text-light-on-surface-variant max-w-lg">
-                  Official Daily Typing opens only during your assigned batch's 20-minute typing window (Mon–Fri PKT). Lesson progress and past history remain viewable 24/7.
+                  {slotStatus?.reason || 'Aaj ka typing slot available nahi hai.'}
+                </p>
+                <p className="font-body text-body-sm text-light-on-surface-variant">
+                  Typing sirf assigned batch ki class ke pehle 20 minutes mein hoti hai (Monday–Friday, Pakistan time).
                 </p>
               </div>
-            ) : (
-              <>
-                {slotState === 'under12' && (
-                  <div className="p-4 rounded-xl bg-warning-soft text-midnight-navy border border-warning/40 font-label text-label-md">
-                    Active typing time is below the 12-minute compulsory threshold and is marked Incomplete.
-                  </div>
-                )}
-                {slotState === 'completed' && (
-                  <div className="p-4 rounded-xl bg-success-soft text-success border border-success/30 font-label text-label-md flex flex-wrap items-center justify-between gap-2">
-                    <span>Daily Typing slot verified and recorded toward your 35% ranking weight.</span>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setUnlockedLevelModal({
-                          levelTitle: 'Typing Level 1 – Foundation',
-                          wpm: mySessions[0]?.wpm ?? 46,
-                          accuracy: mySessions[0]?.accuracy ?? 97,
-                          certNumber: `IBA-TYP-L1-${student.studentCode.slice(-3)}`,
-                        })
-                      }
-                      className="underline font-label text-label-sm text-midnight-navy"
-                    >
-                      Preview 10-Lesson Milestone Unlock
-                    </button>
-                  </div>
-                )}
-                <TypingEngine
-                  mode="student"
-                  initialLanguage={todaysLanguage}
-                  lockLanguage
-                  passageOverride={currentLesson.content}
-                  durationSeconds={DAILY_TYPING_SLOT_SECONDS}
-                  onHeartbeat={(m) => setLiveActiveSec((prev) => Math.max(prev, m.activeSeconds))}
-                  onComplete={handleComplete}
-                />
-              </>
             )}
           </>
         )}
-
+ 
         {/* TAB 2: LESSON PROGRESS (10 PROGRESSIVE LESSONS) */}
         {tab === 'lessons' && (
           <div className="bg-light-surface border border-light-outline-variant rounded-xl p-6 flex flex-col gap-5">
@@ -275,7 +356,7 @@ export const StudentDailyTypingPage: React.FC = () => {
                   10-Lesson Bilingual Progression
                 </h3>
                 <p className="font-body text-body-sm text-light-on-surface-variant">
-                  Every 10 completed 12m+ valid lessons automatically unlock a Level Milestone Badge &amp; Digital Certificate.
+                  Completed 12-minute sessions are recorded from the server. Badge/certificate issuance is handled separately when enabled.
                 </p>
               </div>
               <span className="px-3 py-1 rounded-full bg-light-primary-container text-light-on-primary-container font-label text-label-sm">
@@ -285,7 +366,7 @@ export const StudentDailyTypingPage: React.FC = () => {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {typingLessons.map((lesson) => {
                 const done = mySessions.find((s) => s.lessonNumber === lesson.lessonNumber);
-                const isToday = lesson.lessonNumber === currentLesson.lessonNumber;
+                const isToday = lesson.lessonNumber === currentLesson?.lessonNumber;
                 return (
                   <div
                     key={lesson.id}
@@ -334,23 +415,31 @@ export const StudentDailyTypingPage: React.FC = () => {
                   35% unified ranking weight split 50/50 between English &amp; Urdu.
                 </p>
               </div>
-              <svg viewBox="0 0 400 160" className="w-full h-40" aria-label="WPM trend chart">
-                <line x1="20" y1="130" x2="380" y2="130" stroke="#E5EAF2" strokeWidth="1" />
-                <line x1="20" y1="80" x2="380" y2="80" stroke="#E5EAF2" strokeDasharray="4 4" strokeWidth="1" />
-                <line x1="20" y1="30" x2="380" y2="30" stroke="#E5EAF2" strokeDasharray="4 4" strokeWidth="1" />
-                <polyline
-                  fill="none"
-                  stroke="#3949AB"
-                  strokeWidth="3"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  points="30,110 95,95 160,102 225,74 295,60 365,45"
-                />
-                <circle cx="30" cy="110" r="4" fill="#3949AB" />
-                <circle cx="160" cy="102" r="4" fill="#14B8A6" />
-                <circle cx="295" cy="60" r="4" fill="#3949AB" />
-                <circle cx="365" cy="45" r="5" fill="#F4B544" />
-              </svg>
+              {mySessions.length > 0 ? (
+                <div className="rounded-lg border border-light-outline-variant p-3">
+                  <div className="font-label text-label-sm text-light-on-surface-variant mb-2">
+                    Persisted sessions: {mySessions.length}
+                  </div>
+                  <div className="grid grid-cols-2 gap-2 text-midnight-navy">
+                    <div className="rounded-md bg-mist p-3">
+                      <div className="font-label text-label-xs text-light-on-surface-variant">English average</div>
+                      <div className="font-display text-title-lg tabular-nums">
+                        {Math.round(mySessions.filter((item) => item.language === 'en').reduce((sum, item) => sum + item.wpm, 0) / Math.max(1, mySessions.filter((item) => item.language === 'en').length))} WPM
+                      </div>
+                    </div>
+                    <div className="rounded-md bg-mist p-3">
+                      <div className="font-label text-label-xs text-light-on-surface-variant">Urdu average</div>
+                      <div className="font-display text-title-lg tabular-nums">
+                        {Math.round(mySessions.filter((item) => item.language === 'ur').reduce((sum, item) => sum + item.wpm, 0) / Math.max(1, mySessions.filter((item) => item.language === 'ur').length))} WPM
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                <div className="h-40 rounded-lg border border-dashed border-light-outline-variant flex items-center justify-center text-light-on-surface-variant font-body text-body-sm">
+                  Verified typing history abhi available nahi.
+                </div>
+              )}
               <div className="p-3.5 rounded-lg bg-mist border border-light-outline-variant text-body-sm">
                 <div className="font-label text-label-sm text-midnight-navy">Weak Keys &amp; Fingers Telemetry</div>
                 <div className="text-light-on-surface-variant mt-1">
@@ -401,47 +490,6 @@ export const StudentDailyTypingPage: React.FC = () => {
           </div>
         )}
 
-        {/* Celebratory 10-Lesson Milestone Unlock Modal */}
-        {unlockedLevelModal && (
-          <div
-            role="dialog"
-            aria-modal="true"
-            className="fixed inset-0 z-50 bg-midnight-navy/70 flex items-center justify-center p-4"
-          >
-            <div className="bg-light-surface border-2 border-warm-amber rounded-2xl max-w-md w-full p-6 flex flex-col gap-4 text-center shadow-xl">
-              <div className="w-14 h-14 rounded-full bg-soft-cream border border-warm-amber text-light-tertiary flex items-center justify-center mx-auto">
-                <span className="material-symbols-outlined text-[32px]">workspace_premium</span>
-              </div>
-              <div className="font-label text-label-sm text-inspire-teal uppercase tracking-wider">
-                10-Lesson Milestone Unlocked
-              </div>
-              <h3 className="font-headline text-headline-sm text-midnight-navy">
-                {unlockedLevelModal.levelTitle}
-              </h3>
-              <p className="font-body text-body-sm text-light-on-surface-variant">
-                Congratulations, <strong>{student.fullName}</strong>! Both your Level Milestone Badge and official Digital Certificate ({unlockedLevelModal.certNumber}) are now unlocked.
-              </p>
-              <div className="p-3 rounded-lg bg-mist border border-light-outline-variant font-label text-label-md text-midnight-navy tabular-nums">
-                Verified: {unlockedLevelModal.wpm} WPM • {unlockedLevelModal.accuracy}% Accuracy
-              </div>
-              <div className="flex flex-wrap justify-center gap-3 pt-2">
-                <Link
-                  to="/student/progress"
-                  className="min-h-[42px] px-4 rounded-lg bg-light-primary text-light-on-primary font-label text-label-md inline-flex items-center"
-                >
-                  Open Certificates Gallery
-                </Link>
-                <button
-                  type="button"
-                  onClick={() => setUnlockedLevelModal(null)}
-                  className="min-h-[42px] px-4 rounded-lg border border-light-outline-variant text-midnight-navy font-label text-label-md"
-                >
-                  Close
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
       </div>
     </StudentShell>
   );
