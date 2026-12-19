@@ -36,12 +36,12 @@
 
 - [x] Reuse the existing Supabase project; do not create a second project.
 - [x] Confirm the specified owner Auth account exists and assign its protected `super_admin` role.
-- [x] Apply 52 forward-only Supabase migrations; all 52 applied versions match timestamped SQL files in `supabase/migrations/`.
+- [x] Apply 54 forward-only Supabase migrations; all 54 applied versions match timestamped SQL files in `supabase/migrations/`.
 - [x] Verify 44 public base tables, 98 public RLS policies and 0 public tables without RLS.
 - [x] Confirm no demo operational records: students 0, inquiries 0, diary entries 0, fee payments 0, attendance 0, typing sessions 0, typing heartbeats 0, student admin notes 0 and manual award badges 0. Ten typing lessons are curriculum content, not demo student records.
 - [x] Create private and public R2 buckets in EU jurisdiction.
 - [x] Configure Pages project with Supabase public URL/anon key variables and R2 bindings.
-- [x] Latest code Pages deployment for `d5bc975` completed successfully (`84657ec6-3912-4cd4-be92-58ba2222da39`) with `uses_functions=true` and both EU R2 bindings.
+- [x] Latest code Pages deployment for `cbc0825` completed successfully (`87478e23-5668-46f7-a2c6-8dfc4a026205`) with `uses_functions=true` and both EU R2 bindings.
 - [!] Supabase Auth leaked-password protection is still disabled; owner must enable it in the Dashboard.
 - [!] Supabase Auth Site URL and invite redirect allowlist require manual Dashboard verification:
   `https://the-inspire-business-academy-app.pages.dev/student/login?type=invite`.
@@ -126,7 +126,7 @@
 - [~] Daily tests: Supabase CRUD, answer-key-safe student delivery, timed attempts, answer autosave, server-side scoring, single-attempt enforcement and 19:00 PKT answer release are implemented; real student end-to-end verification remains.
 - [x] Daily Typing: 10 published lessons are database-backed; batch first-20-minute slots use Asia/Karachi time; start requires at least 12 minutes remaining; weekday/holiday/attendance checks run server-side; heartbeat/session lifecycle is persisted through authenticated RPCs; WPM/accuracy are calculated server-side from the submitted passage and server-counted active time; direct client session/heartbeat writes are denied.
 - [~] Daily Typing: UI loads real lessons/history, removes fixed date and preview states, resumes per-session passage autosave, and Super Admin JSON curriculum import persists to Supabase (lesson edits are blocked while a session is active). Real-student end-to-end acceptance remains pending because no real student account exists. Weak-key/finger telemetry, full inline lesson editor and typing certificate issuance remain open.
-- [~] Learning resources are database-backed; per-student resource progress remains to be implemented.
+- [x] Learning resources and per-student open/completion progress are database-backed with user-scoped RLS.
 - [x] Announcement publishing and per-student read acknowledgements are database-backed; receipts are authenticated-user scoped by RLS.
 - [~] Portfolio projects: Supabase persistence, private R2 media-object references, student CRUD, admin visibility moderation and explicit consent-scoped public reads are implemented. Live student/admin browser acceptance remains pending; no demo portfolio or consent rows exist.
 - [ ] Certificates and public certificate verification.
@@ -150,7 +150,7 @@
 
 ## Immediate next actions
 
-1. Continue live portfolio/showcase acceptance, Hall of Fame and batch-admin persistence; Code CI #366 and Pages deployment `84657ec6-3912-4cd4-be92-58ba2222da39` are verified successful; migration filename reconciliation commit `de97572` CI/deploy is pending.
+1. Continue live portfolio/showcase acceptance, Hall of Fame and batch-admin persistence; Code CI #374 and Pages deployment `87478e23-5668-46f7-a2c6-8dfc4a026205` are verified successful; latest migration/privilege hardening commit CI #375 passed and Pages deployment is queued.
 2. Manually configure Supabase Auth Site URL/redirect allowlist and enable leaked-password protection in the Dashboard.
 3. Live-test student invite, admissions, attendance, diary/R2 and fees using authorized test accounts; do not create fake production data.
 4. Implement receipt verification and Turnstile if approved.
