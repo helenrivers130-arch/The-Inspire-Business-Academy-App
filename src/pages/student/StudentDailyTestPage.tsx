@@ -158,7 +158,7 @@ export const StudentDailyTestPage: React.FC = () => {
   const ss = String(secondsLeft % 60).padStart(2, '0');
 
   const pktNow = getPKTClockNow();
-  const answerKeyReleasedNow = isAnswerKeyReleased(pktNow.hour, pktNow.minute);
+  const answerKeyReleasedNow = activeTest?.answerKeyReleased ?? isAnswerKeyReleased(pktNow.hour, pktNow.minute);
 
   const liveIntegrity = evaluateTestIntegrity({ tabSwitchCount, offlineSeconds, offlineDropCount });
 
