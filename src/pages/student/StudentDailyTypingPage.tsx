@@ -64,6 +64,9 @@ export const StudentDailyTypingPage: React.FC = () => {
 
   useEffect(() => {
     let mounted = true;
+    startedThisMountRef.current = false;
+    sequenceRef.current = 0;
+    finalMetricsRef.current = null;
     const loadStatus = async () => {
       if (!student || !supabase) {
         if (mounted) {
