@@ -26,15 +26,15 @@ Current main commit at last check: `83cb6b062897d1ea4f3eb196920222b146d094a2` (h
   - `PRIVATE_BUCKET` → `inspire-academy-private`
   - `PUBLIC_BUCKET` → `inspire-academy-public`
 - Only the public Supabase anon/publishable key is used in browser/Pages configuration. No service-role key is committed to GitHub or exposed to the frontend. Supabase Edge Functions use their server-side managed secret.
-- The latest successful production deployment checked was `e7c77533-cd30-46e6-83fc-1c62d4fc86e3` for commit `83cb6b0`, with build/deploy stages successful, `uses_functions=true` and both EU R2 bindings.
+- Latest successful production deployment: `190a6657-ddc6-49fc-98f2-fb48256fe1a2` for code commit `eaf1894`, with build/deploy successful, `uses_functions=true` and both EU R2 bindings.
 
 ## 2. Supabase status
 
-- 42 public base tables.
-- 88 public RLS policies.
+- 44 public base tables.
+- 96 public RLS policies.
 - 0 public tables without RLS.
 - Security advisor: leaked-password protection remains disabled; an informational finding also notes the private `admission_submission_limits` table intentionally has RLS and no client policies. Enable this manually in Supabase Auth settings.
-- Performance advisor: 35 `multiple_permissive_policies` warnings and 56 unindexed foreign-key findings remain. The separate fee-payment RLS init-plan warning was fixed by wrapping the auth/batch helper calls in scalar selects. Review/consolidate the remaining permissive policies carefully; do not weaken access.
+- Performance advisor: 35 `multiple_permissive_policies` warnings, 53 unindexed foreign-key findings and 14 unused-index findings. The new student-admin auth RLS init-plan warnings were removed with scalar auth subqueries. Review remaining warnings carefully; do not weaken access.
 - The following operational tables are intentionally empty; no demo student, payment, diary, attendance or inquiry records were inserted:
   - `students`: 0
   - `admissions_inquiries`: 0
@@ -46,7 +46,7 @@ Current main commit at last check: `83cb6b062897d1ea4f3eb196920222b146d094a2` (h
 - Supabase Auth Site URL and invite redirect allowlist still need a manual dashboard check. Required invite redirect:
   `https://the-inspire-business-academy-app.pages.dev/student/login?type=invite`.
 
-### Applied migrations (43)
+### Applied migrations (48)
 
 All applied versions have matching timestamped SQL files under `supabase/migrations/`:
 
@@ -141,7 +141,12 @@ All applied versions have matching timestamped SQL files under `supabase/migrati
 40. `20261219081047_complete_threshold_met_typing_on_expiry`
 41. `20261219081328_return_typing_slot_end_on_start`
 42. `20261219081525_keep_blocked_typing_incomplete`
-43. `20261219081648_index_typing_session_foreign_keys`.
+43. `20261219081648_index_typing_session_foreign_keys`
+44. `20261219082415_persist_student_notes_and_manual_badges`
+45. `20261219082539_guard_typing_lesson_edits_during_sessions`
+46. `20261219082611_index_student_admin_foreign_keys`
+47. `20261219082709_touch_student_note_updated_at`
+48. `20261219082839_optimize_student_admin_rls_auth_calls`.
 
 ### Daily typing
 
@@ -153,9 +158,16 @@ All applied versions have matching timestamped SQL files under `supabase/migrati
 - `get_student_typing_status()` checks the authenticated student's active record, active batch, weekday, holiday calendar, attendance and today's existing session. `start_student_typing_session()` serializes duplicate starts and creates/resumes the one-session-per-student/day record.
 - `heartbeat_student_typing_session()` validates session ownership and sequence, re-checks attendance/holiday/slot expiry, stores the submitted passage text and calculates WPM/accuracy/errors in PostgreSQL. Active seconds are credited only when text changes within the bounded heartbeat interval (4–15 seconds, capped at 10 seconds per heartbeat); the browser does not submit score counters or active seconds.
 - Direct client INSERT/UPDATE/DELETE on `typing_sessions` is revoked. Students/admins have scoped SELECT only. `typing_heartbeats` denies anon/authenticated table access; heartbeats are written by the protected RPC.
-- Student page now loads published lessons and session history from Supabase, has no fixed date/preview state, and keeps only a per-session local passage autosave for reload recovery. The database remains the score/time source.
+- Student page now loads published lessons and session history from Supabase, has no fixed date/preview state, and keeps only a per-session local passage autosave for reload recovery. The database remains the score/time source. Super Admin JSON curriculum import upserts lessons; database trigger blocks lesson edits/deletes while a student session is in progress.
 - No student or typing-session rows exist yet; real-student journey and slot timing cannot be accepted until an authorized real student account is available. Do not create fake student records.
-- Not yet implemented: weak-key/finger diagnostics persistence, Super Admin lesson editor UI, and typing milestone certificate issuance.
+- Not yet implemented: weak-key/finger diagnostics persistence, full inline lesson editor UI, and typing milestone certificate issuance. JSON curriculum import is available and database-backed.
+
+### Student admin notes and manual badges
+
+- Internal notes persist in `public.student_admin_notes`; they are visible only to Super Admin and assigned Batch Admin. Students cannot read internal notes.
+- Manual awards persist in `public.student_award_badges`; students can read their own badges, while Super Admin and assigned Batch Admin can create/update/delete awards for their permitted batch.
+- Both tables use RLS, scoped admin policies and indexed foreign keys. `updated_at` for notes is set by a database trigger.
+- Context loads records from Supabase and admin UI waits for database success before showing confirmation. No note or badge rows were inserted as demo data.
 
 ### Daily tests
 
@@ -207,7 +219,7 @@ R2 bucket keys remain server-side. Database stores media metadata/object keys, n
 3. Live-test Super Admin login, student invite/activation, public admissions, attendance, diary/R2 upload-read-delete, fee plan/payment/reversal using authorized real/test accounts. Do not create fake production student or inquiry records without approval.
 4. Add a public receipt-verification endpoint/page using the stored nonce/hash.
 5. Add Cloudflare Turnstile to public admissions if the owner wants CAPTCHA protection.
-6. Continue Supabase integration for remaining modules: learning resources, announcements, portfolio, certificates, student notes/badges, batch-admin management, audit logs, parent magic links and hall-of-fame records. Typing core is database-backed; remaining typing work is real-student acceptance, weak-key telemetry, admin lesson editing and certificate issuance.
+6. Continue Supabase integration for remaining modules: learning resources, announcements, portfolio, certificates, batch-admin management, persistent audit logs, parent magic links and hall-of-fame records. Student notes/manual badges are now database-backed. Typing core is database-backed; remaining typing work is real-student acceptance, weak-key telemetry, full inline lesson editor and certificate issuance.
 7. Review the 35 remaining multiple-permissive-policy performance warnings without weakening RLS.
 8. Complete responsive visual QA and PWA install/offline/update testing on Android, iPhone and desktop.
 
@@ -224,12 +236,12 @@ R2 bucket keys remain server-side. Database stores media metadata/object keys, n
 
 ## 7. Latest continuation checkpoint — 2026-12-19
 
-- Latest code-bearing `main` commit verified at this checkpoint: `09a8c7e983a451c0b8315177b2e0f3cc0ae1da40`; documentation sync commits follow it.
-- GitHub Actions CI run #317: successful for code commit `09a8c7e` (TypeScript, unit tests, dependency audit step and production build).
-- Cloudflare production deployment: `55d290da-2281-4407-8ffb-5c5c79c77421`, commit `09a8c7e`, build and deploy successful, `uses_functions=true`, both EU R2 buckets present.
-- Supabase project `xunmyolqmmqdroopzsnm` remains `ACTIVE_HEALTHY`; 43 migration files and 43 applied migration versions match exactly.
-- Latest read-only database audit: 42 public tables, all 42 have RLS enabled. Students, inquiries, diary entries, payments, attendance, typing sessions and typing heartbeats remain at zero rows. The 10 typing lessons are curriculum content, not demo student records.
-- Current advisor review: 7 authenticated-callable SECURITY DEFINER RPC warnings (4 daily-test + 3 typing; typing RPCs reject anon and enforce authenticated student/session ownership), leaked-password protection disabled, 35 multiple-permissive-policy warnings, 53 unindexed-FK findings, 10 unused indexes, and one informational private-table RLS/no-policy finding. Do not weaken RLS to clear warnings.
+- Latest code-bearing `main` commit verified at this checkpoint: `eaf1894ea98c9314c77029537ea74f77cfa2bc7f`; documentation sync commits follow it.
+- GitHub Actions CI run #339: successful for code commit `eaf1894` (TypeScript, unit tests, dependency audit step and production build).
+- Cloudflare production deployment: `190a6657-ddc6-49fc-98f2-fb48256fe1a2`, commit `eaf1894`, build and deploy successful, `uses_functions=true`, both EU R2 buckets present.
+- Supabase project `xunmyolqmmqdroopzsnm` remains `ACTIVE_HEALTHY`; 48 migration files and 48 applied migration versions match exactly.
+- Latest read-only database audit: 44 public tables, all 44 have RLS enabled and 96 public RLS policies exist. Students, inquiries, diary entries, payments, attendance, typing sessions, typing heartbeats, student admin notes and manual award badges remain at zero rows. The 10 typing lessons are curriculum content, not demo student records.
+- Current advisor review: 7 authenticated-callable SECURITY DEFINER RPC warnings (4 daily-test + 3 typing; typing RPCs reject anon and enforce authenticated student/session ownership), leaked-password protection disabled, 35 multiple-permissive-policy warnings, 53 unindexed-FK findings, 14 unused indexes, and one informational private-table RLS/no-policy finding. Student-admin RLS auth-initplan warnings are cleared. Do not weaken RLS to clear warnings.
 - Daily Typing core is now database-backed. Owner confirmed the first 20 minutes of each class are the typing slot:
   - Batch 1: 10:00–10:20 AM
   - Batch 2: 12:00–12:20 PM
