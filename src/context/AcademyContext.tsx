@@ -352,7 +352,7 @@ export const AcademyProvider: React.FC<{ children: React.ReactNode }> = ({ child
         };
       }));
     }
-  }, [session?.userId, session?.role]);
+  }, [session]);
 
   useEffect(() => {
     void refreshTypingData();
