@@ -104,7 +104,7 @@ interface AcademyContextValue {
     testId: string,
     answers: Record<string, 'A' | 'B' | 'C' | 'D'>,
     integrity?: { tabSwitchCount?: number; offlineSeconds?: number; offlineDropCount?: number }
-  ) => DailyTestAttempt;
+  ) => Promise<DailyTestAttempt>;
   saveDiaryEntry: (entry: Omit<DiaryEntry, 'id'>) => Promise<DiaryEntry>;
   deleteDraftDiaryEntry: (entryId: string) => Promise<void>;
   reviewDiaryEntry: (entryId: string, feedback: string) => Promise<void>;
@@ -577,6 +577,123 @@ export const AcademyProvider: React.FC<{ children: React.ReactNode }> = ({ child
     };
     void loadInquiries();
     return () => { active = false; };
+  }, [session?.userId, session?.role]);
+
+  useEffect(() => {
+    const client = supabase;
+    if (!client || !session) {
+      setDailyTests([]);
+      setTestAttempts([]);
+      return;
+    }
+    let active = true;
+
+    const loadDailyTests = async () => {
+      if (session.role === 'student') {
+        const { data, error } = await client.rpc('get_student_daily_tests');
+        if (!active) return;
+        if (error) {
+          setDailyTests([]);
+          setTestAttempts([]);
+          return;
+        }
+        const rows = Array.isArray(data) ? data as any[] : [];
+        const tests: DailyTest[] = rows.map((row) => ({
+          id: row.id,
+          date: row.date,
+          batchNumber: Number(row.batchNumber) as BatchNumber,
+          batchId: row.batchId,
+          targetAllBatches: Boolean(row.targetAllBatches),
+          title: row.title,
+          durationSeconds: Number(row.durationSeconds),
+          status: row.status,
+          questions: (row.questions ?? []).map((question: any) => ({
+            id: question.id,
+            prompt: question.prompt,
+            options: question.options ?? [],
+            correctKey: question.correctKey || undefined,
+            moduleCode: question.moduleCode || undefined,
+          })),
+        }));
+        const attempts: DailyTestAttempt[] = rows.flatMap((row) => row.attempt ? [{
+          id: row.attempt.id,
+          testId: row.id,
+          studentId: session.studentId ?? '',
+          answers: row.attempt.answers ?? {},
+          submittedAt: row.attempt.submittedAt ?? undefined,
+          scorePercent: row.attempt.scorePercent == null ? undefined : Number(row.attempt.scorePercent),
+          status: row.attempt.status === 'submitted' ? 'submitted' as const : 'in_progress' as const,
+          tabSwitchCount: Number(row.attempt.integrityFlags?.tabSwitchCount ?? 0),
+          offlineSeconds: Number(row.attempt.integrityFlags?.offlineSeconds ?? 0),
+          offlineDropCount: Number(row.attempt.integrityFlags?.offlineDropCount ?? 0),
+          integrityFlagged: Boolean(row.attempt.integrityFlags?.tabSwitchCount > 3 ||
+            row.attempt.integrityFlags?.offlineSeconds > 30 ||
+            row.attempt.integrityFlags?.offlineDropCount > 0),
+          origin: 'system_generated' as const,
+        }] : []);
+        setDailyTests(tests);
+        setTestAttempts(attempts);
+        return;
+      }
+
+      const [testResult, attemptResult] = await Promise.all([
+        client.from('daily_tests')
+          .select('id,test_date,batch_id,target_all_batches,title,duration_seconds,status,batches(batch_number),daily_test_questions(id,prompt,options,correct_option_key,display_order)')
+          .order('test_date', { ascending: false }),
+        client.from('daily_test_attempts')
+          .select('id,test_id,student_id,submitted_at,server_score,status,integrity_flags,daily_test_answers(question_id,selected_option_key)')
+          .order('submitted_at', { ascending: false }),
+      ]);
+      if (!active) return;
+      if (testResult.error || attemptResult.error) {
+        setDailyTests([]);
+        setTestAttempts([]);
+        return;
+      }
+      setDailyTests((testResult.data ?? []).map((row: any) => ({
+        id: row.id,
+        date: row.test_date,
+        batchNumber: Number(row.batches?.batch_number ?? 1) as BatchNumber,
+        batchId: row.batch_id,
+        targetAllBatches: Boolean(row.target_all_batches),
+        title: row.title,
+        durationSeconds: Number(row.duration_seconds),
+        status: row.status,
+        questions: [...(row.daily_test_questions ?? [])]
+          .sort((a: any, b: any) => a.display_order - b.display_order)
+          .map((question: any) => ({
+            id: question.id,
+            prompt: question.prompt,
+            options: question.options ?? [],
+            correctKey: question.correct_option_key,
+          })),
+      })));
+      setTestAttempts((attemptResult.data ?? []).map((row: any) => ({
+        id: row.id,
+        testId: row.test_id,
+        studentId: row.student_id,
+        answers: Object.fromEntries((row.daily_test_answers ?? []).map((answer: any) => [
+          answer.question_id, answer.selected_option_key,
+        ])),
+        submittedAt: row.submitted_at ?? undefined,
+        scorePercent: row.server_score == null ? undefined : Number(row.server_score),
+        status: row.status === 'submitted' ? 'submitted' as const : 'in_progress' as const,
+        tabSwitchCount: Number(row.integrity_flags?.tabSwitchCount ?? 0),
+        offlineSeconds: Number(row.integrity_flags?.offlineSeconds ?? 0),
+        offlineDropCount: Number(row.integrity_flags?.offlineDropCount ?? 0),
+        integrityFlagged: Boolean(row.integrity_flags?.tabSwitchCount > 3 ||
+          row.integrity_flags?.offlineSeconds > 30 ||
+          row.integrity_flags?.offlineDropCount > 0),
+        origin: 'system_generated' as const,
+      })));
+    };
+
+    void loadDailyTests();
+    const refresh = window.setInterval(() => { void loadDailyTests(); }, 60_000);
+    return () => {
+      active = false;
+      window.clearInterval(refresh);
+    };
   }, [session?.userId, session?.role]);
 
   useEffect(() => {
@@ -1118,41 +1235,44 @@ const setLanguage = (lang: LanguageCode) => setLanguageState(lang);
     return created;
   };
 
-  const submitDailyTestAttempt = (
+  const submitDailyTestAttempt = async (
     testId: string,
     answers: Record<string, 'A' | 'B' | 'C' | 'D'>,
     integrity?: { tabSwitchCount?: number; offlineSeconds?: number; offlineDropCount?: number }
-  ): DailyTestAttempt => {
-    const test = dailyTests.find((dt) => dt.id === testId);
-    const studentId = session?.studentId ?? 'stu-104';
-    let correctCount = 0;
-    if (test) {
-      for (const q of test.questions) {
-        if (answers[q.id] === q.correctKey) correctCount += 1;
-      }
+  ): Promise<DailyTestAttempt> => {
+    const client = supabase;
+    if (!client || session?.role !== 'student' || !session.studentId) {
+      throw new Error('Student sign-in required to submit a test.');
     }
-    const scorePercent = test && test.questions.length > 0 ? Math.round((correctCount / test.questions.length) * 100) : 0;
-    const integrityCheck = evaluateTestIntegrity({
-      tabSwitchCount: integrity?.tabSwitchCount ?? 0,
-      offlineSeconds: integrity?.offlineSeconds ?? 0,
-      offlineDropCount: integrity?.offlineDropCount ?? 0,
+    if (typeof navigator !== 'undefined' && !navigator.onLine) {
+      throw new Error('Internet connection ke baghair test submit nahi ho sakta.');
+    }
+    const { data, error } = await client.rpc('submit_student_daily_test', {
+      p_test_id: testId,
+      p_answers: answers,
+      p_integrity: {
+        tabSwitchCount: integrity?.tabSwitchCount ?? 0,
+        offlineSeconds: integrity?.offlineSeconds ?? 0,
+        offlineDropCount: integrity?.offlineDropCount ?? 0,
+      },
     });
+    if (error || !data) throw new Error(error?.message || 'Test submit nahi ho saka. Dobara koshish karein.');
+    const result = data as any;
     const attempt: DailyTestAttempt = {
-      id: `tatt-${Date.now()}`,
-      testId,
-      studentId,
-      answers,
-      submittedAt: new Date().toISOString(),
-      scorePercent,
+      id: result.id,
+      testId: result.testId,
+      studentId: result.studentId,
+      answers: result.answers ?? {},
+      submittedAt: result.submittedAt,
+      scorePercent: Number(result.scorePercent ?? 0),
       status: 'submitted',
-      integrityFlagged: integrityCheck.integrityFlagged,
-      integrityReason: integrityCheck.integrityReason,
-      tabSwitchCount: integrity?.tabSwitchCount ?? 0,
-      offlineSeconds: integrity?.offlineSeconds ?? 0,
-      offlineDropCount: integrity?.offlineDropCount ?? 0,
+      integrityFlagged: Boolean(result.integrityFlagged),
+      tabSwitchCount: Number(result.tabSwitchCount ?? 0),
+      offlineSeconds: Number(result.offlineSeconds ?? 0),
+      offlineDropCount: Number(result.offlineDropCount ?? 0),
       origin: 'system_generated',
     };
-    setTestAttempts((prev) => [attempt, ...prev.filter((a) => !(a.testId === testId && a.studentId === studentId))]);
+    setTestAttempts((prev) => [attempt, ...prev.filter((item) => !(item.testId === testId && item.studentId === attempt.studentId))]);
     return attempt;
   };
 
@@ -1928,8 +2048,69 @@ const setLanguage = (lang: LanguageCode) => setLanguageState(lang);
     appendAudit('VOIDED_EXPENSE', 'expense', expenseId, reason.trim());
   };
 
-  const addDailyTest = (test: Omit<DailyTest, 'id'>): DailyTest => {
-    const created: DailyTest = { ...test, id: `test-${Date.now()}` };
+  const addDailyTest = async (test: Omit<DailyTest, 'id'>): Promise<DailyTest> => {
+    const client = supabase;
+    if (!client || (session?.role !== 'super_admin' && session?.role !== 'batch_admin')) {
+      throw new Error('Admin permission required to create a Daily Test.');
+    }
+    if (test.targetAllBatches && session.role !== 'super_admin') {
+      throw new Error('Only Super Admin can publish a test to all batches.');
+    }
+    if (test.questions.length < 20 || test.questions.length > 40) {
+      throw new Error('Daily Test mein 20 se 40 MCQs honay chahiyen.');
+    }
+    const { data: batch, error: batchError } = await client
+      .from('batches')
+      .select('id,batch_number')
+      .eq('batch_number', test.batchNumber)
+      .single();
+    if (batchError || !batch) throw new Error('Selected batch could not be verified.');
+
+    const date = test.date || getAcademyToday();
+    const scheduledStart = new Date(`${date}T00:00:00+05:00`).toISOString();
+    const scheduledEnd = new Date(`${date}T23:59:59+05:00`).toISOString();
+    const answerKeyReleaseAt = new Date(`${date}T19:00:00+05:00`).toISOString();
+    const { data: inserted, error: insertError } = await client
+      .from('daily_tests')
+      .insert({
+        test_date: date,
+        batch_id: batch.id,
+        target_all_batches: Boolean(test.targetAllBatches),
+        title: test.title.trim(),
+        duration_seconds: 1500,
+        question_count: test.questions.length,
+        status: test.status,
+        scheduled_start: scheduledStart,
+        scheduled_end: scheduledEnd,
+        answer_key_release_at: answerKeyReleaseAt,
+        created_by: session.userId,
+      })
+      .select('id')
+      .single();
+    if (insertError || !inserted) throw new Error(insertError?.message || 'Daily Test could not be saved.');
+
+    const questionRows = test.questions.map((question, index) => ({
+      test_id: inserted.id,
+      prompt: question.prompt.trim(),
+      options: question.options,
+      correct_option_key: question.correctKey,
+      points: 1,
+      display_order: index + 1,
+    }));
+    const { error: questionError } = await client.from('daily_test_questions').insert(questionRows);
+    if (questionError) {
+      await client.from('daily_tests').delete().eq('id', inserted.id);
+      throw new Error(questionError.message || 'Test questions could not be saved.');
+    }
+
+    const created: DailyTest = {
+      ...test,
+      id: inserted.id,
+      batchId: batch.id,
+      batchNumber: Number(batch.batch_number) as BatchNumber,
+      date,
+      durationSeconds: 1500,
+    };
     setDailyTests((prev) => [created, ...prev]);
     appendAudit(
       created.status === 'published' ? 'PUBLISHED_DAILY_TEST' : 'SAVED_DAILY_TEST_DRAFT',
@@ -1940,17 +2121,31 @@ const setLanguage = (lang: LanguageCode) => setLanguageState(lang);
     return created;
   };
 
-  const updateDailyTestStatus = (testId: string, status: DailyTest['status']) => {
-    setDailyTests((prev) =>
-      prev.map((t) => (t.id === testId ? { ...t, status } : t))
-    );
+  const updateDailyTestStatus = async (testId: string, status: DailyTest['status']): Promise<void> => {
+    const client = supabase;
+    if (!client || (session?.role !== 'super_admin' && session?.role !== 'batch_admin')) {
+      throw new Error('Admin permission required to update a Daily Test.');
+    }
+    const { error } = await client.from('daily_tests').update({ status, updated_at: new Date().toISOString() }).eq('id', testId);
+    if (error) throw new Error(error.message || 'Daily Test status could not be updated.');
+    setDailyTests((prev) => prev.map((test) => test.id === testId ? { ...test, status } : test));
     appendAudit('UPDATED_DAILY_TEST_STATUS', 'daily_test', testId, `Status → ${status}`);
   };
 
-  const deleteDailyTest = (testId: string) => {
-    const target = dailyTests.find((t) => t.id === testId);
-    setDailyTests((prev) => prev.filter((t) => t.id !== testId));
-    appendAudit('DELETED_DAILY_TEST', 'daily_test', testId, target?.title);
+  const deleteDailyTest = async (testId: string): Promise<void> => {
+    const client = supabase;
+    const target = dailyTests.find((test) => test.id === testId);
+    if (!client || !target || (session?.role !== 'super_admin' && session?.role !== 'batch_admin')) {
+      throw new Error('Daily Test could not be found or admin access is missing.');
+    }
+    if (target.status !== 'draft') throw new Error('Published ya closed test delete nahi ho sakta; pehle close karein.');
+    if (testAttempts.some((attempt) => attempt.testId === testId)) {
+      throw new Error('Is test ki attempts maujood hain; record history protect karne ke liye delete blocked hai.');
+    }
+    const { error } = await client.from('daily_tests').delete().eq('id', testId);
+    if (error) throw new Error(error.message || 'Daily Test could not be deleted.');
+    setDailyTests((prev) => prev.filter((test) => test.id !== testId));
+    appendAudit('DELETED_DAILY_TEST', 'daily_test', testId, target.title);
   };
 
   const importTypingLessons = (lessons: TypingLesson[]) => {
