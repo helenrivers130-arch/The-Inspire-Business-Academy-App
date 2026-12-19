@@ -230,6 +230,7 @@ grant select on public.lecture_archive, public.lecture_watches, public.syllabus_
   public.syllabus_batch_progress, public.syllabus_student_signoffs, public.hall_of_fame to authenticated;
 grant insert, update, delete on public.lecture_archive, public.lecture_watches,
   public.syllabus_batch_progress, public.syllabus_student_signoffs, public.hall_of_fame to authenticated;
+grant select on public.hall_of_fame to anon;
 
 insert into public.syllabus_nodes
   (id, display_order, module_code, module_name, module_name_ur, phase_label, title, sub_topics, estimated_days, checkpoint_rule)
