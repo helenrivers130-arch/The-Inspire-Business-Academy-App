@@ -10,20 +10,20 @@
 - [x] Move 59 AI Studio/Stitch reference files out of public assets.
 - [x] Configure npm lockfile, `.npmrc`, remove Bun lockfiles and add patched dependency overrides.
 - [x] Add CI for TypeScript, unit tests, dependency audit and production build.
-- [x] Latest CI run #317 for `09a8c7e` passed: TypeScript, unit tests, dependency audit step and production build.
+- [x] Latest CI run #339 for `eaf1894` passed: TypeScript, unit tests, dependency audit step and production build.
 
 ## Milestone 2 — Supabase foundation and security
 
 - [x] Reuse the existing EU Supabase project `xunmyolqmmqdroopzsnm`.
-- [x] Apply 43 forward-only migrations; all 43 applied versions match timestamped SQL files in GitHub.
-- [x] Verify 42 public tables, 88 RLS policies and 0 public tables without RLS.
+- [x] Apply 48 forward-only migrations; all 48 applied versions match timestamped SQL files in GitHub.
+- [x] Verify 44 public tables, 96 RLS policies and 0 public tables without RLS.
 - [x] Seed academy configuration only: four batches, All-in-One program/12 modules, weekday schedule, Asia/Karachi timezone and PKR currency.
 - [x] Assign `theinspirebusinessacademy@gmail.com` the protected `super_admin` role.
-- [x] Keep operational tables empty; no fake students, payments, inquiries, attendance, diary or typing-session rows. Ten typing lessons are curriculum content only.
+- [x] Keep operational tables empty; no fake students, payments, inquiries, attendance, diary, typing sessions, internal notes or manual badge rows. Ten typing lessons are curriculum content only.
 - [x] Clear public EXECUTE access to the RLS auto-enable helper and restrict admission submission RPC to service role.
 - [!] Enable leaked-password protection manually in Supabase Auth.
 - [!] Supabase Free plan has no built-in backup system (owner-confirmed); consider manual exports or a managed-backup plan before important operational data is entered.
-- [~] Security advisor: seven authenticated-callable SECURITY DEFINER RPCs (four daily-test, three typing) are intentional and guarded; anon execution is denied. Performance advisor: 35 multiple-permissive policies, 53 unindexed FKs and 10 unused-index findings.
+- [~] Security advisor: seven authenticated-callable SECURITY DEFINER RPCs (four daily-test, three typing) are intentional and guarded; anon execution is denied. Performance advisor: 35 multiple-permissive policies, 53 unindexed FKs, 14 unused-index findings; the new student-admin RLS auth-initplan warnings were removed.
 - [ ] Review the 35 remaining multiple-permissive-policy performance warnings without weakening RLS.
 
 ## Milestone 3 — Cloudflare Pages, Worker and R2
@@ -33,7 +33,7 @@
 - [x] Configure Pages Supabase URL/anon-key variables; no service-role key or R2 credential is exposed to the browser.
 - [x] Implement health, media upload/read/delete, student provisioning and admissions Pages routes.
 - [x] Store media bytes in R2 and media metadata/object keys in Supabase.
-- [x] Production deployment for `09a8c7e` succeeded (`55d290da-2281-4407-8ffb-5c5c79c77421`) with Pages Functions and both EU R2 bindings.
+- [x] Production deployment for `eaf1894` succeeded (`190a6657-ddc6-49fc-98f2-fb48256fe1a2`) with Pages Functions and both EU R2 bindings.
 - [ ] Live health route could not be fetched through the connected verification surface; retry from a browser or direct HTTP test.
 - [ ] Live-test private media upload/read/delete under student, Batch Admin and Super Admin scopes.
 - [!] Add a custom public-media domain only after owner approval.
@@ -67,12 +67,13 @@
 - [x] Expenses: category lookup, expense creation and Super Admin-only audited voiding are database-backed; no fake expense records exist.
 - [~] Daily tests: Supabase CRUD, secure student-safe question delivery, timed server attempts, answer autosave, server-side scoring, one-attempt lock and 19:00 PKT answer release are implemented; live student verification remains.
 - [x] Daily Typing: 10 published lessons are database-backed; the first 20 minutes of each batch class are the slot; Asia/Karachi weekday, holiday and attendance checks run server-side; start requires at least 12 minutes remaining; server heartbeats persist session time; WPM/accuracy are calculated server-side from submitted passage text and server-counted active time; direct client writes are denied.
-- [~] Student Daily Typing UI now uses database lessons/history, has no fixed date or preview state, and resumes per-session passage autosave. No real student account exists yet, so end-to-end student acceptance remains pending. Weak-key/finger telemetry, admin lesson editing and typing certificate issuance remain open.
+- [~] Student Daily Typing UI uses database lessons/history, has no fixed date or preview state, resumes per-session passage autosave, and Super Admin JSON curriculum imports persist to Supabase. No real student account exists yet, so end-to-end acceptance remains pending. Weak-key/finger telemetry, a full inline lesson editor and typing certificate issuance remain open.
 - [ ] Learning resources and resource progress.
 - [ ] Announcements and read acknowledgements.
 - [ ] Portfolio projects and profile media.
 - [ ] Certificates and public verification.
-- [ ] Student notes, badges and persistent audit logs.
+- [x] Internal student notes and manual award badges are database-backed with batch-scoped admin RLS; students can read their own badges, while internal notes remain admin-only.
+- [ ] Persistent audit logs.
 - [ ] Batch Admin management/assignment.
 - [ ] Parent magic-link portal only if the owner confirms it is intended (PRD currently says no parent accounts).
 - [ ] Hall of fame and remaining dashboard aggregates.
