@@ -415,7 +415,7 @@ test('parseDailyTestJson validates sample and rejects malformed tests', () => {
   const ok = parseDailyTestJson(SAMPLE_DAILY_TEST_JSON);
   assert.equal(ok.ok, true);
   if (ok.ok) {
-    assert.equal(ok.test.questions.length, 5);
+    assert.equal(ok.test.questions.length, 20);
     assert.equal(ok.test.targetAllBatches, true);
     assert.equal(ok.test.durationMinutes, 25);
   }
