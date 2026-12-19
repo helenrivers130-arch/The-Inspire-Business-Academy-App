@@ -235,7 +235,7 @@ export const AdminLearningOpsPage: React.FC = () => {
     });
   };
 
-  const handleSaveManualTest = (status: 'published' | 'draft') => {
+  const handleSaveManualTest = async (status: 'published' | 'draft') => {
     if (!testTitle.trim()) {
       setTestMsg({ type: 'error', text: 'Test ka Title likhna zaroori hai.' });
       return;
@@ -270,7 +270,9 @@ export const AdminLearningOpsPage: React.FC = () => {
       ? (testBatchScope as BatchNumber)
       : defaultBatch;
 
-    const created = addDailyTest({
+    let created: DailyTest;
+    try {
+      created = await addDailyTest({
       date: testDate || getAcademyToday(),
       batchNumber: targetBatch,
       batchId: `batch-${targetBatch}`,
@@ -279,7 +281,11 @@ export const AdminLearningOpsPage: React.FC = () => {
       durationSeconds: 25 * 60,
       status,
       questions: allQuestions,
-    });
+      });
+    } catch (error) {
+      setTestMsg({ type: 'error', text: error instanceof Error ? error.message : 'Test save nahi ho saka.' });
+      return;
+    }
 
     setTestTitle('');
     setQueuedQuestions([]);
@@ -330,7 +336,7 @@ export const AdminLearningOpsPage: React.FC = () => {
     reader.readAsText(file);
   };
 
-  const handleApproveJsonTest = (status: 'published' | 'draft') => {
+  const handleApproveJsonTest = async (status: 'published' | 'draft') => {
     if (!pendingJsonTest) return;
     if (!pendingJsonTest.title.trim() || pendingJsonTest.questions.length < 20 || pendingJsonTest.questions.length > 40) {
       setTestJsonErrors(['Test title aur 20 se 40 MCQs zaroori hain.']);
@@ -338,7 +344,9 @@ export const AdminLearningOpsPage: React.FC = () => {
     }
     const effectiveAll = isSuperAdmin ? pendingJsonTest.targetAllBatches : false;
     const targetBatch = isSuperAdmin ? pendingJsonTest.batchNumber : defaultBatch;
-    const created = addDailyTest({
+    let created: DailyTest;
+    try {
+      created = await addDailyTest({
       date: pendingJsonTest.date || getAcademyToday(),
       batchNumber: targetBatch,
       batchId: `batch-${targetBatch}`,
@@ -347,7 +355,11 @@ export const AdminLearningOpsPage: React.FC = () => {
       durationSeconds: 25 * 60,
       status,
       questions: pendingJsonTest.questions,
-    });
+      });
+    } catch (error) {
+      setTestMsg({ type: 'error', text: error instanceof Error ? error.message : 'JSON test save nahi ho saka.' });
+      return;
+    }
     setPendingJsonTest(null);
     setTestJsonText('');
     setTestJsonFileName('');
@@ -1382,10 +1394,10 @@ export const AdminLearningOpsPage: React.FC = () => {
                                   <button
                                     type="button"
                                     onClick={() => {
-                                      updateDailyTestStatus(dt.id, 'published');
-                                      setTestMsg({
-                                        type: 'success',
-                                        text: `"${dt.title}" approve kar ke publish kar diya gaya hai.`,
+                                      void updateDailyTestStatus(dt.id, 'published').then(() => {
+                                        setTestMsg({ type: 'success', text: `"${dt.title}" approve kar ke publish kar diya gaya hai.` });
+                                      }).catch((error) => {
+                                        setTestMsg({ type: 'error', text: error instanceof Error ? error.message : 'Test publish nahi ho saka.' });
                                       });
                                     }}
                                     className="min-h-[30px] px-2.5 rounded-md bg-inspire-teal text-midnight-navy font-label text-[11px] font-bold"
@@ -1396,7 +1408,7 @@ export const AdminLearningOpsPage: React.FC = () => {
                                 {dt.status === 'published' && (
                                   <button
                                     type="button"
-                                    onClick={() => updateDailyTestStatus(dt.id, 'closed')}
+                                    onClick={() => { void updateDailyTestStatus(dt.id, 'closed').catch((error) => setTestMsg({ type: 'error', text: error instanceof Error ? error.message : 'Test close nahi ho saka.' })); }}
                                     className="min-h-[30px] px-2.5 rounded-md bg-pure-white border border-light-outline-variant font-label text-[11px] text-midnight-navy"
                                   >
                                     Close
@@ -1405,7 +1417,7 @@ export const AdminLearningOpsPage: React.FC = () => {
                                 {dt.status === 'closed' && (
                                   <button
                                     type="button"
-                                    onClick={() => updateDailyTestStatus(dt.id, 'published')}
+                                    onClick={() => { void updateDailyTestStatus(dt.id, 'published').catch((error) => setTestMsg({ type: 'error', text: error instanceof Error ? error.message : 'Test reopen nahi ho saka.' })); }}
                                     className="min-h-[30px] px-2.5 rounded-md bg-pure-white border border-light-outline-variant font-label text-[11px] text-teal-800"
                                   >
                                     Reopen
@@ -1417,11 +1429,11 @@ export const AdminLearningOpsPage: React.FC = () => {
                                     <button
                                       type="button"
                                       onClick={() => {
-                                        deleteDailyTest(dt.id);
-                                        setConfirmDeleteTestId(null);
-                                        setTestMsg({
-                                          type: 'success',
-                                          text: `"${dt.title}" delete kar diya gaya.`,
+                                        void deleteDailyTest(dt.id).then(() => {
+                                          setConfirmDeleteTestId(null);
+                                          setTestMsg({ type: 'success', text: `"${dt.title}" delete kar diya gaya.` });
+                                        }).catch((error) => {
+                                          setTestMsg({ type: 'error', text: error instanceof Error ? error.message : 'Test delete nahi ho saka.' });
                                         });
                                       }}
                                       className="min-h-[30px] px-2.5 rounded-md bg-danger text-pure-white font-label text-[10.5px] font-bold"
