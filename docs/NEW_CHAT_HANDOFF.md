@@ -3,7 +3,7 @@
 Last updated: 2026-12-19  
 Repository: https://github.com/helenrivers130-arch/The-Inspire-Business-Academy-App  
 Working branch: `main`  
-Current main commit at this checkpoint: `18e9825dc2b761be12a30f717702e68c9ec21e7e` (migration filename/privilege hardening follow-up; code checkpoint `cbc082520a93d07e8458c307479a24e5e0506f37`).
+Current main commit at this checkpoint: `0e4286a126bdaae554dc62542ef69fd575c2ba0e` (Admin Settings date default fix); preceding code fix `7cf1ac6a53bd0b45b90bbf41237808a2b5853f8c` updates Student Progress attendance date. CI #380/#381 were in progress at last check; exact-commit Pages deployment not yet verified.
 
 ## 1. Project and infrastructure
 
@@ -35,7 +35,7 @@ Current main commit at this checkpoint: `18e9825dc2b761be12a30f717702e68c9ec21e7
 - 0 public tables without RLS.
 - Security advisor: leaked-password protection remains disabled; an informational finding also notes the private `admission_submission_limits` table intentionally has RLS and no client policies. Enable this manually in Supabase Auth settings.
 - Performance advisor: 35 `multiple_permissive_policies` warnings, 53 unindexed foreign-key findings and 14 unused-index findings. The new student-admin auth RLS init-plan warnings were removed with scalar auth subqueries. Review remaining warnings carefully; do not weaken access.
-- The following operational tables are intentionally empty; no demo student, payment, diary, attendance or inquiry records were inserted:
+- A live count audit across all 44 public tables found no demo/operational records. The following operational tables are empty:
   - `students`: 0
   - `admissions_inquiries`: 0
   - `diary_entries`: 0
@@ -153,6 +153,15 @@ All applied versions have matching timestamped SQL files under `supabase/migrati
 52. `20261219084954_persist_announcement_read_receipts`.
 53. `20261219085241_persist_resource_progress`.
 54. `20261219085426_restrict_audit_log_table_grants`.
+
+### Latest continuation checkpoint (2026-12-19)
+
+- Live audit: no operational/demo rows found across student, admission, attendance, diary, fee, expense, test, resource, announcement, portfolio, holiday, typing session, note, badge, certificate, ranking/report snapshot and read/progress tables. No deletion was run.
+- Preserved setup data: 4 batches, 100 class-schedule rows, 10 courses, 12 course modules, 1 All-in-One program, 12 program-module links, 6 expense categories, 10 published typing lessons, 4 academy settings, owner profile and Super Admin role.
+- Fixed Student Progress attendance lookup to use `getAcademyToday()` rather than a hardcoded date.
+- Fixed Admin Settings holiday date default to use `getAcademyToday()` rather than a hardcoded date.
+- Remaining local-only workflows: Lecture Archive, syllabus pacing/checkpoints, Hall of Fame/spotlight snapshots and Batch Admin assignment UI. Typing weak-key/finger telemetry and full lesson editor remain pending.
+- Parent portal conflict: product requirements say no parent accounts, but a parent portal/magic-link route exists in code. Keep it unchanged until owner resolves the conflict.
 
 ### Daily typing
 
