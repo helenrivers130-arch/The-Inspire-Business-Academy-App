@@ -42,17 +42,11 @@ export const StudentDailyTestPage: React.FC = () => {
     existingAttempt ? 'submitted_before_release' : 'active'
   );
   const [currentIdx, setCurrentIdx] = useState(0);
-  const [answers, setAnswers] = useState<Record<string, 'A' | 'B' | 'C' | 'D'>>(() => {
-    if (!activeTest) return {};
-    try {
-      const saved = localStorage.getItem(`iba_test_autosave_${activeTest.id}_${student.id}`);
-      return saved ? (JSON.parse(saved) as Record<string, 'A' | 'B' | 'C' | 'D'>) : {};
-    } catch {
-      return {};
-    }
-  });
+  const [answers, setAnswers] = useState<Record<string, 'A' | 'B' | 'C' | 'D'>>({});
   const [secondsLeft, setSecondsLeft] = useState(activeTest?.durationSeconds ?? 1500);
   const [confirmOpen, setConfirmOpen] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState('');
 
   // Sync test selection and autosave when activeTest changes (e.g., new JSON test approved)
   useEffect(() => {
@@ -67,12 +61,7 @@ export const StudentDailyTestPage: React.FC = () => {
       setAnswers({});
     } else {
       setViewMode((prev) => (prev === 'locked' || prev === 'historical' ? prev : 'active'));
-      try {
-        const saved = localStorage.getItem(`iba_test_autosave_${activeTest.id}_${student.id}`);
-        setAnswers(saved ? (JSON.parse(saved) as Record<string, 'A' | 'B' | 'C' | 'D'>) : {});
-      } catch {
-        setAnswers({});
-      }
+      setAnswers({});
     }
   }, [activeTest?.id, student.id]);
 
@@ -140,32 +129,29 @@ export const StudentDailyTestPage: React.FC = () => {
     return () => window.clearInterval(tick);
   }, [isOnline, viewMode, existingAttempt]);
 
-  // Persist MCQ answers locally on change
-  useEffect(() => {
-    if (!activeTest || existingAttempt) return;
-    try {
-      localStorage.setItem(`iba_test_autosave_${activeTest.id}_${student.id}`, JSON.stringify(answers));
-    } catch {
-      // ignore quota errors
-    }
-  }, [answers, activeTest?.id, student.id, existingAttempt]);
-
   const currentQuestion = shuffledQuestions[currentIdx];
 
-  const handleSubmit = () => {
-    if (!activeTest || existingAttempt) return;
-    submitDailyTestAttempt(activeTest.id, answers, {
-      tabSwitchCount,
-      offlineSeconds,
-      offlineDropCount,
-    });
-    try {
-      localStorage.removeItem(`iba_test_autosave_${activeTest.id}_${student.id}`);
-    } catch {
-      // ignore
+  const handleSubmit = async () => {
+    if (!activeTest || existingAttempt || isSubmitting) return;
+    if (!isOnline) {
+      setSubmitError('Internet connection restore hone ke baad hi test submit ho sakta hai.');
+      return;
     }
-    setConfirmOpen(false);
-    setViewMode('submitted_before_release');
+    setIsSubmitting(true);
+    setSubmitError('');
+    try {
+      await submitDailyTestAttempt(activeTest.id, answers, {
+        tabSwitchCount,
+        offlineSeconds,
+        offlineDropCount,
+      });
+      setConfirmOpen(false);
+      setViewMode('submitted_before_release');
+    } catch (error) {
+      setSubmitError(error instanceof Error ? error.message : 'Test submit nahi ho saka. Dobara koshish karein.');
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const mm = String(Math.floor(secondsLeft / 60)).padStart(2, '0');
@@ -364,8 +350,9 @@ export const StudentDailyTestPage: React.FC = () => {
                     ) : (
                       <button
                         type="button"
-                        onClick={() => setConfirmOpen(true)}
-                        className="min-h-[44px] px-5 rounded bg-midnight-navy text-pure-white font-label text-label-md"
+                        onClick={() => { setSubmitError(''); setConfirmOpen(true); }}
+                        disabled={!isOnline || isSubmitting}
+                        className="min-h-[44px] px-5 rounded bg-midnight-navy text-pure-white font-label text-label-md disabled:opacity-50 disabled:cursor-not-allowed"
                       >
                         Submit Test
                       </button>
@@ -522,6 +509,8 @@ export const StudentDailyTestPage: React.FC = () => {
               <p className="font-body text-body-sm text-light-on-surface-variant">
                 You have answered {Object.keys(answers).length} of {shuffledQuestions.length} questions. Once submitted, this test is permanently locked against retakes.
               </p>
+              {!isOnline && <p className="text-label-sm text-danger">Internet connection ke baghair submission possible nahi. Aapke answers sirf is active session mein rahenge.</p>}
+              {submitError && <p role="alert" className="text-label-sm text-danger">{submitError}</p>}
               <div className="flex justify-end gap-3">
                 <button
                   type="button"
@@ -532,10 +521,11 @@ export const StudentDailyTestPage: React.FC = () => {
                 </button>
                 <button
                   type="button"
-                  onClick={handleSubmit}
-                  className="min-h-[44px] px-5 rounded bg-light-primary text-light-on-primary font-label text-label-md"
+                  onClick={() => { void handleSubmit(); }}
+                  disabled={!isOnline || isSubmitting}
+                  className="min-h-[44px] px-5 rounded bg-light-primary text-light-on-primary font-label text-label-md disabled:opacity-50 disabled:cursor-not-allowed"
                 >
-                  Confirm Submit
+                  {isSubmitting ? 'Submitting…' : 'Confirm Submit'}
                 </button>
               </div>
             </div>
