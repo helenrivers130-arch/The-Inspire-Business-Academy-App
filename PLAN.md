@@ -28,8 +28,8 @@
 - [x] Use npm lockfile only; `.npmrc` contains `legacy-peer-deps=true`; remove Bun lockfiles.
 - [x] Pin patched transitive `glob` and `minimatch` dependencies through npm overrides.
 - [x] CI checks TypeScript, unit tests, dependency audit and production build.
-- [x] Latest CI run #339 for `eaf1894` passed: TypeScript check, unit tests, dependency audit step and production build.
-- [x] Latest `main` commit `eaf1894` has successful CI run #339 and Cloudflare Pages production deployment `190a6657-ddc6-49fc-98f2-fb48256fe1a2`; build/deploy succeeded, Pages Functions enabled, both EU R2 bindings present.
+- [x] Latest code CI run #339 for `eaf1894` and docs-sync CI run #342 for `a28c466` passed: TypeScript check, unit tests, dependency audit step and production build.
+- [x] Latest code-bearing commit `eaf1894` passed CI #339 and Pages deployment `190a6657-ddc6-49fc-98f2-fb48256fe1a2`; latest docs-sync commit `a28c466` passed CI #342 and Pages deployment `55289751-5d0a-4ef1-a0a4-4c5c79c77421`. Both deployments have Pages Functions and both EU R2 bindings.
 - [x] Keep changes directly on `main`; do not create pull requests.
 
 ## 2. Live infrastructure baseline
@@ -41,7 +41,7 @@
 - [x] Confirm no demo operational records: students 0, inquiries 0, diary entries 0, fee payments 0, attendance 0, typing sessions 0, typing heartbeats 0, student admin notes 0 and manual award badges 0. Ten typing lessons are curriculum content, not demo student records.
 - [x] Create private and public R2 buckets in EU jurisdiction.
 - [x] Configure Pages project with Supabase public URL/anon key variables and R2 bindings.
-- [x] Latest Pages deployment for `eaf1894` completed successfully with `uses_functions=true` and both EU R2 bindings.
+- [x] Latest Pages deployment for docs-sync commit `a28c466` completed successfully (`55289751-5d0a-4ef1-a0a4-4c5c79c77421`) with `uses_functions=true` and both EU R2 bindings.
 - [!] Supabase Auth leaked-password protection is still disabled; owner must enable it in the Dashboard.
 - [!] Supabase Auth Site URL and invite redirect allowlist require manual Dashboard verification:
   `https://the-inspire-business-academy-app.pages.dev/student/login?type=invite`.
@@ -150,7 +150,7 @@
 
 ## Immediate next actions
 
-1. Continue portfolio/showcase, Hall of Fame and batch-admin persistence; latest CI run #339 and Cloudflare deployment for `eaf1894` are verified successful.
+1. Continue portfolio/showcase, Hall of Fame and batch-admin persistence; code CI #339 and latest docs CI/deployment #342 / `55289751` are verified successful.
 2. Manually configure Supabase Auth Site URL/redirect allowlist and enable leaked-password protection in the Dashboard.
 3. Live-test student invite, admissions, attendance, diary/R2 and fees using authorized test accounts; do not create fake production data.
 4. Implement receipt verification and Turnstile if approved.
