@@ -10,7 +10,7 @@
 - [x] Move 59 AI Studio/Stitch reference files out of public assets.
 - [x] Configure npm lockfile, `.npmrc`, remove Bun lockfiles and add patched dependency overrides.
 - [x] Add CI for TypeScript, unit tests, dependency audit and production build.
-- [~] Latest date-fix commits `7cf1ac6` and `0e4286a` are on `main`; CI #380/#381 were in progress at the last check. Exact-commit deployments remain to be verified.
+- [~] Latest date-fix commits `7cf1ac6` and `0e4286a` are on `main`; CI #380/#381 passed; both exact code commits have successful Cloudflare Pages deployments with Functions enabled.
 
 ## Milestone 2 — Supabase foundation and security
 
@@ -19,7 +19,7 @@
 - [x] Verify 44 public tables, 98 RLS policies and 0 public tables without RLS.
 - [x] Seed academy configuration only: four batches, All-in-One program/12 modules, weekday schedule, Asia/Karachi timezone and PKR currency.
 - [x] Assign `theinspirebusinessacademy@gmail.com` the protected `super_admin` role.
-- [x] Audit all 44 public tables: no demo/operational student records exist to delete. Preserve academy setup, four batches, class schedule, program/course catalogue, expense categories, owner role and ten typing curriculum lessons.
+- [x] Audit all 44 public tables and both R2 buckets: no demo/operational student records or media objects exist to delete. Preserve academy setup, four batches, class schedule, program/course catalogue, expense categories, owner role and ten typing curriculum lessons.
 - [x] Clear public EXECUTE access to the RLS auto-enable helper and restrict admission submission RPC to service role.
 - [!] Enable leaked-password protection manually in Supabase Auth.
 - [!] Supabase Free plan has no built-in backup system (owner-confirmed); consider manual exports or a managed-backup plan before important operational data is entered.
@@ -95,7 +95,7 @@
 
 ## Latest continuation checkpoint (2026-12-19)
 
-- [x] Verified no demo operational rows are present; no destructive cleanup was necessary.
+- [x] Verified no demo operational rows or R2 objects are present; no destructive cleanup was necessary.
 - [x] Replaced fixed dates in Student Progress attendance and Admin Settings holiday default with the academy-local current date.
 - [ ] Persist Lecture Archive, syllabus/checkpoint progress, Hall of Fame and Batch Admin assignment workflows.
 - [ ] Complete remaining typing diagnostics/editor and configure certificate rules before issuance.
