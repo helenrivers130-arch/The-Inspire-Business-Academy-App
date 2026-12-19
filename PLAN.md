@@ -155,7 +155,7 @@
 - [x] Security advisor no longer reports public execution on the RLS auto-enable function. Current findings: nine authenticated-callable SECURITY DEFINER RPC warnings (daily-test, typing and protected admin/report RPCs); review each function, preserve auth checks and keep anon execution denied, leaked-password protection disabled, and one informational finding for private `admission_submission_limits` with no client policies.
 - [x] Current security findings: leaked-password protection is disabled; nine authenticated-callable SECURITY DEFINER warnings remain; one RLS-enabled private table has no client policy by design. Keep reviewing without weakening access.
 - [x] Performance advisor currently reports 41 multiple-permissive-policy warnings, 43 unindexed foreign-key findings and 40 unused-index findings; auth RLS init-plan warnings for the new student admin tables were removed.
-- [ ] Review/consolidate the remaining 35 permissive-policy warnings without weakening RLS.
+- [ ] Review/consolidate the remaining 41 permissive-policy warnings without weakening RLS.
 - [!] Owner confirmed Supabase Free plan has no built-in backup system. No automatic backup/recovery guarantee; before important operational data is entered, consider manual exports or a plan with managed backups.
 - [ ] Run a complete role/batch isolation review across every API and table.
 - [ ] Run a production smoke test for health, auth, student invite, admissions, diary, fees and R2.
@@ -171,11 +171,11 @@
 - [x] Lecture Archive, watch receipts, syllabus curriculum, batch pacing, student sign-offs, Hall of Fame and spotlight/WPM settings are database-backed with scoped RLS.
 - [x] Active Batch Admin assignments load from `batch_admin_assignments`; secure invitation, assignment/revoke RPCs and reset-email UI are implemented. No invite or assignment exists yet.
 - [ ] Complete typing weak-key/finger diagnostics and lesson editor. Certificate issuance must remain gated until completion criteria are explicitly configured and audited.
-- [!] Parent portal conflict remains: PRD explicitly says no parent accounts while the app currently exposes a parent portal/magic-link flow. Do not broaden or remove that feature without owner decision.
+- [x] Parent portal remains disabled per the approved PRD (no parent accounts); stale parent-token and OTP demo fixtures were removed.
 
 ## Immediate next actions
 
-1. Continue live portfolio/showcase acceptance, Hall of Fame and batch-admin persistence; Code CI #374 and Pages deployment `87478e23-5668-46f7-a2c6-8dfc4a026205` are verified successful; latest migration/privilege hardening commit CI #375 passed and Pages deployment is queued.
+1. Finish remaining typing question student UI and lesson editor, then run real-user acceptance after the owner creates authorized test accounts.
 2. Manually configure Supabase Auth Site URL/redirect allowlist and enable leaked-password protection in the Dashboard.
 3. Live-test student invite, admissions, attendance, diary/R2 and fees using authorized test accounts; do not create fake production data.
 4. Implement receipt verification and Turnstile if approved.
