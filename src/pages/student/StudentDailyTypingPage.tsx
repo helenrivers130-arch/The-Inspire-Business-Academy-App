@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { StudentShell } from '../../components/StudentShell';
 import { TypingEngine, type TypingMetricsSnapshot } from '../../components/TypingEngine';
+import { TypingAssessmentPanel } from '../../components/TypingAssessmentPanel';
 import { useAcademy } from '../../context/AcademyContext';
 import { supabase } from '../../lib/supabase';
 import {
@@ -345,6 +346,13 @@ export const StudentDailyTypingPage: React.FC = () => {
                 <div className="mt-2 text-midnight-navy tabular-nums">
                   {slotStatus.session.activeSeconds} active seconds · {slotStatus.session.wpm} WPM · {slotStatus.session.accuracy}% accuracy
                 </div>
+                {slotStatus.lesson?.id && slotStatus.session.id && (
+                  <TypingAssessmentPanel
+                    lessonId={slotStatus.lesson.id}
+                    typingSessionId={slotStatus.session.id}
+                    lessonTitle={slotStatus.lesson.title}
+                  />
+                )}
               </div>
             ) : slotStatus?.session?.status === 'incomplete' ? (
               <div className="p-6 rounded-xl bg-warning-soft text-midnight-navy border border-warning/40 font-label text-label-md">
