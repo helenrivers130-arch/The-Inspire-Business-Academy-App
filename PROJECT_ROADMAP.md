@@ -116,5 +116,5 @@ See `PLAN.md` for the detailed task checklist and `docs/NEW_CHAT_HANDOFF.md` for
 
 - [~] Typing assessment and inline lesson editor implemented in the existing app. Student can open assessments after a verified completed lesson and later from Lesson Progress; MCQs auto-mark and written responses enter the assigned-admin review queue.
 - [x] Assessment answer keys are withheld from student RPC responses; attempts are stored under RLS, and batch-admin review is batch-scoped.
-- [x] Five assessment-related migrations applied; live migration history contains 75 entries. No sample or demo rows were added.
+- [x] Six assessment-related migrations applied; live migration history contains 76 entries. No sample or demo rows were added.
 - [ ] Run main-branch CI and verify the resulting Cloudflare Pages deployment, then perform real-account acceptance.
