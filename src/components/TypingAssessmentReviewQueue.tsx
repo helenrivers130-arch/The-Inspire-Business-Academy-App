@@ -25,10 +25,6 @@ type ReviewAttempt = {
   submittedAt: string;
 };
 
-interface Props {
-  refreshKey?: number;
-}
-
 export const TypingAssessmentReviewQueue: React.FC<Props> = () => {
   const [attempts, setAttempts] = useState<ReviewAttempt[]>([]);
   const [scores, setScores] = useState<Record<string, string>>({});
