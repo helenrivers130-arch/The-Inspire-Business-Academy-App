@@ -1,5 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { AdminDiaryCard } from '../../components/AdminDiaryCard';
+import { TypingLessonInlineEditor } from '../../components/TypingLessonInlineEditor';
+import { TypingAssessmentReviewQueue } from '../../components/TypingAssessmentReviewQueue';
 import { AdminShell } from '../../components/AdminShell';
 import { ColorfulStatCard } from '../../components/ColorfulStatCard';
 import { DiaryImageLightbox } from '../../components/DiaryImageLightbox';
@@ -1518,7 +1520,8 @@ export const AdminLearningOpsPage: React.FC = () => {
 
         {/* ================= TAB 2: TYPING LESSONS ================= */}
         {activeTab === 'typing' && (
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <div className="flex flex-col gap-5">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
             <section className="lg:col-span-7 bg-light-surface border border-light-outline-variant rounded-xl overflow-hidden">
               <div className="h-1.5 bg-gradient-to-r from-[#0F766E] to-[#0EA5E9]" />
               <div className="p-5 flex flex-col gap-3">
@@ -1576,6 +1579,14 @@ export const AdminLearningOpsPage: React.FC = () => {
                 </button>
               </div>
             </form>
+            </div>
+            {isSuperAdmin && (
+              <TypingLessonInlineEditor
+                lessons={typingLessons}
+                onSave={(lesson) => importTypingLessons([lesson])}
+              />
+            )}
+            <TypingAssessmentReviewQueue />
           </div>
         )}
 
