@@ -25,7 +25,7 @@ type ReviewAttempt = {
   submittedAt: string;
 };
 
-export const TypingAssessmentReviewQueue: React.FC<Props> = () => {
+export const TypingAssessmentReviewQueue: React.FC = () => {
   const [attempts, setAttempts] = useState<ReviewAttempt[]>([]);
   const [scores, setScores] = useState<Record<string, string>>({});
   const [feedback, setFeedback] = useState<Record<string, string>>({});
