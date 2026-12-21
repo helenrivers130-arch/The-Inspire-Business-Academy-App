@@ -67,7 +67,7 @@
 - [x] Expenses: category lookup, expense creation and Super Admin-only audited voiding are database-backed; no fake expense records exist.
 - [~] Daily tests: Supabase CRUD, secure student-safe question delivery, timed server attempts, answer autosave, server-side scoring, one-attempt lock and 19:00 PKT answer release are implemented; live student verification remains.
 - [x] Daily Typing: 10 published lessons are database-backed; the first 20 minutes of each batch class are the slot; Asia/Karachi weekday, holiday and attendance checks run server-side; start requires at least 12 minutes remaining; server heartbeats persist session time; WPM/accuracy are calculated server-side from submitted passage text and server-counted active time; direct client writes are denied.
-- [~] Student Daily Typing UI uses database lessons/history, has no fixed date or preview state, resumes per-session passage autosave, and Super Admin JSON curriculum imports persist to Supabase. No real student account exists yet, so end-to-end acceptance remains pending. Weak-key/finger telemetry, a full inline lesson editor and typing certificate issuance remain open.
+- [~] Student Daily Typing uses database lessons/history, per-session autosave and server-authoritative timing/WPM/accuracy. The student 10-question assessment UI, server-side MCQ marking, manual written-answer review queue and Super Admin inline lesson editor are implemented. Assessment marks remain separate from typing metrics. Real-account acceptance and certificate completion criteria/issuance remain open.
 - [x] Learning resources and student open/completion progress are database-backed with per-user RLS.
 - [x] Announcement publishing and student read acknowledgements are database-backed with user-scoped RLS.
 - [~] Persist portfolio projects, student CRUD, private R2 media references, admin visibility moderation and consent-scoped public showcase reads. Live student/admin browser acceptance remains pending; no fake portfolio rows were created.
@@ -110,3 +110,11 @@
 - [x] Parent View remains disabled per the approved PRD (no parent accounts); stale parent token/OTP fixtures were removed.
 
 See `PLAN.md` for the detailed task checklist and `docs/NEW_CHAT_HANDOFF.md` for current infrastructure identifiers, migration versions and implementation details.
+
+
+## Latest continuation checkpoint (2026-12-21)
+
+- [~] Typing assessment and inline lesson editor implemented in the existing app. Student can open assessments after a verified completed lesson and later from Lesson Progress; MCQs auto-mark and written responses enter the assigned-admin review queue.
+- [x] Assessment answer keys are withheld from student RPC responses; attempts are stored under RLS, and batch-admin review is batch-scoped.
+- [x] Five assessment-related migrations applied; live migration history contains 75 entries. No sample or demo rows were added.
+- [ ] Run main-branch CI and verify the resulting Cloudflare Pages deployment, then perform real-account acceptance.
