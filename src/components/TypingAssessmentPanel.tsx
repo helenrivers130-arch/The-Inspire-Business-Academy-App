@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
 
 type AssessmentQuestion = {
@@ -45,7 +45,7 @@ export const TypingAssessmentPanel: React.FC<Props> = ({ lessonId, typingSession
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
 
-  const loadAssessment = async () => {
+  const loadAssessment = useCallback(async () => {
     if (!supabase) {
       setError('Secure connection unavailable. Please try again later.');
       setLoading(false);
@@ -66,11 +66,11 @@ export const TypingAssessmentPanel: React.FC<Props> = ({ lessonId, typingSession
     setAnswers(payload.attempt?.answers ?? {});
     setError('');
     setLoading(false);
-  };
+  }, [lessonId]);
 
   useEffect(() => {
     void loadAssessment();
-  }, [lessonId]);
+  }, [loadAssessment]);
 
   const handleSubmit = async () => {
     if (!supabase || questions.length !== 10) return;
