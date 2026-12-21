@@ -138,7 +138,7 @@
 - [~] Expenses: latest code removes a false receipt-attestation claim and uses academy-local month; verify whether expense CRUD is fully database-backed before marking complete.
 - [~] Daily tests: Supabase CRUD, answer-key-safe student delivery, timed attempts, answer autosave, server-side scoring, single-attempt enforcement and 19:00 PKT answer release are implemented; real student end-to-end verification remains.
 - [x] Daily Typing: 10 published lessons are database-backed; batch first-20-minute slots use Asia/Karachi time; start requires at least 12 minutes remaining; weekday/holiday/attendance checks run server-side; heartbeat/session lifecycle is persisted through authenticated RPCs; WPM/accuracy are calculated server-side from the submitted passage and server-counted active time; direct client session/heartbeat writes are denied.
-- [~] Daily Typing: UI loads real lessons/history, removes fixed date and preview states, resumes per-session passage autosave, and Super Admin JSON curriculum import persists to Supabase (lesson edits are blocked while a session is active). Real-student end-to-end acceptance remains pending because no real student account exists. Weak-key/finger telemetry, full inline lesson editor and typing certificate issuance remain open.
+- [~] Daily Typing: server-authoritative slots, active time, WPM/accuracy and coaching telemetry remain intact. Student 10-question assessment UI, automatic MCQ marking, manual short/long review queue and Super Admin inline lesson editor are implemented. One attempt per student per lesson is enforced; typing WPM/accuracy remain separate from assessment marks. Real-student/admin end-to-end acceptance remains pending; certificate criteria/issuance remain open.
 - [x] Learning resources and per-student open/completion progress are database-backed with user-scoped RLS.
 - [x] Announcement publishing and per-student read acknowledgements are database-backed; receipts are authenticated-user scoped by RLS.
 - [~] Portfolio projects: Supabase persistence, private R2 media-object references, student CRUD, admin visibility moderation and explicit consent-scoped public reads are implemented. Live student/admin browser acceptance remains pending; no demo portfolio or consent rows exist.
@@ -149,6 +149,7 @@
 - [x] Removed stale parent-token/demo fixtures; approved PRD says no parent accounts and Parent View remains disabled.
 - [x] Hall of Fame records and monthly report/ranking snapshots persist through scoped RLS and transactional RPCs.
 - [ ] Generate/commit TypeScript database types after schema stabilizes.
+- [~] Typing assessment: five SQL migrations applied and recorded; 75 migrations are present in Supabase. Run CI after the main-branch push and complete real-account acceptance before marking production-ready.
 
 ## 10. Security and quality follow-up
 
@@ -191,3 +192,14 @@
 - Do not delete/overwrite existing data or perform destructive migrations without explicit approval.
 - Do not reintroduce demo students, payments, attendance, diary entries or inquiries.
 - Distinguish code complete, automated test pass, deployment pass, live verification and owner acceptance.
+
+
+## Latest continuation checkpoint (2026-12-21)
+
+- [~] Added secure student typing assessments after verified completed lessons; MCQs are auto-marked server-side and short/long answers require assigned-admin review. Assessment score is separate from WPM/accuracy.
+- [~] Added student access to completed lesson assessments from both the completed-session screen and Lesson Progress.
+- [~] Added Super Admin inline lesson editor for title, passage, target WPM and the 10-question set; retained the existing JSON import path.
+- [x] Assessment RLS and RPCs added; answer keys are not returned to students. Elevated helper functions are in the non-exposed private schema behind invoker wrappers.
+- [x] No demo/test/operational records were inserted. Five migrations applied; live migration history is 75 entries.
+- [ ] Run main-branch CI and verify Pages deployment; the current CI workflow triggers on pushes to main only.
+- [ ] Complete authorized real-student and admin acceptance; keep certificate issuance gated until criteria are approved.
