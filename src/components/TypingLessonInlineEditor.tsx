@@ -18,6 +18,10 @@ export const TypingLessonInlineEditor: React.FC<Props> = ({ lessons, onSave }) =
   const selected = lessons.find((lesson) => lesson.id === lessonId);
 
   useEffect(() => {
+    if (!lessonId && lessons[0]) setLessonId(lessons[0].id);
+  }, [lessonId, lessons]);
+
+  useEffect(() => {
     if (!selected) return;
     setTitle(selected.title);
     setContent(selected.content);
