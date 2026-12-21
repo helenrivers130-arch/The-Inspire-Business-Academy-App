@@ -53,6 +53,7 @@ export const StudentDailyTypingPage: React.FC = () => {
   } = useAcademy();
   const student = activeStudent;
   const [tab, setTab] = useState<TabKey>('today');
+  const [selectedAssessmentLessonId, setSelectedAssessmentLessonId] = useState<string | null>(null);
   const [slotStatus, setSlotStatus] = useState<TypingSlotStatus | null>(null);
   const [statusLoading, setStatusLoading] = useState(true);
   const [actionError, setActionError] = useState('');
@@ -111,6 +112,10 @@ export const StudentDailyTypingPage: React.FC = () => {
   const milestoneSummary = evaluateTypingMilestones(validCompletedCount);
   const thresholdPct = Math.min(100, Math.round((liveActiveSec / DAILY_TYPING_MIN_ACTIVE_SECONDS) * 100));
   const minBenchmarkWpm = currentLesson?.targetWpm ?? (todaysLanguage === 'en' ? wpmConfig.enMinWpm : wpmConfig.urMinWpm);
+  const selectedAssessmentLesson = typingLessons.find((lesson) => lesson.id === selectedAssessmentLessonId);
+  const selectedAssessmentSession = selectedAssessmentLesson
+    ? mySessions.find((session) => session.lessonNumber === selectedAssessmentLesson.lessonNumber && session.status === 'completed' && session.activeSeconds >= DAILY_TYPING_MIN_ACTIVE_SECONDS)
+    : undefined;
   const refreshSlotStatus = async () => {
     if (!supabase || !student) return;
     setStatusLoading(true);
@@ -461,9 +466,18 @@ export const StudentDailyTypingPage: React.FC = () => {
                     </div>
                     <div className="text-right shrink-0">
                       {done ? (
-                        <span className="font-label text-label-sm text-success tabular-nums block">
-                          {done.wpm} WPM • {done.accuracy}%
-                        </span>
+                        <>
+                          <span className="font-label text-label-sm text-success tabular-nums block">
+                            {done.wpm} WPM • {done.accuracy}%
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => setSelectedAssessmentLessonId(lesson.id)}
+                            className="mt-2 rounded-md border border-light-primary px-2.5 py-1 text-label-xs font-semibold text-light-primary"
+                          >
+                            Open Assessment
+                          </button>
+                        </>
                       ) : lessonAttempt?.status === 'in_progress' ? (
                         <span className="font-label text-label-sm text-light-primary block">In Progress</span>
                       ) : lessonAttempt ? (
@@ -478,6 +492,13 @@ export const StudentDailyTypingPage: React.FC = () => {
                 );
               })}
             </div>
+            {selectedAssessmentLesson && selectedAssessmentSession && (
+              <TypingAssessmentPanel
+                lessonId={selectedAssessmentLesson.id}
+                typingSessionId={selectedAssessmentSession.id}
+                lessonTitle={selectedAssessmentLesson.title}
+              />
+            )}
           </div>
         )}
 
