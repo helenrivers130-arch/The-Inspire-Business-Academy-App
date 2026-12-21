@@ -149,7 +149,7 @@
 - [x] Removed stale parent-token/demo fixtures; approved PRD says no parent accounts and Parent View remains disabled.
 - [x] Hall of Fame records and monthly report/ranking snapshots persist through scoped RLS and transactional RPCs.
 - [ ] Generate/commit TypeScript database types after schema stabilizes.
-- [~] Typing assessment: six SQL migrations applied and recorded; 76 migrations are present in Supabase. Run CI after the main-branch push and complete real-account acceptance before marking production-ready.
+- [~] Typing assessment: six SQL migrations applied and recorded; 76 migrations are present in Supabase. CI #535 passed TypeScript, unit tests and production build; Cloudflare Pages production deployment for `f99292b` is queued. Verify deployment and complete real-account acceptance before marking production-ready.
 
 ## 10. Security and quality follow-up
 
