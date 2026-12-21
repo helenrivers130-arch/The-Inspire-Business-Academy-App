@@ -46,6 +46,7 @@ export const TypingAssessmentReviewQueue: React.FC = () => {
       setAttempts([]);
     } else {
       const rows = (data.attempts ?? []) as ReviewAttempt[];
+      setMessage('');
       setAttempts(rows);
       setScores((current) => {
         const next = { ...current };
@@ -59,8 +60,9 @@ export const TypingAssessmentReviewQueue: React.FC = () => {
   useEffect(() => { void load(); }, [load]);
 
   const review = async (attempt: ReviewAttempt) => {
-    const manualScore = Number(scores[attempt.id]);
-    if (!Number.isFinite(manualScore) || manualScore < 0 || manualScore > attempt.manualMaxScore) {
+    const scoreText = scores[attempt.id] ?? '';
+    const manualScore = Number(scoreText);
+    if (!scoreText.trim() || !Number.isFinite(manualScore) || manualScore < 0 || manualScore > attempt.manualMaxScore) {
       setMessage(`Manual score 0 se ${attempt.manualMaxScore} ke darmiyan enter karein.`);
       return;
     }
