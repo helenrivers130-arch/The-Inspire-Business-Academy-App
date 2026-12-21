@@ -7,6 +7,7 @@ type ReviewQuestion = {
   prompt: string;
   maxScore: number;
   studentAnswer: string;
+  answerKey?: string | { expected?: string; acceptableAnswers?: string[]; rubric?: string };
 };
 
 type ReviewAttempt = {
@@ -107,7 +108,12 @@ export const TypingAssessmentReviewQueue: React.FC = () => {
           {attempt.manualQuestions.map((question, index) => (
             <div key={question.id} className="rounded-lg bg-mist p-3">
               <div className="font-label text-label-sm text-midnight-navy">Q{index + 1}. {question.prompt} ({question.maxScore} marks)</div>
-              <p className="mt-2 whitespace-pre-wrap text-body-sm text-midnight-navy">{question.studentAnswer}</p>
+              <p className="mt-2 whitespace-pre-wrap text-body-sm text-midnight-navy"><strong>Student answer:</strong> {question.studentAnswer}</p>
+              {question.answerKey && (
+                <p className="mt-2 whitespace-pre-wrap text-body-xs text-light-on-surface-variant">
+                  <strong>Marking guide:</strong> {typeof question.answerKey === 'string' ? question.answerKey : question.answerKey.rubric ?? question.answerKey.expected ?? question.answerKey.acceptableAnswers?.join(' / ') ?? 'Use instructor judgement.'}
+                </p>
+              )}
             </div>
           ))}
           <label className="text-label-sm text-midnight-navy">Manual marks (out of {attempt.manualMaxScore})
