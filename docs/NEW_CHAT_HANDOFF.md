@@ -195,7 +195,7 @@ R2 bucket keys remain server-side. Database stores media metadata/object keys, n
 3. Live-test Super Admin login, student invite/activation, public admissions, attendance, diary/R2 upload-read-delete, fee plan/payment/reversal using authorized real/test accounts. Do not create fake production student or inquiry records without approval.
 4. Add a public receipt-verification endpoint/page using the stored nonce/hash.
 5. Add Cloudflare Turnstile to public admissions if the owner wants CAPTCHA protection.
-6. Continue Supabase integration for remaining modules: learning resources, announcements, portfolio, certificates, batch-admin management, persistent audit logs, parent magic links and hall-of-fame records. Student notes/manual badges are now database-backed. Typing core is database-backed; remaining typing work is real-student acceptance, weak-key telemetry, full inline lesson editor and certificate issuance.
+6. Continue Supabase integration for remaining modules: learning resources, announcements, portfolio, certificates, batch-admin management, persistent audit logs, parent magic links and hall-of-fame records. Student notes/manual badges are now database-backed. Typing core, weak-key/finger/layout telemetry, student assessment UI and Super Admin inline lesson editor are database-backed/implemented; real-student acceptance and certificate issuance criteria remain.
 7. Review the 35 remaining multiple-permissive-policy performance warnings without weakening RLS.
 8. Complete responsive visual QA and PWA install/offline/update testing on Android, iPhone and desktop.
 
@@ -230,7 +230,7 @@ R2 bucket keys remain server-side. Database stores media metadata/object keys, n
 
 ## 8. Remaining work and owner-only steps
 
-1. Finish the Daily Typing student assessment UI for the 10-question rounds, inline lesson editor, and explicit certificate completion criteria. Do not issue certificates until criteria are approved.
+1. Run authorized real-student acceptance for the 10-question typing assessment and inline lesson editor. Define and approve explicit certificate completion criteria before any certificate issuance.
 2. Complete real role/batch isolation, private R2 upload/read/delete, invite activation, admission, diary, fee and report acceptance tests using authorized real accounts.
 3. Verify Auth Site URL/invite redirects and enable leaked-password protection in Supabase Dashboard.
 4. Run mobile/tablet/desktop, Urdu RTL, accessibility and PWA offline/update tests.
@@ -238,3 +238,16 @@ R2 bucket keys remain server-side. Database stores media metadata/object keys, n
 6. Keep the one-week manual test data separate from actual long-term records. Do not create fake operational records.
 7. Parent accounts remain out of scope per PRD; do not restore magic-link portal without an explicit product change.
 
+
+
+## 9. Latest continuation checkpoint — 2026-12-21 19:20 PKT
+
+- Typing assessment implementation added to the existing Supabase project; no new project/database was created.
+- Added `typing_assessment_attempts` with student/lesson/session linkage, answer payload, separate automatic MCQ marks, manually marked written marks, final score, teacher feedback and review metadata. One submission per student per lesson is currently enforced.
+- Student assessment is available after a verified completed 12-minute lesson session and remains accessible from Lesson Progress. The student-facing question RPC omits answer keys. MCQs are marked in the database; short/long answers stay pending until a Super Admin or the student's assigned Batch Admin reviews them.
+- Typing WPM/accuracy remain separate from assessment marks and continue to use the existing server-authoritative typing session flow.
+- Super Admin inline lesson editor now updates passage, title, target WPM and the 10-question JSON set. Admin review queue is scoped to the assigned batch for Batch Admins.
+- Assessment helper functions that require elevated access were moved to the non-exposed `private` schema behind public SECURITY INVOKER wrappers. New assessment functions did not add to the public SECURITY DEFINER advisor findings; nine existing findings remain.
+- Five SQL migrations were applied and recorded in GitHub. Supabase migration history now contains 75 applied migrations. No assessment submissions, sample questions, demo students or other test/operational rows were created.
+- Remaining verification: run main-branch CI (the current workflow is configured for pushes to `main`), verify the resulting Pages deployment, and perform real-student/admin browser acceptance using authorized accounts. Leaked-password protection still requires the owner to enable it in Supabase Auth settings.
+- Certificates remain out of scope until their completion criteria are explicitly approved; no certificates were issued.
